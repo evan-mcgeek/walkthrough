@@ -85,6 +85,10 @@ _Avoid_: Checklist, AC map
 The person's own rules for how their walkthroughs are reviewed, written for agents and kept outside any project: shared rules and a part for each kind of walkthrough.
 _Avoid_: Reviewer config, settings
 
+**Repo rules**:
+The person's own rules for one repo, kept beside the review policy, which they win over there.
+_Avoid_: Repo policy, repo config
+
 **Project instructions**:
 The rules a project gives its agents in its own files, which the session reads for every walkthrough of that project.
 _Avoid_: Repo config

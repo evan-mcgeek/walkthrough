@@ -315,7 +315,7 @@ try {
         '  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n' +
         '    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n' +
         '    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n' +
-        '    | keep [<days> | forever] | policy [show | init | save --file <file>]\n' +
+        '    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n' +
         '  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch',
     );
   await command(rest);

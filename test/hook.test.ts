@@ -31,6 +31,8 @@ describe('the plugin hook', () => {
     'walkthrough listen',
     'walkthrough list --print',
     'walkthrough keep 60',
+    'walkthrough policy show --repo',
+    `walkthrough policy save --repo --file ${inbox}/repo.md`,
     `walkthrough steps --file ${inbox}/steps.json`,
     `walkthrough say --answer 3f2a --file '${inbox}/answer.md'`,
     "walkthrough say --answer 3f2a 'It'\\''s `fine`, costs $5 {\"a\": 1}\nand more.'",
