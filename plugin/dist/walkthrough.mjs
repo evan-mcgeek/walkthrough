@@ -6803,6 +6803,25 @@ async function locked(file2, work, stale = 1e4) {
   }
 }
 
+// src/list.ts
+init_define_GRAMMARS();
+import fs6 from "node:fs";
+import path6 from "node:path";
+
+// src/review.ts
+init_define_GRAMMARS();
+import crypto3 from "node:crypto";
+import fs5 from "node:fs";
+import path5 from "node:path";
+
+// src/lines.ts
+init_define_GRAMMARS();
+import crypto2 from "node:crypto";
+
+// src/input.ts
+init_define_GRAMMARS();
+import fs4 from "node:fs";
+
 // src/paths.ts
 init_define_GRAMMARS();
 import fs3 from "node:fs";
@@ -6841,6 +6860,627 @@ function inInbox(file2) {
     return false;
   }
 }
+
+// src/input.ts
+function readInput(file2) {
+  if (file2 === void 0) return fs4.readFileSync(0, "utf8");
+  const text2 = fs4.readFileSync(file2, "utf8");
+  if (inInbox(file2)) fs4.rmSync(file2);
+  return text2;
+}
+var filled = (value) => typeof value === "string" && value.trim() !== "";
+var fieldsOf = (value) => typeof value === "object" && value !== null ? value : {};
+function parsed(text2) {
+  try {
+    return JSON.parse(text2);
+  } catch {
+    return null;
+  }
+}
+var wrongShape = (what, shape) => new Error(`${what} must be a JSON ${shape}; see walkthrough guide`);
+function parseList(text2, what, check) {
+  const list3 = parsed(text2);
+  if (!Array.isArray(list3)) throw wrongShape(what, "array");
+  return list3.map((one, at) => check(fieldsOf(one), at + 1));
+}
+
+// src/lines.ts
+var isLines = (value) => Array.isArray(value) && value.length === 2 && value.every((line) => Number.isInteger(line) && line >= 1) && value[0] <= value[1];
+var parsed2 = /* @__PURE__ */ new WeakMap();
+function shownLines(step, file2) {
+  const files3 = parsed2.get(step) ?? parseDiff(step.diff);
+  parsed2.set(step, files3);
+  const shown = files3.find((one) => one.newName === file2);
+  if (!shown) return null;
+  const lines = shown.blocks.flatMap((block2) => block2.lines);
+  return new Map(lines.flatMap((line) => line.newNumber === void 0 ? [] : [[line.newNumber, line.content.slice(1)]]));
+}
+var codeOf = (shown, [first, last]) => [...shown].filter(([number]) => number >= first && number <= last);
+var hashOf = (shown, lines) => crypto2.createHash("sha256").update(JSON.stringify(codeOf(shown, lines).map(([, line]) => line))).digest("hex").slice(0, 16);
+var stepOf = ({ steps: steps3 }, file2) => steps3.find((one) => one.files.includes(file2));
+function codeAt(walkthrough, file2, lines) {
+  const found = stepOf(walkthrough, file2);
+  const shown = found && shownLines(found, file2);
+  return shown ? codeOf(shown, lines) : [];
+}
+var stepOfFile = (walkthrough, file2) => stepOf(walkthrough, file2)?.id;
+function anchorOf(walkthrough, place) {
+  const found = stepOf(walkthrough, place.file);
+  if (!("lines" in place)) return found?.id ?? null;
+  const { file: file2, lines, linesHash } = place;
+  const shown = found && shownLines(found, file2);
+  if (!found || !shown?.has(lines[0]) || !shown.has(lines[1])) return null;
+  return hashOf(shown, lines) === linesHash ? found.id : null;
+}
+function placeIn(walkthrough, { file: file2, lines }) {
+  if (!filled(file2)) throw new Error("a comment needs a file");
+  const found = walkthrough && stepOf(walkthrough, file2);
+  if (lines === void 0) {
+    if (!found) throw new Error(`no step changes ${file2}`);
+    return { file: file2 };
+  }
+  if (!isLines(lines)) throw new Error("lines must be [first, last], or left out for the whole file");
+  const shown = found && shownLines(found, file2);
+  if (!shown) throw new Error(`no step changes ${file2}`);
+  const [first, last] = lines;
+  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file2} are not in its diff`);
+  return { file: file2, lines: [first, last], linesHash: hashOf(shown, [first, last]), code: codeOf(shown, [first, last]) };
+}
+
+// src/processes.ts
+init_define_GRAMMARS();
+import { spawnSync as spawnSync2 } from "node:child_process";
+var psStart = (pid) => spawnSync2("ps", ["-p", String(pid), "-o", "lstart="], { encoding: "utf8" }).stdout.trim();
+function alive(record2) {
+  try {
+    process.kill(record2.pid, 0);
+  } catch {
+    return false;
+  }
+  return record2.started === void 0 || psStart(record2.pid) === record2.started;
+}
+
+// src/walkthrough.ts
+init_define_GRAMMARS();
+import path4 from "node:path";
+var CRITERION_STATUSES = ["met", "partly", "not-met", "not-checked"];
+var file = (dir) => path4.join(dir, "walkthrough.json");
+var encode = (name2) => encodeURIComponent(name2).replace(/[!'()*~]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
+function walkthroughDir(repo, source) {
+  const name2 = `${source.kind}-${encode(nameOf(source))}`;
+  if (Buffer.byteLength(name2) > 255)
+    throw new Error(`${nameOf(source)} is too long to name a walkthrough; pass a shorter --label`);
+  return path4.join(stateDir(), repo, name2);
+}
+var earlierDir = (repo, source) => path4.join(
+  stateDir(),
+  repo,
+  source.kind === "branch" ? `branch-${source.branch.replaceAll("/", "~")}` : `range-${encodeURIComponent(source.label)}`
+);
+var branchOfDir = (dir) => {
+  const name2 = path4.basename(dir);
+  if (!name2.startsWith("branch-")) return void 0;
+  const branch = name2.slice("branch-".length).replaceAll("~", "/");
+  try {
+    return decodeURIComponent(branch);
+  } catch {
+    return branch;
+  }
+};
+var isCommit = (target) => /^[0-9a-f]{40,64}$/.test(target);
+var targetName = (target) => isCommit(target) ? target.slice(0, 7) : target;
+var nameOf = (named) => named.kind === "branch" ? named.branch : named.label;
+var EARLIER_FIELDS = ["kindLabel", "commentHint", "checking", "checklist", "lastChecklistItem", "actions", "hints", "reviewing"];
+function current(saved) {
+  if (!saved) return null;
+  const upgraded = Object.fromEntries(Object.entries(saved).filter(([key2]) => !EARLIER_FIELDS.includes(key2)));
+  if (!saved.steps.every((step) => Array.isArray(step.look) && step.files.every((one) => typeof one === "string"))) upgraded.steps = [];
+  return upgraded;
+}
+var readWalkthrough = (dir) => current(readJson(file(dir), null));
+var savedWalkthrough = (dir) => current(readSavedJson(file(dir)) ?? null);
+function openWalkthrough(dir, source, change, pr, carry) {
+  return locked(file(dir), async () => {
+    const saved = savedWalkthrough(dir);
+    const given = pr ? { pr } : {};
+    if (saved?.head === change.head && saved.base === change.base) {
+      const target = isCommit(change.target) ? saved.target : change.target;
+      if (target === saved.target && (!pr || JSON.stringify(saved.pr) === JSON.stringify(pr))) return { walkthrough: saved, opened: "resumed" };
+      const relabelled = { ...saved, ...given, target };
+      writeJson(file(dir), relabelled);
+      return { walkthrough: relabelled, opened: "resumed" };
+    }
+    if (saved) {
+      const reviewedAt = saved.ready === false ? saved.reviewedAt : saved.head;
+      const moved = { ...saved, ...given, target: change.target, base: change.base, head: change.head, ready: false };
+      if (reviewedAt) moved.reviewedAt = reviewedAt;
+      const { steps: steps3, unplaced } = await carry(moved);
+      setSteps(moved, steps3);
+      if (saved.steps.length && unplaced.length) moved.unplaced = unplaced;
+      writeJson(file(dir), moved);
+      return { walkthrough: moved, opened: "moved" };
+    }
+    const walkthrough = {
+      ...source.kind === "branch" ? { kind: "branch", branch: source.branch } : { kind: "range", label: source.label },
+      target: change.target,
+      ...given,
+      base: change.base,
+      head: change.head,
+      steps: [],
+      ready: false
+    };
+    writeJson(file(dir), walkthrough);
+    return { walkthrough, opened: "new" };
+  });
+}
+function updateWalkthrough(dir, change) {
+  return locked(file(dir), async () => {
+    const walkthrough = savedWalkthrough(dir);
+    if (!walkthrough) throw new Error("there is no such walkthrough yet; run walkthrough start first");
+    const changed = await change(walkthrough);
+    writeJson(file(dir), walkthrough);
+    return changed;
+  });
+}
+function setSteps(walkthrough, steps3) {
+  walkthrough.steps = steps3;
+  delete walkthrough.unplaced;
+  walkthrough.lastStep = Math.max(walkthrough.lastStep ?? 0, ...steps3.map((step) => Number(step.id)));
+}
+function recordSteps(dir, build) {
+  return updateWalkthrough(dir, async (walkthrough) => {
+    setSteps(walkthrough, await build(walkthrough));
+    return walkthrough;
+  });
+}
+function markReady(dir) {
+  return updateWalkthrough(dir, (walkthrough) => {
+    if (!walkthrough.steps.length) throw new Error("record the steps before the walkthrough is ready");
+    const left = walkthrough.unplaced ?? [];
+    if (left.length) throw new Error(`these files are in no step yet: ${left.join(", ")}; record the steps again with them`);
+    walkthrough.ready = true;
+    const opened = walkthrough.opened === true;
+    walkthrough.opened = true;
+    return opened;
+  });
+}
+var markOpened = (dir) => updateWalkthrough(dir, (walkthrough) => {
+  walkthrough.opened = true;
+});
+
+// src/review.ts
+var REVIEW_TYPES = ["comment", "approve", "request-changes"];
+var files = (dir) => ({
+  log: path5.join(dir, "review.jsonl"),
+  inbox: path5.join(dir, "inbox.jsonl"),
+  listener: path5.join(dir, "listener.json"),
+  viewed: path5.join(dir, "viewed.json")
+});
+var hold = (dir, work) => locked(path5.join(dir, "review"), work, 2e3);
+function readLines(file2) {
+  let text2 = "";
+  try {
+    text2 = fs5.readFileSync(file2, "utf8");
+  } catch {
+    return [];
+  }
+  return text2.split("\n").flatMap((line) => {
+    try {
+      return line.trim() ? [JSON.parse(line)] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+var append = (file2, entry) => {
+  fs5.appendFileSync(file2, `${JSON.stringify(entry)}
+`, { mode: 384 });
+};
+var newId = () => crypto3.randomBytes(4).toString("hex");
+var fingerprint = (content) => crypto3.createHash("sha256").update(content).digest("hex").slice(0, 16);
+var markedFile = (mark) => mark.slice(0, -17);
+var cleanText = (text2) => typeof text2 === "string" ? text2.trim() : "";
+var logOf = (dir) => readLines(files(dir).log);
+var WAKES = /* @__PURE__ */ new Set(["ask", "submit"]);
+function record(dir, fields) {
+  const entry = { id: newId(), at: (/* @__PURE__ */ new Date()).toISOString(), ...fields };
+  return hold(dir, () => {
+    append(files(dir).log, entry);
+    if (WAKES.has(entry.kind)) append(files(dir).inbox, entry);
+    return entry;
+  });
+}
+function replay(walkthrough, log) {
+  const once = replayAs(walkthrough, log, /* @__PURE__ */ new Map());
+  const became = sentAndBack(walkthrough, once.threads);
+  return became.size ? replayAs(walkthrough, log, became) : once;
+}
+var sameWords = (one, other) => withoutPrefix(one).replace(/\s+/g, " ") === withoutPrefix(other).replace(/\s+/g, " ");
+function sentAndBack(walkthrough, threads3) {
+  const became = /* @__PURE__ */ new Map();
+  for (const back of walkthrough.threads ?? []) {
+    const sent = threads3.find(({ id, colleague, file: file2, lines, comments: [first] }) => {
+      if (colleague || became.has(id) || !first || first.review === void 0) return false;
+      return file2 === back.file && JSON.stringify(lines) === JSON.stringify(back.lines) && sameWords(first.body, back.body);
+    });
+    if (sent) became.set(sent.id, back.id);
+  }
+  return became;
+}
+function replayAs(walkthrough, log, became) {
+  const as = (thread) => became.get(thread) ?? thread;
+  const comments3 = /* @__PURE__ */ new Map();
+  const roots = /* @__PURE__ */ new Map();
+  const resolved = /* @__PURE__ */ new Map();
+  const takesBack = (one) => one.review === void 0 || !walkthrough.pr && one.by === "ai";
+  const submits = [];
+  const posted2 = /* @__PURE__ */ new Map();
+  for (const event of log) {
+    switch (event.kind) {
+      case "comment":
+      case "ask": {
+        const thread = as(event.thread ?? event.id);
+        if (event.place && !event.thread && !became.has(event.id)) roots.set(event.id, event.place);
+        const said2 = { id: event.id, at: event.at, body: event.text };
+        const view = event.kind === "comment" ? { ...said2, by: event.by, pending: true } : { ...said2, by: "you", ask: true, waiting: true };
+        comments3.set(event.id, { view, thread, wrote: event.text });
+        break;
+      }
+      case "edit": {
+        const comment2 = comments3.get(event.comment);
+        if (comment2) comment2.view.body = event.text;
+        break;
+      }
+      case "delete": {
+        const comment2 = comments3.get(event.comment);
+        if (comment2) comment2.deleted = true;
+        break;
+      }
+      case "answer": {
+        const ask2 = comments3.get(event.ask);
+        if (!ask2) break;
+        delete ask2.view.waiting;
+        comments3.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: "ai", answer: true }, thread: ask2.thread, wrote: event.text });
+        break;
+      }
+      case "resolve":
+        if (!resolved.has(as(event.thread))) resolved.set(as(event.thread), { by: event.by ?? "you" });
+        break;
+      case "unresolve": {
+        const one = resolved.get(as(event.thread));
+        if (one && takesBack(one)) resolved.delete(as(event.thread));
+        break;
+      }
+      case "submit":
+        submits.push(event);
+        for (const { view, deleted } of comments3.values())
+          if (view.pending && !deleted) {
+            delete view.pending;
+            view.review = event.id;
+          }
+        for (const one of resolved.values()) one.review ??= event.id;
+        break;
+      case "posted":
+        posted2.set(event.submit, event.address);
+        break;
+    }
+  }
+  const gone = new Set([...comments3.values()].filter((one) => one.deleted && one.thread === one.view.id).map((one) => one.thread));
+  const live = [...comments3.values()].filter((one) => !one.deleted && !gone.has(one.thread));
+  const kept = live.map((one) => one.view);
+  const ownIn = (thread) => live.filter((one) => one.thread === thread).map((one) => one.view);
+  const resolvedIn = (id, was) => {
+    const one = resolved.get(id);
+    if (!one) return was ? { resolved: true } : {};
+    return {
+      resolved: true,
+      resolvedBy: one.by,
+      ...walkthrough.pr && one.review === void 0 && { resolvePending: true },
+      ...one.review !== void 0 && { resolveReview: one.review },
+      ...takesBack(one) && { unresolvable: true }
+    };
+  };
+  const placed2 = (place) => {
+    const step = anchorOf(walkthrough, place);
+    const fileStep = step === null ? stepOfFile(walkthrough, place.file) : void 0;
+    const code2 = "lines" in place ? place.code ?? (step === null ? void 0 : codeAt(walkthrough, place.file, place.lines)) : void 0;
+    return {
+      file: place.file,
+      ..."lines" in place && { lines: place.lines },
+      step,
+      ...code2?.length && { code: code2 },
+      ...fileStep !== void 0 && { fileStep }
+    };
+  };
+  const threads3 = [
+    ...(walkthrough.threads ?? []).map(({ id, file: file2, lines, linesHash = "", code: code2, resolved: was, author, at, body, replies }) => {
+      const own2 = ownIn(id);
+      const sent = [...became.values()].includes(id) ? own2.shift() : void 0;
+      return {
+        id,
+        ...placed2(lines ? { file: file2, lines, linesHash, ...code2 && { code: code2 } } : { file: file2 }),
+        colleague: true,
+        ...resolvedIn(id, was),
+        comments: [
+          sent ?? { id, by: "colleague", author, at, body },
+          ...replies.map((reply, number) => ({ id: `${id}.${String(number + 1)}`, by: "colleague", ...reply })),
+          ...own2
+        ]
+      };
+    }),
+    ...[...roots].filter(([id]) => !gone.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) }))
+  ];
+  const wrote = new Map([...comments3].map(([id, one]) => [id, one.wrote]));
+  const dropped = [...comments3.values()].filter((one) => one.deleted && one.view.by === "ai" && roots.has(one.view.id)).map((one) => ({ ...one, place: roots.get(one.view.id) }));
+  return { threads: threads3, submits, posted: posted2, resolved, kept, wrote, dropped };
+}
+function fileMarks(steps3) {
+  return Object.fromEntries(
+    steps3.flatMap(
+      (step) => parseDiff(step.diff).map((file2) => {
+        const name2 = file2.isDeleted ? file2.oldName : file2.newName;
+        return [name2, `${name2}:${fingerprint(JSON.stringify(file2))}`];
+      })
+    )
+  );
+}
+function walkthroughVersion(dir) {
+  const branch = branchOfDir(dir);
+  const stats = ["walkthrough.json", "review.jsonl", "viewed.json", "listener.json"].map((name2) => {
+    const stat = fs5.statSync(path5.join(dir, name2), { throwIfNoEntry: false });
+    return stat ? `${String(stat.ino)}-${String(stat.size)}-${String(stat.mtimeMs)}` : "";
+  });
+  return fingerprint([...stats, String(listenerGone(dir)), branch === void 0 ? "" : branchHead(branch) ?? ""].join(":"));
+}
+var branchHead = (branch) => commitOf(process.cwd(), `refs/heads/${branch}`);
+var between = /* @__PURE__ */ new Map();
+function sinceOf(walkthrough, head) {
+  const key2 = [process.cwd(), head, walkthrough.head].join(":");
+  if (!between.has(key2)) {
+    between.clear();
+    between.set(key2, changesBetween(process.cwd(), head, walkthrough.head));
+  }
+  const found = between.get(key2);
+  if (!found) return null;
+  const shown = new Set(walkthrough.steps.flatMap((step) => step.files));
+  return { head, commits: found.commits, files: Object.fromEntries(Object.entries(found.files).filter(([file2]) => shown.has(file2))) };
+}
+function walkthroughView(dir) {
+  const walkthrough = readWalkthrough(dir);
+  if (!walkthrough) return null;
+  const { threads: threads3, submits, posted: posted2, kept } = replay(walkthrough, logOf(dir));
+  const marks = readJson(files(dir).viewed, []);
+  const current3 = fileMarks(walkthrough.steps);
+  const last = submits.at(-1);
+  const showsSubmitted = last && last.head === walkthrough.head && !kept.some((one) => one.pending) && !threads3.some((one) => one.resolvePending);
+  const address = last && posted2.get(last.id);
+  const ready2 = walkthrough.ready !== false && walkthrough.steps.length > 0;
+  return {
+    ...walkthrough,
+    ready: ready2,
+    sessionGone: !ready2 && listenerGone(dir),
+    changedFiles: ready2 ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    threads: threads3,
+    viewed: Object.entries(current3).flatMap(([file2, mark]) => marks.includes(mark) ? [file2] : []),
+    changed: Object.entries(current3).flatMap(
+      ([file2, mark]) => !marks.includes(mark) && marks.some((one) => markedFile(one) === file2) ? [file2] : []
+    ),
+    submitted: showsSubmitted ? {
+      id: last.id,
+      ...last.type && { type: last.type },
+      summary: last.summary,
+      comments: kept.filter((one) => one.review === last.id).length,
+      posted: posted2.has(last.id),
+      ...address !== void 0 && { address }
+    } : null,
+    since: ready2 && last && last.head !== walkthrough.head ? sinceOf(walkthrough, last.head) : null,
+    behind: walkthrough.kind === "branch" && (branchHead(walkthrough.branch) ?? walkthrough.head) !== walkthrough.head
+  };
+}
+async function comment(dir, { comment: id, text: text2, delete: deleting, thread, ...where }) {
+  const said2 = cleanText(text2);
+  const walkthrough = readWalkthrough(dir);
+  if (!walkthrough) return false;
+  const { threads: threads3 } = replay(walkthrough, logOf(dir));
+  if (id !== void 0) {
+    const pending = threads3.flatMap((one) => one.comments).some((one) => one.id === id && one.pending);
+    if (typeof id !== "string" || !pending) return false;
+    if (deleting === true && text2 === void 0) return !!await record(dir, { kind: "delete", comment: id });
+    return !!said2 && deleting === void 0 && !!await record(dir, { kind: "edit", comment: id, text: said2 });
+  }
+  if (!said2) return false;
+  if (thread !== void 0) {
+    if (!threads3.some((one) => one.id === thread)) return false;
+    return !!await record(dir, { kind: "comment", by: "you", text: said2, thread });
+  }
+  const place = placeOrNull(walkthrough, where);
+  return !!place && !!await record(dir, { kind: "comment", by: "you", text: said2, place });
+}
+var placeOrNull = (walkthrough, where) => {
+  try {
+    return placeIn(walkthrough, where);
+  } catch {
+    return null;
+  }
+};
+async function ask(dir, { text: text2, thread, ...where }) {
+  const said2 = cleanText(text2);
+  const walkthrough = readWalkthrough(dir);
+  if (!said2 || !walkthrough) return false;
+  if (thread !== void 0) {
+    if (!replay(walkthrough, logOf(dir)).threads.some((one) => one.id === thread)) return false;
+    return !!await record(dir, { kind: "ask", text: said2, thread });
+  }
+  const place = placeOrNull(walkthrough, where);
+  return !!place && !!await record(dir, { kind: "ask", text: said2, place });
+}
+var threadOf = (dir, id) => {
+  const walkthrough = readWalkthrough(dir);
+  return walkthrough ? replay(walkthrough, logOf(dir)).threads.find((one) => one.id === id || one.comments[0]?.id === id) : void 0;
+};
+async function resolve(dir, { thread }) {
+  const found = threadOf(dir, thread);
+  return !!found?.colleague && !found.resolved && !!await record(dir, { kind: "resolve", thread: found.id, by: "you" });
+}
+async function unresolve(dir, { thread }) {
+  const found = threadOf(dir, thread);
+  return !!found?.unresolvable && !!await record(dir, { kind: "unresolve", thread: found.id });
+}
+async function aiResolve(dir, id) {
+  const found = threadOf(dir, id);
+  const first = found?.comments[0];
+  if (logOf(dir).some((event) => event.kind === "delete" && event.comment === id)) throw new Error(`the comment ${id} was deleted`);
+  if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
+  if (first.by !== "ai") throw new Error(`the comment ${id} is not yours`);
+  if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);
+  if (found.resolved) throw new Error(`the thread of the comment ${id} is already resolved`);
+  await record(dir, { kind: "resolve", thread: id, by: "ai" });
+}
+async function submit(dir, { type, summary }) {
+  const view = walkthroughView(dir);
+  if (!view || summary !== void 0 && typeof summary !== "string" || view.submitted) return false;
+  const pending = view.threads.flatMap((one) => one.comments).some((one) => one.pending);
+  if (view.pr ? !REVIEW_TYPES.includes(type) || view.pr.yours && type !== "comment" : type !== void 0 || !pending) return false;
+  return !!await record(dir, { kind: "submit", ...view.pr && { type }, summary: cleanText(summary), head: view.head });
+}
+async function markViewed(dir, { file: file2, viewed }) {
+  const walkthrough = readWalkthrough(dir);
+  const mark = walkthrough && typeof file2 === "string" ? fileMarks(walkthrough.steps)[file2] : void 0;
+  if (!mark || typeof viewed !== "boolean") return false;
+  const marks = files(dir).viewed;
+  await locked(marks, () => {
+    const kept = readJson(marks, []).filter((one) => markedFile(one) !== file2);
+    writeJson(marks, viewed ? [...kept, mark] : kept);
+  });
+  return true;
+}
+async function aiComments(dir, given) {
+  const recorded = [];
+  for (const { place, body } of given) recorded.push(await record(dir, { kind: "comment", by: "ai", text: body, place }));
+  return recorded;
+}
+async function answer(dir, id, text2) {
+  if (!logOf(dir).some((event) => event.kind === "ask" && event.id === id)) throw new Error(`the page asked nothing with the id ${id}`);
+  await record(dir, { kind: "answer", ask: id, text: text2 });
+}
+async function markPosted(dir, address) {
+  const log = logOf(dir);
+  const last = log.findLast((event) => event.kind === "submit");
+  if (!last || log.some((event) => event.kind === "posted" && event.submit === last.id)) throw new Error("the person has submitted no review that is not posted yet");
+  await record(dir, { kind: "posted", submit: last.id, ...address !== void 0 && { address } });
+}
+var AI_PREFIX = "[AI] ";
+var whereOf = ({ file: file2, lines }) => lines ? { file: file2, lines } : { file: file2, subject: "file" };
+function reviewComments(dir, all = false) {
+  const walkthrough = readWalkthrough(dir);
+  if (!walkthrough) return [];
+  const log = logOf(dir);
+  const { threads: threads3, submits, posted: posted2, resolved, wrote, dropped } = replay(walkthrough, log);
+  const review = submits.findLast((one) => !posted2.has(one.id))?.id;
+  const reworded = (one) => all && one.by === "ai" && wrote.get(one.id) !== one.body ? { wrote: AI_PREFIX + (wrote.get(one.id) ?? "") } : {};
+  const inReview = (one) => all ? one.pending === true || one.review !== void 0 : review === void 0 ? one.pending : one.review === review;
+  return [
+    ...threads3.flatMap(
+      (thread) => thread.comments.filter(inReview).map((one) => {
+        const body = one.by === "ai" ? AI_PREFIX + one.body : one.body;
+        const by = one.by === "colleague" ? one.author : one.by;
+        return one === thread.comments[0] ? { kind: "comment", id: one.id, by, ...whereOf(thread), body, ...reworded(one), ...thread.step === null && { outdated: true } } : { kind: "reply", id: one.id, by, thread: thread.id, body, ...reworded(one) };
+      })
+    ),
+    ...(all ? dropped : []).map(({ view, wrote: text2, place }) => ({ kind: "comment", id: view.id, by: "ai", ...whereOf(place), body: AI_PREFIX + text2, deleted: true })),
+    ...[...resolved].filter(([, one]) => all || one.review === review && (walkthrough.pr || one.by === "you")).map(([id, one]) => {
+      const thread = one.by === "ai" ? threads3.find((found) => found.id === id) : void 0;
+      return thread ? { kind: "resolve", thread: id, by: "ai", ...whereOf(thread), body: AI_PREFIX + (thread.comments[0]?.body ?? "") } : { kind: "resolve", thread: id };
+    })
+  ];
+}
+var withoutPrefix = (body) => body.startsWith(AI_PREFIX) ? body.slice(AI_PREFIX.length).trim() : body.trim();
+var LISTEN_EVERY_MS = 500;
+var LISTEN_GAP_MS = 15e3;
+var listenerAlive = (dir) => {
+  const now = readJson(files(dir).listener, null);
+  return now?.state === "listening" && alive(now);
+};
+function listenerGone(dir) {
+  const stat = fs5.statSync(files(dir).listener, { throwIfNoEntry: false });
+  return !!stat && Date.now() - stat.mtimeMs > LISTEN_GAP_MS && !listenerAlive(dir);
+}
+var forgetStoppedListener = (dir) => hold(dir, () => {
+  if (!listenerAlive(dir)) fs5.rmSync(files(dir).listener, { force: true });
+});
+function handedAsk(dir, event) {
+  const walkthrough = readWalkthrough(dir);
+  const thread = walkthrough && replay(walkthrough, logOf(dir)).threads.find((one) => one.comments.some((said2) => said2.id === event.id));
+  const before = thread?.comments.slice(0, thread.comments.findIndex((said2) => said2.id === event.id)) ?? [];
+  return {
+    kind: "ask",
+    id: event.id,
+    text: event.text,
+    ...thread && whereOf(thread),
+    thread: before.map((said2) => ({ by: said2.by === "colleague" ? said2.author : said2.by, body: said2.body }))
+  };
+}
+async function listen(dir, pageRunning) {
+  const { inbox, listener } = files(dir);
+  const mine = () => {
+    const now = readJson(listener, null);
+    return now?.state === "listening" && now.pid === process.pid;
+  };
+  const started = psStart(process.pid);
+  await hold(dir, () => {
+    writeJson(listener, { state: "listening", pid: process.pid, started });
+  });
+  const release = () => hold(dir, () => {
+    if (mine()) writeJson(listener, { state: "stopped" });
+  });
+  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"])
+    process.once(signal, () => {
+      void release().finally(() => process.exit(0));
+    });
+  for (; ; ) {
+    const taken = await hold(dir, () => {
+      if (!mine()) return "replaced";
+      const events = readLines(inbox);
+      if (!events.length) return null;
+      fs5.rmSync(inbox, { force: true });
+      writeJson(listener, { state: "stopped" });
+      return events;
+    });
+    if (taken) return taken;
+    if (!pageRunning()) {
+      await release();
+      return "stopped";
+    }
+    await new Promise((resolve2) => setTimeout(resolve2, LISTEN_EVERY_MS));
+  }
+}
+
+// src/list.ts
+var ACTIVITY = ["walkthrough.json", "review.jsonl", "viewed.json"];
+var lastChanged = (dir) => Math.max(...ACTIVITY.map((file2) => fs6.statSync(path6.join(dir, file2), { throwIfNoEntry: false })?.mtimeMs ?? 0));
+function listView(repoDir2) {
+  const entries = fs6.existsSync(repoDir2) ? fs6.readdirSync(repoDir2, { withFileTypes: true }) : [];
+  const listed = entries.flatMap((entry) => {
+    const dir = path6.join(repoDir2, entry.name);
+    const view = entry.isDirectory() ? walkthroughView(dir) : null;
+    if (!view) return [];
+    return [
+      {
+        id: entry.name,
+        name: view.pr ? `#${view.pr.number} ${view.pr.title}` : nameOf(view),
+        files: view.steps.flatMap((step) => step.files).length,
+        viewed: view.viewed.length,
+        ...view.submitted && { submitted: view.submitted.type ?? "sent" },
+        last: new Date(lastChanged(dir)).toISOString()
+      }
+    ];
+  });
+  return listed.sort((one, other) => other.last.localeCompare(one.last));
+}
+var listPage = (repoDir2) => ({
+  repo: path6.basename(repoDir2).replace(/-[0-9a-f]{8}$/, ""),
+  walkthroughs: listView(repoDir2)
+});
 
 // src/server.ts
 init_define_GRAMMARS();
@@ -6894,10 +7534,10 @@ import { Worker } from "node:worker_threads";
 
 // src/grammars.ts
 init_define_GRAMMARS();
-import path4 from "node:path";
+import path7 from "node:path";
 var own = (table2, key2) => Object.hasOwn(table2, key2) ? table2[key2] : void 0;
 function grammarOf(file2) {
-  const name2 = path4.posix.basename(file2);
+  const name2 = path7.posix.basename(file2);
   const byName = own(define_GRAMMARS_default.filenames, name2);
   if (byName) return byName;
   for (let dot = name2.indexOf(".", 1); dot !== -1; dot = name2.indexOf(".", dot + 1)) {
@@ -8130,10 +8770,10 @@ function getEncodeCache(exclude) {
   }
   return cache;
 }
-function encode(string, exclude, keepEscaped) {
+function encode2(string, exclude, keepEscaped) {
   if (typeof exclude !== "string") {
     keepEscaped = exclude;
-    exclude = encode.defaultChars;
+    exclude = encode2.defaultChars;
   }
   if (typeof keepEscaped === "undefined") {
     keepEscaped = true;
@@ -8169,9 +8809,9 @@ function encode(string, exclude, keepEscaped) {
   }
   return result;
 }
-encode.defaultChars = ";/?:@&=+$,-_.!~*'()#";
-encode.componentChars = "-_.!~*'()";
-var encode_default = encode;
+encode2.defaultChars = ";/?:@&=+$,-_.!~*'()#";
+encode2.componentChars = "-_.!~*'()";
+var encode_default = encode2;
 
 // node_modules/mdurl/lib/format.mjs
 init_define_GRAMMARS();
@@ -13131,642 +13771,6 @@ function imagePath(markdownFile, src) {
 var parser = new MarkdownItCallable();
 var imagesIn = (markdownFile, text2) => parser.parse(text2, {}).flatMap((token) => token.children ?? []).filter((token) => token.type === "image").map((token) => imagePath(markdownFile, String(token.attrGet("src") ?? "")));
 
-// src/processes.ts
-init_define_GRAMMARS();
-import { spawnSync as spawnSync2 } from "node:child_process";
-var psStart = (pid) => spawnSync2("ps", ["-p", String(pid), "-o", "lstart="], { encoding: "utf8" }).stdout.trim();
-function alive(record2) {
-  try {
-    process.kill(record2.pid, 0);
-  } catch {
-    return false;
-  }
-  return record2.started === void 0 || psStart(record2.pid) === record2.started;
-}
-
-// src/list.ts
-init_define_GRAMMARS();
-import fs6 from "node:fs";
-import path7 from "node:path";
-
-// src/review.ts
-init_define_GRAMMARS();
-import crypto3 from "node:crypto";
-import fs5 from "node:fs";
-import path6 from "node:path";
-
-// src/lines.ts
-init_define_GRAMMARS();
-import crypto2 from "node:crypto";
-
-// src/input.ts
-init_define_GRAMMARS();
-import fs4 from "node:fs";
-function readInput(file2) {
-  if (file2 === void 0) return fs4.readFileSync(0, "utf8");
-  const text2 = fs4.readFileSync(file2, "utf8");
-  if (inInbox(file2)) fs4.rmSync(file2);
-  return text2;
-}
-var filled = (value) => typeof value === "string" && value.trim() !== "";
-var fieldsOf = (value) => typeof value === "object" && value !== null ? value : {};
-function parsed(text2) {
-  try {
-    return JSON.parse(text2);
-  } catch {
-    return null;
-  }
-}
-var wrongShape = (what, shape) => new Error(`${what} must be a JSON ${shape}; see walkthrough guide`);
-function parseList(text2, what, check) {
-  const list3 = parsed(text2);
-  if (!Array.isArray(list3)) throw wrongShape(what, "array");
-  return list3.map((one, at) => check(fieldsOf(one), at + 1));
-}
-
-// src/lines.ts
-var isLines = (value) => Array.isArray(value) && value.length === 2 && value.every((line) => Number.isInteger(line) && line >= 1) && value[0] <= value[1];
-var parsed2 = /* @__PURE__ */ new WeakMap();
-function shownLines(step, file2) {
-  const files3 = parsed2.get(step) ?? parseDiff(step.diff);
-  parsed2.set(step, files3);
-  const shown = files3.find((one) => one.newName === file2);
-  if (!shown) return null;
-  const lines = shown.blocks.flatMap((block2) => block2.lines);
-  return new Map(lines.flatMap((line) => line.newNumber === void 0 ? [] : [[line.newNumber, line.content.slice(1)]]));
-}
-var codeOf = (shown, [first, last]) => [...shown].filter(([number]) => number >= first && number <= last);
-var hashOf = (shown, lines) => crypto2.createHash("sha256").update(JSON.stringify(codeOf(shown, lines).map(([, line]) => line))).digest("hex").slice(0, 16);
-var stepOf = ({ steps: steps3 }, file2) => steps3.find((one) => one.files.includes(file2));
-function codeAt(walkthrough, file2, lines) {
-  const found = stepOf(walkthrough, file2);
-  const shown = found && shownLines(found, file2);
-  return shown ? codeOf(shown, lines) : [];
-}
-var stepOfFile = (walkthrough, file2) => stepOf(walkthrough, file2)?.id;
-function anchorOf(walkthrough, place) {
-  const found = stepOf(walkthrough, place.file);
-  if (!("lines" in place)) return found?.id ?? null;
-  const { file: file2, lines, linesHash } = place;
-  const shown = found && shownLines(found, file2);
-  if (!found || !shown?.has(lines[0]) || !shown.has(lines[1])) return null;
-  return hashOf(shown, lines) === linesHash ? found.id : null;
-}
-function placeIn(walkthrough, { file: file2, lines }) {
-  if (!filled(file2)) throw new Error("a comment needs a file");
-  const found = walkthrough && stepOf(walkthrough, file2);
-  if (lines === void 0) {
-    if (!found) throw new Error(`no step changes ${file2}`);
-    return { file: file2 };
-  }
-  if (!isLines(lines)) throw new Error("lines must be [first, last], or left out for the whole file");
-  const shown = found && shownLines(found, file2);
-  if (!shown) throw new Error(`no step changes ${file2}`);
-  const [first, last] = lines;
-  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file2} are not in its diff`);
-  return { file: file2, lines: [first, last], linesHash: hashOf(shown, [first, last]), code: codeOf(shown, [first, last]) };
-}
-
-// src/walkthrough.ts
-init_define_GRAMMARS();
-import path5 from "node:path";
-var CRITERION_STATUSES = ["met", "partly", "not-met", "not-checked"];
-var file = (dir) => path5.join(dir, "walkthrough.json");
-var encode2 = (name2) => encodeURIComponent(name2).replace(/[!'()*~]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`);
-function walkthroughDir(repo, source) {
-  const name2 = `${source.kind}-${encode2(nameOf(source))}`;
-  if (Buffer.byteLength(name2) > 255)
-    throw new Error(`${nameOf(source)} is too long to name a walkthrough; pass a shorter --label`);
-  return path5.join(stateDir(), repo, name2);
-}
-var earlierDir = (repo, source) => path5.join(
-  stateDir(),
-  repo,
-  source.kind === "branch" ? `branch-${source.branch.replaceAll("/", "~")}` : `range-${encodeURIComponent(source.label)}`
-);
-var branchOfDir = (dir) => {
-  const name2 = path5.basename(dir);
-  if (!name2.startsWith("branch-")) return void 0;
-  const branch = name2.slice("branch-".length).replaceAll("~", "/");
-  try {
-    return decodeURIComponent(branch);
-  } catch {
-    return branch;
-  }
-};
-var targetName = (target) => /^[0-9a-f]{40,64}$/.test(target) ? target.slice(0, 7) : target;
-var nameOf = (named) => named.kind === "branch" ? named.branch : named.label;
-var EARLIER_FIELDS = ["kindLabel", "commentHint", "checking", "checklist", "lastChecklistItem", "actions", "hints", "reviewing"];
-function current(saved) {
-  if (!saved) return null;
-  const upgraded = Object.fromEntries(Object.entries(saved).filter(([key2]) => !EARLIER_FIELDS.includes(key2)));
-  if (!saved.steps.every((step) => Array.isArray(step.look) && step.files.every((one) => typeof one === "string"))) upgraded.steps = [];
-  return upgraded;
-}
-var readWalkthrough = (dir) => current(readJson(file(dir), null));
-var savedWalkthrough = (dir) => current(readSavedJson(file(dir)) ?? null);
-function openWalkthrough(dir, source, change, pr, carry) {
-  return locked(file(dir), async () => {
-    const saved = savedWalkthrough(dir);
-    const given = pr ? { pr } : {};
-    if (saved?.head === change.head && saved.base === change.base) {
-      if (!pr || JSON.stringify(saved.pr) === JSON.stringify(pr)) return { walkthrough: saved, opened: "resumed" };
-      const relabelled = { ...saved, pr };
-      writeJson(file(dir), relabelled);
-      return { walkthrough: relabelled, opened: "resumed" };
-    }
-    if (saved) {
-      const reviewedAt = saved.ready === false ? saved.reviewedAt : saved.head;
-      const moved = { ...saved, ...given, target: change.target, base: change.base, head: change.head, ready: false };
-      if (reviewedAt) moved.reviewedAt = reviewedAt;
-      const { steps: steps3, unplaced } = await carry(moved);
-      setSteps(moved, steps3);
-      if (saved.steps.length && unplaced.length) moved.unplaced = unplaced;
-      writeJson(file(dir), moved);
-      return { walkthrough: moved, opened: "moved" };
-    }
-    const walkthrough = {
-      ...source.kind === "branch" ? { kind: "branch", branch: source.branch } : { kind: "range", label: source.label },
-      target: change.target,
-      ...given,
-      base: change.base,
-      head: change.head,
-      steps: [],
-      ready: false
-    };
-    writeJson(file(dir), walkthrough);
-    return { walkthrough, opened: "new" };
-  });
-}
-function updateWalkthrough(dir, change) {
-  return locked(file(dir), async () => {
-    const walkthrough = savedWalkthrough(dir);
-    if (!walkthrough) throw new Error("there is no such walkthrough yet; run walkthrough start first");
-    const changed = await change(walkthrough);
-    writeJson(file(dir), walkthrough);
-    return changed;
-  });
-}
-function setSteps(walkthrough, steps3) {
-  walkthrough.steps = steps3;
-  delete walkthrough.unplaced;
-  walkthrough.lastStep = Math.max(walkthrough.lastStep ?? 0, ...steps3.map((step) => Number(step.id)));
-}
-function recordSteps(dir, build) {
-  return updateWalkthrough(dir, async (walkthrough) => {
-    setSteps(walkthrough, await build(walkthrough));
-    return walkthrough;
-  });
-}
-function markReady(dir) {
-  return updateWalkthrough(dir, (walkthrough) => {
-    if (!walkthrough.steps.length) throw new Error("record the steps before the walkthrough is ready");
-    const left = walkthrough.unplaced ?? [];
-    if (left.length) throw new Error(`these files are in no step yet: ${left.join(", ")}; record the steps again with them`);
-    walkthrough.ready = true;
-    const opened = walkthrough.opened === true;
-    walkthrough.opened = true;
-    return opened;
-  });
-}
-var markOpened = (dir) => updateWalkthrough(dir, (walkthrough) => {
-  walkthrough.opened = true;
-});
-
-// src/review.ts
-var REVIEW_TYPES = ["comment", "approve", "request-changes"];
-var files = (dir) => ({
-  log: path6.join(dir, "review.jsonl"),
-  inbox: path6.join(dir, "inbox.jsonl"),
-  listener: path6.join(dir, "listener.json"),
-  viewed: path6.join(dir, "viewed.json")
-});
-var hold = (dir, work) => locked(path6.join(dir, "review"), work, 2e3);
-function readLines(file2) {
-  let text2 = "";
-  try {
-    text2 = fs5.readFileSync(file2, "utf8");
-  } catch {
-    return [];
-  }
-  return text2.split("\n").flatMap((line) => {
-    try {
-      return line.trim() ? [JSON.parse(line)] : [];
-    } catch {
-      return [];
-    }
-  });
-}
-var append = (file2, entry) => {
-  fs5.appendFileSync(file2, `${JSON.stringify(entry)}
-`, { mode: 384 });
-};
-var newId = () => crypto3.randomBytes(4).toString("hex");
-var fingerprint = (content) => crypto3.createHash("sha256").update(content).digest("hex").slice(0, 16);
-var markedFile = (mark) => mark.slice(0, -17);
-var cleanText = (text2) => typeof text2 === "string" ? text2.trim() : "";
-var logOf = (dir) => readLines(files(dir).log);
-var WAKES = /* @__PURE__ */ new Set(["ask", "submit"]);
-function record(dir, fields) {
-  const entry = { id: newId(), at: (/* @__PURE__ */ new Date()).toISOString(), ...fields };
-  return hold(dir, () => {
-    append(files(dir).log, entry);
-    if (WAKES.has(entry.kind)) append(files(dir).inbox, entry);
-    return entry;
-  });
-}
-function replay(walkthrough, log) {
-  const once = replayAs(walkthrough, log, /* @__PURE__ */ new Map());
-  const became = sentAndBack(walkthrough, once.threads);
-  return became.size ? replayAs(walkthrough, log, became) : once;
-}
-var sameWords = (one, other) => withoutPrefix(one).replace(/\s+/g, " ") === withoutPrefix(other).replace(/\s+/g, " ");
-function sentAndBack(walkthrough, threads3) {
-  const became = /* @__PURE__ */ new Map();
-  for (const back of walkthrough.threads ?? []) {
-    const sent = threads3.find(({ id, colleague, file: file2, lines, comments: [first] }) => {
-      if (colleague || became.has(id) || !first || first.review === void 0) return false;
-      return file2 === back.file && JSON.stringify(lines) === JSON.stringify(back.lines) && sameWords(first.body, back.body);
-    });
-    if (sent) became.set(sent.id, back.id);
-  }
-  return became;
-}
-function replayAs(walkthrough, log, became) {
-  const as = (thread) => became.get(thread) ?? thread;
-  const comments3 = /* @__PURE__ */ new Map();
-  const roots = /* @__PURE__ */ new Map();
-  const resolved = /* @__PURE__ */ new Map();
-  const takesBack = (one) => one.review === void 0 || !walkthrough.pr && one.by === "ai";
-  const submits = [];
-  const posted2 = /* @__PURE__ */ new Map();
-  for (const event of log) {
-    switch (event.kind) {
-      case "comment":
-      case "ask": {
-        const thread = as(event.thread ?? event.id);
-        if (event.place && !event.thread && !became.has(event.id)) roots.set(event.id, event.place);
-        const said2 = { id: event.id, at: event.at, body: event.text };
-        const view = event.kind === "comment" ? { ...said2, by: event.by, pending: true } : { ...said2, by: "you", ask: true, waiting: true };
-        comments3.set(event.id, { view, thread, wrote: event.text });
-        break;
-      }
-      case "edit": {
-        const comment2 = comments3.get(event.comment);
-        if (comment2) comment2.view.body = event.text;
-        break;
-      }
-      case "delete": {
-        const comment2 = comments3.get(event.comment);
-        if (comment2) comment2.deleted = true;
-        break;
-      }
-      case "answer": {
-        const ask2 = comments3.get(event.ask);
-        if (!ask2) break;
-        delete ask2.view.waiting;
-        comments3.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: "ai", answer: true }, thread: ask2.thread, wrote: event.text });
-        break;
-      }
-      case "resolve":
-        if (!resolved.has(as(event.thread))) resolved.set(as(event.thread), { by: event.by ?? "you" });
-        break;
-      case "unresolve": {
-        const one = resolved.get(as(event.thread));
-        if (one && takesBack(one)) resolved.delete(as(event.thread));
-        break;
-      }
-      case "submit":
-        submits.push(event);
-        for (const { view, deleted } of comments3.values())
-          if (view.pending && !deleted) {
-            delete view.pending;
-            view.review = event.id;
-          }
-        for (const one of resolved.values()) one.review ??= event.id;
-        break;
-      case "posted":
-        posted2.set(event.submit, event.address);
-        break;
-    }
-  }
-  const gone = new Set([...comments3.values()].filter((one) => one.deleted && one.thread === one.view.id).map((one) => one.thread));
-  const live = [...comments3.values()].filter((one) => !one.deleted && !gone.has(one.thread));
-  const kept = live.map((one) => one.view);
-  const ownIn = (thread) => live.filter((one) => one.thread === thread).map((one) => one.view);
-  const resolvedIn = (id, was) => {
-    const one = resolved.get(id);
-    if (!one) return was ? { resolved: true } : {};
-    return {
-      resolved: true,
-      resolvedBy: one.by,
-      ...walkthrough.pr && one.review === void 0 && { resolvePending: true },
-      ...one.review !== void 0 && { resolveReview: one.review },
-      ...takesBack(one) && { unresolvable: true }
-    };
-  };
-  const placed2 = (place) => {
-    const step = anchorOf(walkthrough, place);
-    const fileStep = step === null ? stepOfFile(walkthrough, place.file) : void 0;
-    const code2 = "lines" in place ? place.code ?? (step === null ? void 0 : codeAt(walkthrough, place.file, place.lines)) : void 0;
-    return {
-      file: place.file,
-      ..."lines" in place && { lines: place.lines },
-      step,
-      ...code2?.length && { code: code2 },
-      ...fileStep !== void 0 && { fileStep }
-    };
-  };
-  const threads3 = [
-    ...(walkthrough.threads ?? []).map(({ id, file: file2, lines, linesHash = "", code: code2, resolved: was, author, at, body, replies }) => {
-      const own2 = ownIn(id);
-      const sent = [...became.values()].includes(id) ? own2.shift() : void 0;
-      return {
-        id,
-        ...placed2(lines ? { file: file2, lines, linesHash, ...code2 && { code: code2 } } : { file: file2 }),
-        colleague: true,
-        ...resolvedIn(id, was),
-        comments: [
-          sent ?? { id, by: "colleague", author, at, body },
-          ...replies.map((reply, number) => ({ id: `${id}.${String(number + 1)}`, by: "colleague", ...reply })),
-          ...own2
-        ]
-      };
-    }),
-    ...[...roots].filter(([id]) => !gone.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) }))
-  ];
-  const wrote = new Map([...comments3].map(([id, one]) => [id, one.wrote]));
-  const dropped = [...comments3.values()].filter((one) => one.deleted && one.view.by === "ai" && roots.has(one.view.id)).map((one) => ({ ...one, place: roots.get(one.view.id) }));
-  return { threads: threads3, submits, posted: posted2, resolved, kept, wrote, dropped };
-}
-function fileMarks(steps3) {
-  return Object.fromEntries(
-    steps3.flatMap(
-      (step) => parseDiff(step.diff).map((file2) => {
-        const name2 = file2.isDeleted ? file2.oldName : file2.newName;
-        return [name2, `${name2}:${fingerprint(JSON.stringify(file2))}`];
-      })
-    )
-  );
-}
-function walkthroughVersion(dir) {
-  const branch = branchOfDir(dir);
-  const stats = ["walkthrough.json", "review.jsonl", "viewed.json", "listener.json"].map((name2) => {
-    const stat = fs5.statSync(path6.join(dir, name2), { throwIfNoEntry: false });
-    return stat ? `${String(stat.ino)}-${String(stat.size)}-${String(stat.mtimeMs)}` : "";
-  });
-  return fingerprint([...stats, String(listenerGone(dir)), branch === void 0 ? "" : branchHead(branch) ?? ""].join(":"));
-}
-var branchHead = (branch) => commitOf(process.cwd(), `refs/heads/${branch}`);
-var between = /* @__PURE__ */ new Map();
-function sinceOf(walkthrough, head) {
-  const key2 = [process.cwd(), head, walkthrough.head].join(":");
-  if (!between.has(key2)) {
-    between.clear();
-    between.set(key2, changesBetween(process.cwd(), head, walkthrough.head));
-  }
-  const found = between.get(key2);
-  if (!found) return null;
-  const shown = new Set(walkthrough.steps.flatMap((step) => step.files));
-  return { head, commits: found.commits, files: Object.fromEntries(Object.entries(found.files).filter(([file2]) => shown.has(file2))) };
-}
-function walkthroughView(dir) {
-  const walkthrough = readWalkthrough(dir);
-  if (!walkthrough) return null;
-  const { threads: threads3, submits, posted: posted2, kept } = replay(walkthrough, logOf(dir));
-  const marks = readJson(files(dir).viewed, []);
-  const current3 = fileMarks(walkthrough.steps);
-  const last = submits.at(-1);
-  const showsSubmitted = last && last.head === walkthrough.head && !kept.some((one) => one.pending) && !threads3.some((one) => one.resolvePending);
-  const address = last && posted2.get(last.id);
-  const ready2 = walkthrough.ready !== false && walkthrough.steps.length > 0;
-  return {
-    ...walkthrough,
-    ready: ready2,
-    sessionGone: !ready2 && listenerGone(dir),
-    changedFiles: ready2 ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
-    threads: threads3,
-    viewed: Object.entries(current3).flatMap(([file2, mark]) => marks.includes(mark) ? [file2] : []),
-    changed: Object.entries(current3).flatMap(
-      ([file2, mark]) => !marks.includes(mark) && marks.some((one) => markedFile(one) === file2) ? [file2] : []
-    ),
-    submitted: showsSubmitted ? {
-      id: last.id,
-      ...last.type && { type: last.type },
-      summary: last.summary,
-      comments: kept.filter((one) => one.review === last.id).length,
-      posted: posted2.has(last.id),
-      ...address !== void 0 && { address }
-    } : null,
-    since: ready2 && last && last.head !== walkthrough.head ? sinceOf(walkthrough, last.head) : null,
-    behind: walkthrough.kind === "branch" && (branchHead(walkthrough.branch) ?? walkthrough.head) !== walkthrough.head
-  };
-}
-async function comment(dir, { comment: id, text: text2, delete: deleting, thread, ...where }) {
-  const said2 = cleanText(text2);
-  const walkthrough = readWalkthrough(dir);
-  if (!walkthrough) return false;
-  const { threads: threads3 } = replay(walkthrough, logOf(dir));
-  if (id !== void 0) {
-    const pending = threads3.flatMap((one) => one.comments).some((one) => one.id === id && one.pending);
-    if (typeof id !== "string" || !pending) return false;
-    if (deleting === true && text2 === void 0) return !!await record(dir, { kind: "delete", comment: id });
-    return !!said2 && deleting === void 0 && !!await record(dir, { kind: "edit", comment: id, text: said2 });
-  }
-  if (!said2) return false;
-  if (thread !== void 0) {
-    if (!threads3.some((one) => one.id === thread)) return false;
-    return !!await record(dir, { kind: "comment", by: "you", text: said2, thread });
-  }
-  const place = placeOrNull(walkthrough, where);
-  return !!place && !!await record(dir, { kind: "comment", by: "you", text: said2, place });
-}
-var placeOrNull = (walkthrough, where) => {
-  try {
-    return placeIn(walkthrough, where);
-  } catch {
-    return null;
-  }
-};
-async function ask(dir, { text: text2, thread, ...where }) {
-  const said2 = cleanText(text2);
-  const walkthrough = readWalkthrough(dir);
-  if (!said2 || !walkthrough) return false;
-  if (thread !== void 0) {
-    if (!replay(walkthrough, logOf(dir)).threads.some((one) => one.id === thread)) return false;
-    return !!await record(dir, { kind: "ask", text: said2, thread });
-  }
-  const place = placeOrNull(walkthrough, where);
-  return !!place && !!await record(dir, { kind: "ask", text: said2, place });
-}
-var threadOf = (dir, id) => {
-  const walkthrough = readWalkthrough(dir);
-  return walkthrough ? replay(walkthrough, logOf(dir)).threads.find((one) => one.id === id || one.comments[0]?.id === id) : void 0;
-};
-async function resolve(dir, { thread }) {
-  const found = threadOf(dir, thread);
-  return !!found?.colleague && !found.resolved && !!await record(dir, { kind: "resolve", thread: found.id, by: "you" });
-}
-async function unresolve(dir, { thread }) {
-  const found = threadOf(dir, thread);
-  return !!found?.unresolvable && !!await record(dir, { kind: "unresolve", thread: found.id });
-}
-async function aiResolve(dir, id) {
-  const found = threadOf(dir, id);
-  const first = found?.comments[0];
-  if (logOf(dir).some((event) => event.kind === "delete" && event.comment === id)) throw new Error(`the comment ${id} was deleted`);
-  if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
-  if (first.by !== "ai") throw new Error(`the comment ${id} is not yours`);
-  if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);
-  if (found.resolved) throw new Error(`the thread of the comment ${id} is already resolved`);
-  await record(dir, { kind: "resolve", thread: id, by: "ai" });
-}
-async function submit(dir, { type, summary }) {
-  const view = walkthroughView(dir);
-  if (!view || summary !== void 0 && typeof summary !== "string" || view.submitted) return false;
-  const pending = view.threads.flatMap((one) => one.comments).some((one) => one.pending);
-  if (view.pr ? !REVIEW_TYPES.includes(type) || view.pr.yours && type !== "comment" : type !== void 0 || !pending) return false;
-  return !!await record(dir, { kind: "submit", ...view.pr && { type }, summary: cleanText(summary), head: view.head });
-}
-async function markViewed(dir, { file: file2, viewed }) {
-  const walkthrough = readWalkthrough(dir);
-  const mark = walkthrough && typeof file2 === "string" ? fileMarks(walkthrough.steps)[file2] : void 0;
-  if (!mark || typeof viewed !== "boolean") return false;
-  const marks = files(dir).viewed;
-  await locked(marks, () => {
-    const kept = readJson(marks, []).filter((one) => markedFile(one) !== file2);
-    writeJson(marks, viewed ? [...kept, mark] : kept);
-  });
-  return true;
-}
-async function aiComments(dir, given) {
-  const recorded = [];
-  for (const { place, body } of given) recorded.push(await record(dir, { kind: "comment", by: "ai", text: body, place }));
-  return recorded;
-}
-async function answer(dir, id, text2) {
-  if (!logOf(dir).some((event) => event.kind === "ask" && event.id === id)) throw new Error(`the page asked nothing with the id ${id}`);
-  await record(dir, { kind: "answer", ask: id, text: text2 });
-}
-async function markPosted(dir, address) {
-  const log = logOf(dir);
-  const last = log.findLast((event) => event.kind === "submit");
-  if (!last || log.some((event) => event.kind === "posted" && event.submit === last.id)) throw new Error("the person has submitted no review that is not posted yet");
-  await record(dir, { kind: "posted", submit: last.id, ...address !== void 0 && { address } });
-}
-var AI_PREFIX = "[AI] ";
-var whereOf = ({ file: file2, lines }) => lines ? { file: file2, lines } : { file: file2, subject: "file" };
-function reviewComments(dir, all = false) {
-  const walkthrough = readWalkthrough(dir);
-  if (!walkthrough) return [];
-  const log = logOf(dir);
-  const { threads: threads3, submits, posted: posted2, resolved, wrote, dropped } = replay(walkthrough, log);
-  const review = submits.findLast((one) => !posted2.has(one.id))?.id;
-  const reworded = (one) => all && one.by === "ai" && wrote.get(one.id) !== one.body ? { wrote: AI_PREFIX + (wrote.get(one.id) ?? "") } : {};
-  const inReview = (one) => all ? one.pending === true || one.review !== void 0 : review === void 0 ? one.pending : one.review === review;
-  return [
-    ...threads3.flatMap(
-      (thread) => thread.comments.filter(inReview).map((one) => {
-        const body = one.by === "ai" ? AI_PREFIX + one.body : one.body;
-        const by = one.by === "colleague" ? one.author : one.by;
-        return one === thread.comments[0] ? { kind: "comment", id: one.id, by, ...whereOf(thread), body, ...reworded(one), ...thread.step === null && { outdated: true } } : { kind: "reply", id: one.id, by, thread: thread.id, body, ...reworded(one) };
-      })
-    ),
-    ...(all ? dropped : []).map(({ view, wrote: text2, place }) => ({ kind: "comment", id: view.id, by: "ai", ...whereOf(place), body: AI_PREFIX + text2, deleted: true })),
-    ...[...resolved].filter(([, one]) => all || one.review === review && (walkthrough.pr || one.by === "you")).map(([id, one]) => {
-      const thread = one.by === "ai" ? threads3.find((found) => found.id === id) : void 0;
-      return thread ? { kind: "resolve", thread: id, by: "ai", ...whereOf(thread), body: AI_PREFIX + (thread.comments[0]?.body ?? "") } : { kind: "resolve", thread: id };
-    })
-  ];
-}
-var withoutPrefix = (body) => body.startsWith(AI_PREFIX) ? body.slice(AI_PREFIX.length).trim() : body.trim();
-var LISTEN_EVERY_MS = 500;
-var LISTEN_GAP_MS = 15e3;
-var listenerAlive = (dir) => {
-  const now = readJson(files(dir).listener, null);
-  return now?.state === "listening" && alive(now);
-};
-function listenerGone(dir) {
-  const stat = fs5.statSync(files(dir).listener, { throwIfNoEntry: false });
-  return !!stat && Date.now() - stat.mtimeMs > LISTEN_GAP_MS && !listenerAlive(dir);
-}
-var forgetStoppedListener = (dir) => hold(dir, () => {
-  if (!listenerAlive(dir)) fs5.rmSync(files(dir).listener, { force: true });
-});
-function handedAsk(dir, event) {
-  const walkthrough = readWalkthrough(dir);
-  const thread = walkthrough && replay(walkthrough, logOf(dir)).threads.find((one) => one.comments.some((said2) => said2.id === event.id));
-  const before = thread?.comments.slice(0, thread.comments.findIndex((said2) => said2.id === event.id)) ?? [];
-  return {
-    kind: "ask",
-    id: event.id,
-    text: event.text,
-    ...thread && whereOf(thread),
-    thread: before.map((said2) => ({ by: said2.by === "colleague" ? said2.author : said2.by, body: said2.body }))
-  };
-}
-async function listen(dir, pageRunning) {
-  const { inbox, listener } = files(dir);
-  const mine = () => {
-    const now = readJson(listener, null);
-    return now?.state === "listening" && now.pid === process.pid;
-  };
-  const started = psStart(process.pid);
-  await hold(dir, () => {
-    writeJson(listener, { state: "listening", pid: process.pid, started });
-  });
-  const release = () => hold(dir, () => {
-    if (mine()) writeJson(listener, { state: "stopped" });
-  });
-  for (const signal of ["SIGTERM", "SIGINT", "SIGHUP"])
-    process.once(signal, () => {
-      void release().finally(() => process.exit(0));
-    });
-  for (; ; ) {
-    const taken = await hold(dir, () => {
-      if (!mine()) return "replaced";
-      const events = readLines(inbox);
-      if (!events.length) return null;
-      fs5.rmSync(inbox, { force: true });
-      writeJson(listener, { state: "stopped" });
-      return events;
-    });
-    if (taken) return taken;
-    if (!pageRunning()) {
-      await release();
-      return "stopped";
-    }
-    await new Promise((resolve2) => setTimeout(resolve2, LISTEN_EVERY_MS));
-  }
-}
-
-// src/list.ts
-var ACTIVITY = ["walkthrough.json", "review.jsonl", "viewed.json"];
-function listView(repoDir2) {
-  const entries = fs6.existsSync(repoDir2) ? fs6.readdirSync(repoDir2, { withFileTypes: true }) : [];
-  const listed = entries.flatMap((entry) => {
-    const dir = path7.join(repoDir2, entry.name);
-    const view = entry.isDirectory() ? walkthroughView(dir) : null;
-    if (!view) return [];
-    const changed = ACTIVITY.map((file2) => fs6.statSync(path7.join(dir, file2), { throwIfNoEntry: false })?.mtimeMs ?? 0);
-    return [
-      {
-        id: entry.name,
-        name: view.pr ? `#${view.pr.number} ${view.pr.title}` : nameOf(view),
-        files: view.steps.flatMap((step) => step.files).length,
-        viewed: view.viewed.length,
-        ...view.submitted && { submitted: view.submitted.type ?? "sent" },
-        last: new Date(Math.max(...changed)).toISOString()
-      }
-    ];
-  });
-  return listed.sort((one, other) => other.last.localeCompare(one.last));
-}
-var listPage = (repoDir2) => ({
-  repo: path7.basename(repoDir2).replace(/-[0-9a-f]{8}$/, ""),
-  walkthroughs: listView(repoDir2)
-});
-
 // src/steps.ts
 init_define_GRAMMARS();
 import crypto4 from "node:crypto";
@@ -14394,12 +14398,34 @@ function gate(req, res, { dir, list: list3, token, port, routes }) {
 }
 
 // src/prune.ts
+var DAY_MS = 24 * 60 * 60 * 1e3;
+var DEFAULT_KEEP_DAYS = 30;
+var settings = () => path10.join(stateDir(), "settings.json");
+function keepDays() {
+  try {
+    const saved = readSavedJson(settings());
+    if (saved === void 0) return DEFAULT_KEEP_DAYS;
+    const days = saved?.keepDays;
+    return typeof days === "number" && Number.isInteger(days) && days > 0 ? days : null;
+  } catch {
+    return null;
+  }
+}
+function keep(args) {
+  const [days, ...rest2] = args;
+  if (rest2.length > 0 || days !== void 0 && days !== "forever" && !/^[1-9]\d{0,4}$/.test(days))
+    throw new Error("usage: walkthrough keep [<days> | forever]");
+  if (days !== void 0) writeJson(settings(), { keepDays: days === "forever" ? null : Number(days) });
+  const kept = keepDays();
+  return kept === null ? "A walkthrough is kept until it is merged, its branch is gone or you remove it." : `A walkthrough is removed ${plural(kept, "day")} after its last change.`;
+}
 var gitStatus = (cwd, ...args) => spawnSync3("git", args, { cwd, stdio: "ignore" }).status;
-function over(cwd, walkthrough) {
+function over(cwd, dir, walkthrough, days) {
   const { target, head } = walkthrough;
   if (walkthrough.kind === "branch" && gitStatus(cwd, "rev-parse", "--verify", "--quiet", `refs/heads/${walkthrough.branch}`) === 1)
     return "its branch is gone";
   if (gitStatus(cwd, "merge-base", "--is-ancestor", head, target) === 0) return `its head is merged into ${targetName(target)}`;
+  if (days !== null && Date.now() - lastChanged(dir) > days * DAY_MS) return `nothing changed in it for ${plural(days, "day")}`;
   return null;
 }
 async function remove(dir, name2, why) {
@@ -14407,14 +14433,15 @@ async function remove(dir, name2, why) {
   fs9.rmSync(dir, { recursive: true, force: true });
   return `Removed the walkthrough of ${name2}: ${why}.`;
 }
-async function prune(cwd) {
+async function prune(cwd, started) {
   const repoDir2 = path10.join(stateDir(), currentRepo(cwd));
   const removed = [];
+  const days = keepDays();
   if (!fs9.existsSync(repoDir2)) return removed;
   for (const entry of fs9.readdirSync(repoDir2, { withFileTypes: true, encoding: "utf8" })) {
     const dir = path10.join(repoDir2, entry.name);
-    const walkthrough = entry.isDirectory() ? readWalkthrough(dir) : null;
-    const why = walkthrough && over(cwd, walkthrough);
+    const walkthrough = entry.isDirectory() && dir !== started ? readWalkthrough(dir) : null;
+    const why = walkthrough && over(cwd, dir, walkthrough, days);
     if (walkthrough && why) removed.push(await remove(dir, nameOf(walkthrough), why));
   }
   return removed;
@@ -14423,8 +14450,7 @@ async function pruneOne(dir, name2) {
   if (!readWalkthrough(dir)) throw new Error(`there is no walkthrough of ${name2}`);
   return remove(dir, name2, "asked to");
 }
-var DAY_MS = 24 * 60 * 60 * 1e3;
-async function pruneDaily(cwd) {
+async function pruneDaily(cwd, started) {
   const marker = path10.join(stateDir(), currentRepo(cwd), "last-prune.json");
   const due = await locked(marker, () => {
     const { at = "" } = readJson(marker, {});
@@ -14432,7 +14458,7 @@ async function pruneDaily(cwd) {
     writeJson(marker, { at: (/* @__PURE__ */ new Date()).toISOString() });
     return true;
   });
-  return due ? prune(cwd) : [];
+  return due ? prune(cwd, started) : [];
 }
 
 // src/export.ts
@@ -14924,7 +14950,7 @@ async function start2(args) {
   if (values.yours && number === void 0) throw new Error("--yours goes with --pr");
   const pr = number === void 0 ? void 0 : { number, title: values.title?.trim() || nameOf(source), ...values.yours && { yours: true } };
   const change = await changeOf(cwd, source);
-  for (const line of await pruneDaily(cwd)) console.log(line);
+  for (const line of await pruneDaily(cwd, dir)) console.log(line);
   const { walkthrough, opened } = await openWalkthrough(dir, source, change, pr, (moved) => carrySteps(cwd, moved));
   const inbox = makeInbox(dir);
   const { steps: steps3 } = walkthrough;
@@ -14950,13 +14976,13 @@ async function start2(args) {
   await ensureServer(dir);
   console.log("The page is not open yet; walkthrough open opens it.");
 }
+var unsent = (view) => view.threads.flatMap((thread) => thread.comments).filter((one) => one.pending).length;
 function reviewedLine(dir) {
   const view = walkthroughView(dir);
   if (!view?.ready) return void 0;
   const { submitted } = view;
-  const pending = view.threads.flatMap((thread) => thread.comments).filter((one) => one.pending).length;
   const where = submitted ? view.pr ? "in the submitted review" : "sent to the agent" : "pending";
-  return `Already reviewed at this head: ${plural(submitted ? submitted.comments : pending, "comment")} ${where}.`;
+  return `Already reviewed at this head: ${plural(submitted ? submitted.comments : unsent(view), "comment")} ${where}.`;
 }
 async function openCommand(args) {
   const { dir } = current2(args);
@@ -14977,7 +15003,16 @@ function openPage(url, what, dir) {
 }
 var repoDir = () => path13.join(stateDir(), currentRepo(process.cwd()));
 async function list2(args) {
-  parseArgs2({ args, options: {} });
+  const { values } = parseArgs2({ args, options: { print: { type: "boolean" } } });
+  if (values.print) {
+    const listed = listView(repoDir());
+    if (listed.length === 0) console.log("There are no walkthroughs in this repo.");
+    for (const { id, name: name2, last } of listed) {
+      const view = walkthroughView(path13.join(repoDir(), id));
+      console.log(`${decodeURIComponent(id)}: ${name2}, ${plural(view ? unsent(view) : 0, "unsent comment")}, last changed ${last.slice(0, 10)}`);
+    }
+    return;
+  }
   openPage(await ensureServer(repoDir(), true), "The list of walkthroughs", repoDir());
 }
 function current2(args, config2 = {}) {
@@ -15082,6 +15117,9 @@ var COMMANDS = {
   guide: () => {
     process.stdout.write(GUIDE);
   },
+  keep: (args) => {
+    console.log(keep(args[0] === "--" ? args.slice(1) : args));
+  },
   listen: listenCommand,
   policy: policyCommand,
   say: sayCommand,
@@ -15117,7 +15155,7 @@ var command = COMMANDS[name];
 try {
   if (!command)
     throw new Error(
-      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list | stop --list\n    | policy [show | init | save --file <file>]\n  every command but guide, list and policy finds the walkthrough from the options start was given: none for the current branch"
+      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show | init | save --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
     );
   await command(rest);
 } catch (error) {
