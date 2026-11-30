@@ -46,6 +46,7 @@ claude --plugin-dir /path/to/walkthrough/plugin
 /walkthrough          your current branch
 /walkthrough:pr 123   a pull request, by number or link
 /walkthrough:update   review the new commits, such as the fixes
+/walkthrough:list     your walkthroughs in this repo
 ```
 
 For another branch or a range of commits, just say so in the chat.
@@ -100,7 +101,11 @@ So, nothing leaves before you submit.
 When new commits arrive, such as the fixes, `/walkthrough:update` goes on with the same walkthrough; the fix list ends by asking the agent to run it.
 It asks whether to review only what changed, with whether each comment was addressed, or the whole change again, and a file you viewed opens again as "Changed since last view".
 
-Ask the session to export a walkthrough and you get one read-only HTML file, or ask which walkthroughs you have open and you get a list.
+Ask the session to export a walkthrough and you get one read-only HTML file, and `/walkthrough:list` opens the list of your walkthroughs in the repo.
+
+A walkthrough is removed once its change is merged into its base branch, its branch is gone, or 30 days after its last change, even with unsent comments.
+A squash merge leaves nothing git can see, so those wait for the 30 days.
+Change the days with `/walkthrough:list keep 60`, or `keep forever`; remove one with `/walkthrough:list remove PR 123`.
 
 ![An exported walkthrough](docs/images/export.png)
 
@@ -138,8 +143,8 @@ The plugin's hook approves only `walkthrough` commands and the session's writes 
 | `listen`, `say` | Wait for Ask AI and the submit; answer in the thread. |
 | `comments`, `posted`, `resolve` | Print what goes out; record that it went out, and where; resolve the AI's own comment once the code fixes it. |
 | `policy` | Shows, creates or saves your review policy. |
-| `export`, `list` | Write a read-only HTML file; open the list of walkthroughs. |
-| `stop`, `prune` | End the page; remove old walkthroughs. |
+| `export`, `list` | Write a read-only HTML file; open the list of walkthroughs, or print it with `--print`. |
+| `stop`, `prune`, `keep` | End the page; remove walkthroughs that are over; set after how many days one is removed. |
 
 `walkthrough guide` prints the exact formats.
 

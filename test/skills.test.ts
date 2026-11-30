@@ -43,6 +43,17 @@ describe('the skills', () => {
     }
   });
 
+  test('/walkthrough:pr starts from the base branch by name, so a merged pull request can be told', () => {
+    expect(skill('pr')).toContain('`--base` is the base branch by its remote-tracking name');
+  });
+
+  test('/walkthrough:list opens the list, and removes only after the person agrees', () => {
+    const list = skill('list');
+
+    for (const text of ['`walkthrough list`', '`walkthrough list --print`', "`walkthrough prune '<id>'`", '`walkthrough keep <days>`', 'your question tool'])
+      expect(list).toContain(text);
+  });
+
   test('the policy template has the parts the skills name', () => {
     const template = fs.readFileSync(path.join(SKILLS, 'walkthrough', 'REVIEW.md'), 'utf8');
     const parts = [...template.matchAll(/^## (.+)$/gm)].map(match => match[1]);
