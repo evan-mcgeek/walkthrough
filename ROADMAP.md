@@ -98,6 +98,12 @@ The pull request that ships or drops an item updates this file.
 - A walkthrough is removed 30 days after its last change; `walkthrough keep` sets other days, or forever.
 - A pull request's walkthrough is removed once its base branch holds the change; it never was, because its base was saved as a commit.
 
+### 0.1.12 (2026-11-30): bring your own agent or rules
+
+- `/walkthrough:init`, and the first review, ask first whether you already have a review agent or review rules; naming yours ends the setup with no more questions.
+- Rules for one repo, kept beside your review policy, win over it there: `/walkthrough:init for this repo`.
+- Before a review you can give the reviewers extra context, as text or links; the default is none.
+
 ## Now
 
 - Nothing in progress.

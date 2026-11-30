@@ -128,8 +128,8 @@ walkthrough posted [--address <url>]
 walkthrough export [--out <file>]
   Writes the walkthrough to one read-only HTML file: steps, explanations, diffs, comments and criteria.
 
-walkthrough policy [show | init | save --file <file>]
-  The person's review policy; this compares and copies its bytes and never reads its rules.
+walkthrough policy [show [--repo] | init | save [--repo] --file <file>]
+  The person's review policy, and with --repo this repo's own rules; this compares and copies their bytes and never reads their rules.
   With no action it prints its state (none, template or yours) and path, then the inbox to write a new version to.
 
 walkthrough stop | list | stop --list | prune [<branch> | <id>]

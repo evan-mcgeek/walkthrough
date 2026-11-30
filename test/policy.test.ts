@@ -32,6 +32,45 @@ describe('walkthrough policy', () => {
     expect(repo.run('policy', 'show').stdout).toBe(`${TEMPLATE}\n- One more rule.\n`);
   });
 
+  test('a repo has rules of its own beside the policy, which stays as it is', () => {
+    const config = fs.mkdtempSync(path.join(process.env['WALKTHROUGH_TEST_SANDBOX'] ?? '', 'config-'));
+    const repo = makeRepo({ env: { XDG_CONFIG_HOME: config } });
+    const other = path.join(fs.mkdtempSync(path.join(path.dirname(repo.dir), 'other-')), 'shop');
+    fs.mkdirSync(other);
+    execFileSync('git', ['init', '-q', '-b', 'main'], { cwd: other });
+    const before = repo.run('policy');
+    expect(before.stdout).not.toContain('rules of its own');
+    expect(repo.run('policy', 'show', '--repo').stderr).toContain('this repo has no rules of its own');
+
+    const draft = path.join(inboxOf(before), 'repo.md');
+    fs.writeFileSync(draft, '- Reviewer agent: shop-reviewer.\n');
+    const saved = repo.run('policy', 'save', '--repo', '--file', draft);
+
+    const file = /^Saved this repo's rules at (.+)\.$/m.exec(saved.stdout)?.[1] ?? '';
+    expect(path.dirname(file)).toBe(path.join(config, 'walkthrough', 'repos'));
+    expect(path.basename(file)).toMatch(/^shop-[0-9a-f]{8}\.md$/);
+    expect(repo.run('policy', 'show', '--repo').stdout).toBe('- Reviewer agent: shop-reviewer.\n');
+    expect(repo.run('policy', 'show').stdout).toBe(TEMPLATE);
+    expect(repo.run('policy').stdout).toContain(`This repo has rules of its own at ${file}; read them with walkthrough policy show --repo.`);
+    expect(repo.runIn(other, 'policy').stdout).not.toContain('rules of its own');
+    expect(fs.existsSync(policyIn(config))).toBe(false);
+  });
+
+  test('--repo needs a repo and goes with show and save only, and the policy needs none', () => {
+    const config = fs.mkdtempSync(path.join(process.env['WALKTHROUGH_TEST_SANDBOX'] ?? '', 'config-'));
+    const repo = makeRepo({ env: { XDG_CONFIG_HOME: config } });
+    const outside = fs.mkdtempSync(path.join(path.dirname(repo.dir), 'outside-'));
+    const draft = path.join(inboxOf(repo.run('policy')), 'repo.md');
+    fs.writeFileSync(draft, 'Rules.\n');
+
+    expect(repo.runIn(outside, 'policy').status).toBe(0);
+    expect(repo.runIn(outside, 'policy', 'save', '--repo', '--file', draft).status).toBe(1);
+    expect(fs.existsSync(draft)).toBe(true);
+    for (const args of [['--repo'], ['init', '--repo']]) expect(repo.run('policy', ...args).stderr).toContain('usage: walkthrough policy');
+    fs.writeFileSync(draft, '  \n');
+    expect(repo.run('policy', 'save', '--repo', '--file', draft).stderr).toContain('nothing was saved');
+  });
+
   test('still takes a copied template for the template after a release changes it, and shows the new one', () => {
     const sandbox = process.env['WALKTHROUGH_TEST_SANDBOX'] ?? '';
     const config = fs.mkdtempSync(path.join(sandbox, 'config-'));

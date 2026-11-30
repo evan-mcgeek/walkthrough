@@ -1,16 +1,28 @@
-// The person's review policy, which the CLI only compares with the template and copies, byte for byte; the session reads it.
+// The person's review policy and a repo's own rules beside it, which the CLI only compares with the template and copies, byte for byte; the session reads them.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
+import { currentRepo } from './change';
 import { readInput } from './input';
 import { makeInbox, stateDir } from './paths';
 
 const TEMPLATE = path.join(import.meta.dirname, '..', 'skills', 'walkthrough', 'REVIEW.md');
 
-const policyPath = () =>
-  path.join(process.env['XDG_CONFIG_HOME'] || path.join(os.homedir(), '.config'), 'walkthrough', 'REVIEW.md');
+const configDir = () => path.join(process.env['XDG_CONFIG_HOME'] || path.join(os.homedir(), '.config'), 'walkthrough');
+const policyPath = () => path.join(configDir(), 'REVIEW.md');
+const repoRulesPath = () => path.join(configDir(), 'repos', `${currentRepo(process.cwd())}.md`);
+
+// Outside a repo there are none, and the policy still works.
+function repoRules(): string | null {
+  try {
+    const rules = repoRulesPath();
+    return fs.existsSync(rules) ? rules : null;
+  } catch {
+    return null;
+  }
+}
 
 const read = (file: string) => fs.readFileSync(file);
 
@@ -37,6 +49,7 @@ const TEMPLATES = new Set([
   'cb297b6ef136a939ba2feeff2b2b8bfdb1f40198d734abbeb10b0aa229990e2e',
   'da354a418bf4ef499a80d0df61d80ffd38fa0b694c8e7d4e09129a7a38e52b07',
   'db5b3659a66f85035f2d88cd736295dee60a1e20e9a714c470a40af11b8eaef4',
+  'df5a5d3a7e98aee41a73fe8e516a2d47da18cabe59001addb6eed4c081eb9e83',
   'e6d323edff72a83d70cc1cd901d1b1ec6d5a07530bd4d8f63194db09b8a23571',
   'f19c5bc5ed0114e350a43a510d0edbcdfa071fade96a6d0c1caace5cf192dccf',
   'f74fac0a569c470d0bbdc07d5fa375e6cb824e2090c50ce77163fe8201df686b',
@@ -59,21 +72,25 @@ function status(): void {
   else if (state === 'earlier')
     console.log(`template: the review policy at ${policy} is an earlier unchanged template, so the current template applies.`);
   else console.log(`yours: the review policy at ${policy} is the person's own.`);
+  const rules = repoRules();
+  if (rules) console.log(`This repo has rules of its own at ${rules}; read them with walkthrough policy show --repo.`);
   console.log(`Write a new version to files in ${inbox} and save it with walkthrough policy save --file <file>.`);
 }
 
-function save(text: Buffer | string, what: string): void {
-  const policy = policyPath();
-  fs.mkdirSync(path.dirname(policy), { recursive: true });
-  fs.writeFileSync(policy, text);
-  console.log(`${what} ${policy}.`);
+function save(text: Buffer | string, what: string, to = policyPath()): void {
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.writeFileSync(to, text);
+  console.log(`${what} ${to}.`);
 }
 
+const USAGE = 'usage: walkthrough policy [show [--repo] | init | save [--repo] --file <file>]';
+
 export function policyCommand(args: string[]): void {
-  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { file: { type: 'string' } } });
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { file: { type: 'string' }, repo: { type: 'boolean' } } });
   const [action, ...rest] = positionals;
-  if (rest.length > 0) throw new Error('usage: walkthrough policy [show | init | save --file <file>]');
-  if (action === undefined) status();
+  if (rest.length > 0 || (values.repo && action !== 'show' && action !== 'save')) throw new Error(USAGE);
+  if (values.repo) repoCommand(action, values.file);
+  else if (action === undefined) status();
   else if (action === 'show') process.stdout.write(read(stateOf(policyPath()) === 'yours' ? policyPath() : TEMPLATE));
   else if (action === 'init') {
     if (fs.existsSync(policyPath())) throw new Error(`there is a review policy at ${policyPath()} already`);
@@ -82,5 +99,17 @@ export function policyCommand(args: string[]): void {
     const text = readInput(values.file);
     if (!text.trim()) throw new Error('the review policy is empty; nothing was saved');
     save(text, 'Saved the review policy at');
-  } else throw new Error('usage: walkthrough policy [show | init | save --file <file>]');
+  } else throw new Error(USAGE);
+}
+
+function repoCommand(action: string | undefined, file: string | undefined): void {
+  const rules = repoRulesPath();
+  if (action === 'show') {
+    if (!fs.existsSync(rules)) throw new Error('this repo has no rules of its own');
+    process.stdout.write(read(rules));
+    return;
+  }
+  const text = readInput(file);
+  if (!text.trim()) throw new Error('the rules are empty; nothing was saved');
+  save(text, "Saved this repo's rules at", rules);
 }

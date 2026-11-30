@@ -43,6 +43,34 @@ describe('the skills', () => {
     }
   });
 
+  test('init and the review skills ask first for the person\'s own agent or rules, with the same answers', () => {
+    for (const name of ['init', 'walkthrough', 'pr'])
+      for (const text of ['"Do you already have a review agent or review rules?"', '"Yes, use mine"', '"No, set it up with me"', '"No, use the defaults"'])
+        expect(skill(name), name).toContain(text);
+    expect(skill('init')).toContain('"My own rules are at `<path>`; where they and this policy disagree, they win."');
+  });
+
+  test('the review skills ask for extra context, No first, and keep it off the page', () => {
+    for (const name of ['walkthrough', 'pr']) {
+      expect(skill(name), name).toContain('"Any extra context for the reviewers?", with "No" first and then "Yes"');
+      expect(skill(name), name).toContain('Never quote it on the page or in a comment');
+      expect(skill(name), name).toContain('Leave out opinions on the code');
+    }
+    expect(fs.readFileSync(path.join(SKILLS, 'walkthrough', 'REVIEW.md'), 'utf8')).toContain('this policy and the extra context I gave.');
+  });
+
+  test('the review skills follow a repo\'s own rules, and init saves them', () => {
+    for (const name of ['walkthrough', 'pr']) expect(skill(name), name).toContain('`walkthrough policy show --repo`');
+    expect(skill('init')).toContain('`walkthrough policy save --repo --file <file>`');
+  });
+
+  test('the policy template has the Reviewer agent line and the heading init changes', () => {
+    const template = fs.readFileSync(path.join(SKILLS, 'walkthrough', 'REVIEW.md'), 'utf8');
+
+    expect(template).toContain('- Reviewer agent: none.');
+    expect(template).toContain('\n## Shared rules\n');
+  });
+
   test('/walkthrough:pr starts from the base branch by name, so a merged pull request can be told', () => {
     expect(skill('pr')).toContain('`--base` is the base branch by its remote-tracking name');
   });
