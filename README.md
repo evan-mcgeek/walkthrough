@@ -53,6 +53,7 @@ For another branch or a range of commits, just say so in the chat.
 Nothing is ever checked out, and uncommitted edits are left out with a warning.
 
 1. The session asks how well you know the feature, from "I know it well" to "It's new to me", and explains only as much as you need.
+   It also asks for extra context for the reviewers, which you can skip: a conversation, an email, a link to a ticket or a document. It stays off the page.
 2. The AI splits the change into steps and reviews it against the ticket.
    The page opens when the review is nearly done and shows the whole walkthrough once it is ready.
    Meanwhile the tab shows Walky reading and its title starts with "Reviewing", and you can ask the session to open it earlier.
@@ -117,6 +118,8 @@ How it reviews comes from two places:
 
 1. **Your review policy**, `~/.config/walkthrough/REVIEW.md`, outside every project.
    It starts as a copy of [the template](plugin/skills/walkthrough/REVIEW.md), and `/walkthrough:init` makes it yours in a few short questions; the first review offers that too.
+   Already have a review agent or review rules? Name them in its first question and the setup ends there.
+   For rules that hold in one repo only, run `/walkthrough:init for this repo`; they live in `~/.config/walkthrough/repos/` and win over the policy there.
    `/walkthrough:init` also checks you are signed in to your code host, and offers to write the AI's comments in your voice.
    It covers how much to explain, how to split the steps, which reviewers run, when to comment and where the review goes.
 2. **The project's instructions for agents**: `CLAUDE.md`, `AGENTS.md` and the files they point to.
@@ -142,7 +145,7 @@ The plugin's hook approves only `walkthrough` commands and the session's writes 
 | `open`, `ready` | Open the page; show the whole walkthrough once the review is done. |
 | `listen`, `say` | Wait for Ask AI and the submit; answer in the thread. |
 | `comments`, `posted`, `resolve` | Print what goes out; record that it went out, and where; resolve the AI's own comment once the code fixes it. |
-| `policy` | Shows, creates or saves your review policy. |
+| `policy` | Shows, creates or saves your review policy; with `--repo`, the rules for this repo. |
 | `export`, `list` | Write a read-only HTML file; open the list of walkthroughs, or print it with `--print`. |
 | `stop`, `prune`, `keep` | End the page; remove walkthroughs that are over; set after how many days one is removed. |
 

@@ -55,7 +55,7 @@ Follow the shared rules and the one part for this walkthrough, and leave the oth
 
 - Reviewer agent: none.
   To hand the reviewing to your own agent, write its name here and the runs it needs, and the rest of this section no longer applies.
-- Run reviewers in a fresh context that sees only the change at the pinned head, the ticket, the project and this policy.
+- Run reviewers in a fresh context that sees only the change at the pinned head, the ticket, the project, this policy and the extra context I gave.
 - For a change of fewer than 300 changed lines, run one reviewer that covers the project's rules and these concerns: contracts, error handling, state, tests.
 - For a larger change, run one reviewer for the project's rules, which quotes the rule behind each finding, and one for each of those concerns.
 - Whatever its size, a change that touches sign-in, permissions, money, personal data, stored data's shape or anything hard to undo gets the larger set.

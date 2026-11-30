@@ -14756,8 +14756,8 @@ walkthrough posted [--address <url>]
 walkthrough export [--out <file>]
   Writes the walkthrough to one read-only HTML file: steps, explanations, diffs, comments and criteria.
 
-walkthrough policy [show | init | save --file <file>]
-  The person's review policy; this compares and copies its bytes and never reads its rules.
+walkthrough policy [show [--repo] | init | save [--repo] --file <file>]
+  The person's review policy, and with --repo this repo's own rules; this compares and copies their bytes and never reads their rules.
   With no action it prints its state (none, template or yours) and path, then the inbox to write a new version to.
 
 walkthrough stop | list | stop --list | prune [<branch> | <id>]
@@ -14772,7 +14772,17 @@ import os3 from "node:os";
 import path12 from "node:path";
 import { parseArgs } from "node:util";
 var TEMPLATE = path12.join(import.meta.dirname, "..", "skills", "walkthrough", "REVIEW.md");
-var policyPath = () => path12.join(process.env["XDG_CONFIG_HOME"] || path12.join(os3.homedir(), ".config"), "walkthrough", "REVIEW.md");
+var configDir = () => path12.join(process.env["XDG_CONFIG_HOME"] || path12.join(os3.homedir(), ".config"), "walkthrough");
+var policyPath = () => path12.join(configDir(), "REVIEW.md");
+var repoRulesPath = () => path12.join(configDir(), "repos", `${currentRepo(process.cwd())}.md`);
+function repoRules() {
+  try {
+    const rules = repoRulesPath();
+    return fs11.existsSync(rules) ? rules : null;
+  } catch {
+    return null;
+  }
+}
 var read = (file2) => fs11.readFileSync(file2);
 var TEMPLATES = /* @__PURE__ */ new Set([
   "04a602b5efc4cedc0336c7639cc560bc68f235c755eb6bc60d7289d274c0bc0f",
@@ -14796,6 +14806,7 @@ var TEMPLATES = /* @__PURE__ */ new Set([
   "cb297b6ef136a939ba2feeff2b2b8bfdb1f40198d734abbeb10b0aa229990e2e",
   "da354a418bf4ef499a80d0df61d80ffd38fa0b694c8e7d4e09129a7a38e52b07",
   "db5b3659a66f85035f2d88cd736295dee60a1e20e9a714c470a40af11b8eaef4",
+  "df5a5d3a7e98aee41a73fe8e516a2d47da18cabe59001addb6eed4c081eb9e83",
   "e6d323edff72a83d70cc1cd901d1b1ec6d5a07530bd4d8f63194db09b8a23571",
   "f19c5bc5ed0114e350a43a510d0edbcdfa071fade96a6d0c1caace5cf192dccf",
   "f74fac0a569c470d0bbdc07d5fa375e6cb824e2090c50ce77163fe8201df686b",
@@ -14816,19 +14827,22 @@ function status() {
   else if (state === "earlier")
     console.log(`template: the review policy at ${policy} is an earlier unchanged template, so the current template applies.`);
   else console.log(`yours: the review policy at ${policy} is the person's own.`);
+  const rules = repoRules();
+  if (rules) console.log(`This repo has rules of its own at ${rules}; read them with walkthrough policy show --repo.`);
   console.log(`Write a new version to files in ${inbox} and save it with walkthrough policy save --file <file>.`);
 }
-function save(text2, what) {
-  const policy = policyPath();
-  fs11.mkdirSync(path12.dirname(policy), { recursive: true });
-  fs11.writeFileSync(policy, text2);
-  console.log(`${what} ${policy}.`);
+function save(text2, what, to = policyPath()) {
+  fs11.mkdirSync(path12.dirname(to), { recursive: true });
+  fs11.writeFileSync(to, text2);
+  console.log(`${what} ${to}.`);
 }
+var USAGE = "usage: walkthrough policy [show [--repo] | init | save [--repo] --file <file>]";
 function policyCommand(args) {
-  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { file: { type: "string" } } });
+  const { positionals, values } = parseArgs({ args, allowPositionals: true, options: { file: { type: "string" }, repo: { type: "boolean" } } });
   const [action, ...rest2] = positionals;
-  if (rest2.length > 0) throw new Error("usage: walkthrough policy [show | init | save --file <file>]");
-  if (action === void 0) status();
+  if (rest2.length > 0 || values.repo && action !== "show" && action !== "save") throw new Error(USAGE);
+  if (values.repo) repoCommand(action, values.file);
+  else if (action === void 0) status();
   else if (action === "show") process.stdout.write(read(stateOf(policyPath()) === "yours" ? policyPath() : TEMPLATE));
   else if (action === "init") {
     if (fs11.existsSync(policyPath())) throw new Error(`there is a review policy at ${policyPath()} already`);
@@ -14837,7 +14851,18 @@ function policyCommand(args) {
     const text2 = readInput(values.file);
     if (!text2.trim()) throw new Error("the review policy is empty; nothing was saved");
     save(text2, "Saved the review policy at");
-  } else throw new Error("usage: walkthrough policy [show | init | save --file <file>]");
+  } else throw new Error(USAGE);
+}
+function repoCommand(action, file2) {
+  const rules = repoRulesPath();
+  if (action === "show") {
+    if (!fs11.existsSync(rules)) throw new Error("this repo has no rules of its own");
+    process.stdout.write(read(rules));
+    return;
+  }
+  const text2 = readInput(file2);
+  if (!text2.trim()) throw new Error("the rules are empty; nothing was saved");
+  save(text2, "Saved this repo's rules at", rules);
 }
 
 // src/record.ts
@@ -15155,7 +15180,7 @@ var command = COMMANDS[name];
 try {
   if (!command)
     throw new Error(
-      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show | init | save --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
+      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
     );
   await command(rest);
 } catch (error) {
