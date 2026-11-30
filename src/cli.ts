@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { parseArgs, type ParseArgsConfig } from 'node:util';
 import { changedFiles, changeOf, currentBranch, currentRepo, type Source } from './change';
-import { prune, pruneDaily, pruneOne } from './prune';
+import { keep, prune, pruneDaily, pruneOne } from './prune';
 import { ensureServer, serve, serverRunning, stopServer } from './server';
 import { exportPage } from './export';
 import { listView } from './list';
@@ -14,7 +14,7 @@ import { makeInbox, stateDir } from './paths';
 import { readInput } from './input';
 import { buildSteps, carrySteps, parseSteps } from './steps';
 import { parseComments, parseCriteria, parseThreads } from './record';
-import { aiComments, aiResolve, answer, forgetStoppedListener, handedAsk, listen, logOf, markPosted, reviewComments, walkthroughView } from './review';
+import { aiComments, aiResolve, answer, forgetStoppedListener, handedAsk, listen, logOf, markPosted, reviewComments, walkthroughView, type WalkthroughView } from './review';
 import {
   markOpened,
   markReady,
@@ -79,7 +79,7 @@ async function start(args: string[]): Promise<void> {
   if (values.yours && number === undefined) throw new Error('--yours goes with --pr');
   const pr = number === undefined ? undefined : { number, title: values.title?.trim() || nameOf(source), ...(values.yours && { yours: true as const }) };
   const change = await changeOf(cwd, source);
-  for (const line of await pruneDaily(cwd)) console.log(line);
+  for (const line of await pruneDaily(cwd, dir)) console.log(line);
   const { walkthrough, opened } = await openWalkthrough(dir, source, change, pr, moved => carrySteps(cwd, moved));
   const inbox = makeInbox(dir);
   const { steps } = walkthrough;
@@ -107,14 +107,15 @@ async function start(args: string[]): Promise<void> {
   console.log('The page is not open yet; walkthrough open opens it.');
 }
 
+const unsent = (view: WalkthroughView) => view.threads.flatMap(thread => thread.comments).filter(one => one.pending).length;
+
 /** What a ready walkthrough at this head already holds, so the session reopens it rather than reviews it again. */
 function reviewedLine(dir: string): string | undefined {
   const view = walkthroughView(dir);
   if (!view?.ready) return undefined;
   const { submitted } = view;
-  const pending = view.threads.flatMap(thread => thread.comments).filter(one => one.pending).length;
   const where = submitted ? (view.pr ? 'in the submitted review' : 'sent to the agent') : 'pending';
-  return `Already reviewed at this head: ${plural(submitted ? submitted.comments : pending, 'comment')} ${where}.`;
+  return `Already reviewed at this head: ${plural(submitted ? submitted.comments : unsent(view), 'comment')} ${where}.`;
 }
 
 async function openCommand(args: string[]): Promise<void> {
@@ -143,7 +144,16 @@ function openPage(url: string, what: string, dir: string): void {
 const repoDir = () => path.join(stateDir(), currentRepo(process.cwd()));
 
 async function list(args: string[]): Promise<void> {
-  parseArgs({ args, options: {} });
+  const { values } = parseArgs({ args, options: { print: { type: 'boolean' } } });
+  if (values.print) {
+    const listed = listView(repoDir());
+    if (listed.length === 0) console.log('There are no walkthroughs in this repo.');
+    for (const { id, name, last } of listed) {
+      const view = walkthroughView(path.join(repoDir(), id));
+      console.log(`${decodeURIComponent(id)}: ${name}, ${plural(view ? unsent(view) : 0, 'unsent comment')}, last changed ${last.slice(0, 10)}`);
+    }
+    return;
+  }
   openPage(await ensureServer(repoDir(), true), 'The list of walkthroughs', repoDir());
 }
 
@@ -262,6 +272,9 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void> | void> = {
   guide: () => {
     process.stdout.write(GUIDE);
   },
+  keep: args => {
+    console.log(keep(args[0] === '--' ? args.slice(1) : args));
+  },
   listen: listenCommand,
   policy: policyCommand,
   say: sayCommand,
@@ -301,9 +314,9 @@ try {
       'usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n' +
         '  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n' +
         '    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n' +
-        '    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list | stop --list\n' +
-        '    | policy [show | init | save --file <file>]\n' +
-        '  every command but guide, list and policy finds the walkthrough from the options start was given: none for the current branch',
+        '    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n' +
+        '    | keep [<days> | forever] | policy [show | init | save --file <file>]\n' +
+        '  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch',
     );
   await command(rest);
 } catch (error) {

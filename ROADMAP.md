@@ -92,6 +92,12 @@ The pull request that ships or drops an item updates this file.
 
 - Coming back to a pull request, a comment this walkthrough posted shows once, with its replies from the code host, instead of again as a colleague's thread beside it.
 
+### 0.1.11 (2026-11-30): the list, and walkthroughs that clean up after themselves
+
+- `/walkthrough:list` opens the list of the repo's walkthroughs, removes one after saying how many unsent comments would be lost, and sets how long they stay.
+- A walkthrough is removed 30 days after its last change; `walkthrough keep` sets other days, or forever.
+- A pull request's walkthrough is removed once its base branch holds the change; it never was, because its base was saved as a commit.
+
 ## Now
 
 - Nothing in progress.

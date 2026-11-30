@@ -94,7 +94,8 @@ export const branchOfDir = (dir: string) => {
 };
 
 /** A range's target is a commit when its base named no branch. */
-export const targetName = (target: string) => (/^[0-9a-f]{40,64}$/.test(target) ? target.slice(0, 7) : target);
+const isCommit = (target: string) => /^[0-9a-f]{40,64}$/.test(target);
+export const targetName = (target: string) => (isCommit(target) ? target.slice(0, 7) : target);
 
 export const nameOf = (named: { kind: 'branch'; branch: string } | { kind: 'range'; label: string }) =>
   named.kind === 'branch' ? named.branch : named.label;
@@ -125,8 +126,10 @@ export function openWalkthrough(
     const saved = savedWalkthrough(dir);
     const given = pr ? { pr } : {};
     if (saved?.head === change.head && saved.base === change.base) {
-      if (!pr || JSON.stringify(saved.pr) === JSON.stringify(pr)) return { walkthrough: saved, opened: 'resumed' };
-      const relabelled = { ...saved, pr };
+      // A branch tells when the change is merged, so a commit never takes its place.
+      const target = isCommit(change.target) ? saved.target : change.target;
+      if (target === saved.target && (!pr || JSON.stringify(saved.pr) === JSON.stringify(pr))) return { walkthrough: saved, opened: 'resumed' };
+      const relabelled = { ...saved, ...given, target };
       writeJson(file(dir), relabelled);
       return { walkthrough: relabelled, opened: 'resumed' };
     }

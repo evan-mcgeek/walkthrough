@@ -65,6 +65,29 @@ describe('walkthrough list', () => {
     expect((await fetch(`${new URL(list).origin}/s/${'0'.repeat(48)}/data/list.json`)).status).toBe(404);
   });
 
+  test('--print prints each walkthrough with the id prune takes and its unsent comments, and opens nothing', async () => {
+    await twoWalkthroughs();
+    repo.run('start');
+    await post(repo.url(), '/comment', { text: 'Why?', file: 'app.ts', lines: [1, 1] });
+
+    const printed = repo.run('list', '--print');
+
+    expect(printed.stderr).toBe('');
+    const today = new Date().toISOString().slice(0, 10);
+    expect(printed.stdout.trim().split('\n').sort()).toEqual([
+      `branch-feature/login: feature/login, 1 unsent comment, last changed ${today}`,
+      `range-Login change: Login change, 0 unsent comments, last changed ${today}`,
+    ]);
+    expect(printed.stdout).not.toContain('browser');
+    expect(repo.run('prune', 'range-Login change').stdout).toContain('Removed the walkthrough of Login change');
+  });
+
+  test('--print says so when there are none', () => {
+    repo = makeRepo();
+
+    expect(repo.run('list', '--print').stdout).toBe('There are no walkthroughs in this repo.\n');
+  });
+
   test('stop --list ends the list page, and a second list reuses a running one', async () => {
     await twoWalkthroughs();
     repo.run('list');

@@ -18,13 +18,15 @@ export type Listed = {
 // What the session records and what the person does; not the server's own files.
 const ACTIVITY = ['walkthrough.json', 'review.jsonl', 'viewed.json'];
 
+export const lastChanged = (dir: string) =>
+  Math.max(...ACTIVITY.map(file => fs.statSync(path.join(dir, file), { throwIfNoEntry: false })?.mtimeMs ?? 0));
+
 export function listView(repoDir: string): Listed[] {
   const entries = fs.existsSync(repoDir) ? fs.readdirSync(repoDir, { withFileTypes: true }) : [];
   const listed = entries.flatMap((entry): Listed[] => {
     const dir = path.join(repoDir, entry.name);
     const view = entry.isDirectory() ? walkthroughView(dir) : null;
     if (!view) return [];
-    const changed = ACTIVITY.map(file => fs.statSync(path.join(dir, file), { throwIfNoEntry: false })?.mtimeMs ?? 0);
     return [
       {
         id: entry.name,
@@ -32,7 +34,7 @@ export function listView(repoDir: string): Listed[] {
         files: view.steps.flatMap(step => step.files).length,
         viewed: view.viewed.length,
         ...(view.submitted && { submitted: view.submitted.type ?? 'sent' }),
-        last: new Date(Math.max(...changed)).toISOString(),
+        last: new Date(lastChanged(dir)).toISOString(),
       },
     ];
   });

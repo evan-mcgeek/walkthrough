@@ -14,6 +14,8 @@ For their own change, `/walkthrough` is the procedure instead.
    Read the project's instructions for agents (its CLAUDE.md, AGENTS.md and the files they point to).
 2. Fetch the change as the policy's "Someone else's change" part says, into a local ref, never checking it out; the person approves those commands as usual.
 3. Run `walkthrough start --base <rev> --head <rev> --label "PR <number>" --pr <number> --title <title>` in the repo, with its number and title on the code host.
+   `--base` is the base branch by its remote-tracking name, such as `origin/main`, fetched first: the walkthrough is removed once that branch holds the change.
+   When it already does, give the commit the change started from instead.
    Label it `PR <number>`, exactly, so any session that opens this pull request again goes on with the same walkthrough; fetch its head again first.
    When the person is the pull request's author on the code host, add `--yours`: an author can only comment, so the page offers no Approve or Request changes.
    When the change's description shows a screenshot of the change, download it into the inbox start printed, as the policy says; the person approves the download as usual.
