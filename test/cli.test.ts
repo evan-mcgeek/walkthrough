@@ -288,7 +288,7 @@ describe('walkthrough open and ready', () => {
     expect(repo.opened()).toEqual([url]);
     expect(repo.run('ready').stdout).toBe('The walkthrough is ready; the page shows it whole.\n');
     expect(repo.opened()).toEqual([url]);
-    expect(await shownAt(url)).toMatchObject({ ready: true, changedFiles: [] });
+    expect(await shownAt(url)).toMatchObject({ ready: true, changedFiles: [{ path: 'app.ts' }, { path: 'login.ts' }] });
 
     repo.run('stop');
     repo = makeRepo();
@@ -310,6 +310,86 @@ describe('walkthrough open and ready', () => {
     const shown = await shownAt(repo.url());
     expect(shown.ready).toBe(true);
     expect(shown).not.toHaveProperty('reviewing');
+  });
+});
+
+describe('what the change is for', () => {
+  const DESCRIPTION = { author: 'ryo-t', at: '2026-11-21T14:05:00Z', body: '## Why\n\n  Tasks need a due date.\n\n- [x] Create\n' };
+
+  test("a pull request's description is shown exactly as its author wrote it, replacing the one before", async () => {
+    repo = makeRepo();
+    repo.run('start', '--pr', '212', '--title', 'Due dates for tasks');
+
+    expect(repo.record({ ...DESCRIPTION, body: 'First draft' }, 'description').stdout).toBe('Recorded the description by ryo-t.\n');
+    expect(repo.record(DESCRIPTION, 'description').stderr).toBe('');
+
+    expect((await shownAt(repo.url())).description).toEqual(DESCRIPTION);
+    repo.run('start', '--pr', '212', '--title', 'Due dates for tasks');
+    expect((await shownAt(repo.url())).description).toEqual(DESCRIPTION);
+  });
+
+  test('a description needs its author, time and body, and only a pull request has one', () => {
+    repo = makeRepo();
+    repo.run('start');
+
+    expect(repo.record(DESCRIPTION, 'description').stderr).toContain('only a pull request has a description');
+    repo.run('start', '--pr', '212');
+    expect(repo.record([DESCRIPTION], 'description').stderr).toContain('the description must be a JSON object');
+    expect(repo.record({ ...DESCRIPTION, author: ' ' }, 'description').stderr).toContain('the description needs an author');
+    expect(repo.record({ ...DESCRIPTION, at: 'Friday' }, 'description').stderr).toContain('the description needs a time');
+    expect(repo.record({ author: 'ryo-t', at: DESCRIPTION.at }, 'description').stderr).toContain('the description needs a body');
+  });
+
+  test('the description the guide gives as an example is recorded as it is', () => {
+    repo = makeRepo();
+    repo.run('start', '--pr', '212');
+    const example = /\nwalkthrough description[\s\S]*?\n(\{\n[\s\S]*?\n\})\n/.exec(repo.run('guide').stdout)?.[1] ?? '';
+
+    expect(example).toContain('"author"');
+    expect(repo.record(example, 'description').stderr).toBe('');
+  });
+
+  test('the commits come from git, from base to head, oldest first, with their subject and short SHA', async () => {
+    repo = makeRepo();
+    fs.writeFileSync(path.join(repo.dir, 'login.ts'), 'export const login = () => false;\n');
+    git(repo.dir, 'commit', '-am', 'Refuse every login\n\nFor now.');
+    const second = git(repo.dir, 'rev-parse', 'HEAD');
+    repo.run('start');
+
+    expect((await shownAt(repo.url())).commits).toEqual([
+      { sha: repo.head.slice(0, 7), subject: 'Add login' },
+      { sha: second.slice(0, 7), subject: 'Refuse every login' },
+    ]);
+  });
+
+  test('an empty description is recorded, and the commits are there to stand in for it', async () => {
+    repo = makeRepo();
+    repo.run('start', '--pr', '212');
+
+    expect(repo.record({ ...DESCRIPTION, body: '' }, 'description').stdout).toBe('Recorded an empty description by ryo-t; the page shows the commits.\n');
+
+    const shown = await shownAt(repo.url());
+    expect(shown.description).toEqual({ ...DESCRIPTION, body: '' });
+    expect(shown.commits).toEqual([{ sha: repo.head.slice(0, 7), subject: 'Add login' }]);
+  });
+
+  test('a walkthrough saved before descriptions and commits existed still loads, with its commits', async () => {
+    repo = makeRepo();
+    repo.run('start', '--pr', '212');
+    repo.record(ONE_STEP);
+    repo.record(DESCRIPTION, 'description');
+    repo.run('stop');
+    const saved = path.join(walkthroughFolder(repo), 'walkthrough.json');
+    const earlier = JSON.parse(fs.readFileSync(saved, 'utf8')) as Walkthrough;
+    delete earlier.description;
+    fs.writeFileSync(saved, JSON.stringify(earlier));
+
+    expect(repo.run('start', '--pr', '212').stderr).toBe('');
+
+    const shown = await shownAt(repo.url());
+    expect(shown).not.toHaveProperty('description');
+    expect(shown.steps).toHaveLength(1);
+    expect(shown.commits).toEqual([{ sha: repo.head.slice(0, 7), subject: 'Add login' }]);
   });
 });
 
@@ -352,7 +432,7 @@ describe('an unknown command', () => {
 
     expect(usage.status).toBe(1);
     expect(usage.stderr).not.toMatch(/ < \S+\.json/);
-    for (const command of ['steps', 'comment', 'threads', 'criteria']) expect(usage.stderr).toContain(`${command} --file <file>`);
+    for (const command of ['steps', 'comment', 'threads', 'criteria', 'description']) expect(usage.stderr).toContain(`${command} --file <file>`);
     expect(usage.stderr).toContain('(<text> | --file <file>)');
   });
 });

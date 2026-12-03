@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { changesBetween, commitOf, type FileStat, fileStats } from './change';
+import { changesBetween, type Commit, commitOf, commitsOf, type FileStat, fileStats } from './change';
 import { parseDiff } from './diff';
 import { locked, readJson, writeJson } from './json-files';
 import { anchorOf, type Code, codeAt, type Lines, type Place, placeIn, stepOfFile } from './lines';
@@ -23,6 +23,8 @@ export type Event = Logged &
     | AskEvent
     | { kind: 'edit'; comment: string; text: string }
     | { kind: 'delete'; comment: string }
+    /** Undo of a delete, before a submit made it final. */
+    | { kind: 'restore'; comment: string }
     | { kind: 'answer'; ask: string; text: string }
     /** A resolve logged before `by` existed is the person's. */
     | { kind: 'resolve'; thread: string; by?: By }
@@ -46,6 +48,8 @@ export type CommentView = {
   /** An ask the AI has not answered yet. */
   waiting?: true;
   answer?: true;
+  /** Deleted and not final yet: the page offers Undo while its pane shows; it never goes out. */
+  deleted?: true;
 };
 export type ThreadView = {
   id: string;
@@ -79,8 +83,10 @@ export type WalkthroughView = WithoutThreads<Walkthrough> & {
   ready: boolean;
   /** Not ready, and the session's listen, which ran, has been gone too long for a restart. */
   sessionGone: boolean;
-  /** Every changed file with its line counts, while the walkthrough is not ready. */
+  /** Every changed file with its line counts, which the Opening lists until you start the walkthrough. */
   changedFiles: FileStat[];
+  /** The change's commits from base to head, oldest first: what stands in for a description your own change has none of, or a pull request's empty one. */
+  commits: Commit[];
   threads: ThreadView[];
   /** Files marked Viewed while their diff is unchanged. */
   viewed: string[];
@@ -143,13 +149,14 @@ export function record(dir: string, fields: Fields<Event>): Promise<Event> {
   });
 }
 
-type Comment = { view: CommentView; thread: string; deleted?: true; wrote: string };
+/** A deleted comment can be restored until the next submit makes the deletion final. */
+type Comment = { view: CommentView; thread: string; deleted?: 'undoable' | 'final'; wrote: string };
 
-/** The review as the log builds it: each thread with its comments, and the submits in order. */
-function replay(walkthrough: Walkthrough, log: Event[]) {
-  const once = replayAs(walkthrough, log, new Map());
+/** The review as the log builds it: each thread with its comments, and the submits in order; `withDeleted` keeps the comments still undoable, marked deleted. */
+function replay(walkthrough: Walkthrough, log: Event[], withDeleted = false) {
+  const once = replayAs(walkthrough, log, new Map(), withDeleted);
   const became = sentAndBack(walkthrough, once.threads);
-  return became.size ? replayAs(walkthrough, log, became) : once;
+  return became.size ? replayAs(walkthrough, log, became, withDeleted) : once;
 }
 
 const sameWords = (one: string, other: string) => withoutPrefix(one).replace(/\s+/g, ' ') === withoutPrefix(other).replace(/\s+/g, ' ');
@@ -168,7 +175,7 @@ function sentAndBack(walkthrough: Walkthrough, threads: ThreadView[]): Map<strin
 }
 
 // `became` names the code host's thread each sent comment went on as, so the page shows it once, by that thread's id.
-function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, string>) {
+function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, string>, withDeleted: boolean) {
   const as = (thread: string) => became.get(thread) ?? thread;
   const comments = new Map<string, Comment>();
   const roots = new Map<string, Place>();
@@ -195,7 +202,12 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
       }
       case 'delete': {
         const comment = comments.get(event.comment);
-        if (comment) comment.deleted = true;
+        if (comment) comment.deleted = 'undoable';
+        break;
+      }
+      case 'restore': {
+        const comment = comments.get(event.comment);
+        if (comment?.deleted === 'undoable') delete comment.deleted;
         break;
       }
       case 'answer': {
@@ -215,10 +227,11 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
       }
       case 'submit':
         submits.push(event);
-        for (const { view, deleted } of comments.values())
-          if (view.pending && !deleted) {
-            delete view.pending;
-            view.review = event.id;
+        for (const one of comments.values())
+          if (one.deleted) one.deleted = 'final';
+          else if (one.view.pending) {
+            delete one.view.pending;
+            one.view.review = event.id;
           }
         for (const one of resolved.values()) one.review ??= event.id;
         break;
@@ -231,7 +244,16 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
   const gone = new Set([...comments.values()].filter(one => one.deleted && one.thread === one.view.id).map(one => one.thread));
   const live = [...comments.values()].filter(one => !one.deleted && !gone.has(one.thread));
   const kept = live.map(one => one.view);
-  const ownIn = (thread: string) => live.filter(one => one.thread === thread).map(one => one.view);
+  const undoable = new Set([...comments.values()].filter(one => one.deleted === 'undoable').map(one => one.view.id));
+  // A deleted first comment stands for its thread, so its replies stay hidden until it is restored.
+  const shown = withDeleted ? [...comments.values()].filter(one => (one.deleted === 'undoable' && (one.thread === one.view.id || !gone.has(one.thread))) || (!one.deleted && !gone.has(one.thread))) : live;
+  const viewOf = ({ view, deleted }: Comment): CommentView => {
+    if (!deleted) return view;
+    const copy: CommentView = { ...view, deleted: true };
+    delete copy.pending;
+    return copy;
+  };
+  const ownIn = (thread: string) => shown.filter(one => one.thread === thread).map(viewOf);
   const resolvedIn = (id: string, was?: true): Partial<ThreadView> => {
     const one = resolved.get(id);
     if (!one) return was ? { resolved: true } : {};
@@ -273,12 +295,12 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
       };
     }),
     ...[...roots]
-      .filter(([id]) => !gone.has(id))
+      .filter(([id]) => !gone.has(id) || (withDeleted && undoable.has(id)))
       .map(([id, place]): ThreadView => ({ id, ...placed(place), ...resolvedIn(id), comments: ownIn(id) })),
   ];
   const wrote = new Map([...comments].map(([id, one]) => [id, one.wrote]));
   const dropped = [...comments.values()].filter(one => one.deleted && one.view.by === 'ai' && roots.has(one.view.id)).map(one => ({ ...one, place: roots.get(one.view.id) as Place }));
-  return { threads, submits, posted, resolved, kept, wrote, dropped };
+  return { threads, submits, posted, resolved, kept, wrote, dropped, undoable };
 }
 
 // A mark follows the file's own diff, so it outlives the file moving between steps but not the file changing.
@@ -321,10 +343,11 @@ function sinceOf(walkthrough: Walkthrough, head: string): Since | null {
   return { head, commits: found.commits, files: Object.fromEntries(Object.entries(found.files).filter(([file]) => shown.has(file))) };
 }
 
-export function walkthroughView(dir: string): WalkthroughView | null {
+/** With `withDeleted`, as the page needs it: with the deleted comments it may still offer Undo on. */
+export function walkthroughView(dir: string, withDeleted = false): WalkthroughView | null {
   const walkthrough = readWalkthrough(dir);
   if (!walkthrough) return null;
-  const { threads, submits, posted, kept } = replay(walkthrough, logOf(dir));
+  const { threads, submits, posted, kept } = replay(walkthrough, logOf(dir), withDeleted);
   const marks = readJson<string[]>(files(dir).viewed, []);
   const current = fileMarks(walkthrough.steps);
   const last = submits.at(-1);
@@ -335,7 +358,8 @@ export function walkthroughView(dir: string): WalkthroughView | null {
     ...walkthrough,
     ready,
     sessionGone: !ready && listenerGone(dir),
-    changedFiles: ready ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    changedFiles: fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    commits: commitsOf(process.cwd(), walkthrough.base, walkthrough.head),
     threads,
     viewed: Object.entries(current).flatMap(([file, mark]) => (marks.includes(mark) ? [file] : [])),
     changed: Object.entries(current).flatMap(([file, mark]) =>
@@ -357,11 +381,13 @@ export function walkthroughView(dir: string): WalkthroughView | null {
 }
 
 /** What the page sends; null when it does not fit the review as it is. */
-export async function comment(dir: string, { comment: id, text, delete: deleting, thread, ...where }: Record<string, unknown>): Promise<boolean> {
+export async function comment(dir: string, { comment: id, text, delete: deleting, restore, thread, ...where }: Record<string, unknown>): Promise<boolean> {
   const said = cleanText(text);
   const walkthrough = readWalkthrough(dir);
   if (!walkthrough) return false;
-  const { threads } = replay(walkthrough, logOf(dir));
+  const { threads, undoable } = replay(walkthrough, logOf(dir));
+  if (restore !== undefined)
+    return restore === true && typeof id === 'string' && undoable.has(id) && text === undefined && deleting === undefined && !!(await record(dir, { kind: 'restore', comment: id }));
   if (id !== undefined) {
     const pending = threads.flatMap(one => one.comments).some(one => one.id === id && one.pending);
     if (typeof id !== 'string' || !pending) return false;
@@ -418,7 +444,8 @@ export async function unresolve(dir: string, { thread }: Record<string, unknown>
 export async function aiResolve(dir: string, id: string): Promise<void> {
   const found = threadOf(dir, id);
   const first = found?.comments[0];
-  if (logOf(dir).some(event => event.kind === 'delete' && event.comment === id)) throw new Error(`the comment ${id} was deleted`);
+  const undone = logOf(dir).findLast(event => (event.kind === 'delete' || event.kind === 'restore') && event.comment === id);
+  if (undone?.kind === 'delete') throw new Error(`the comment ${id} was deleted`);
   if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
   if (first.by !== 'ai') throw new Error(`the comment ${id} is not yours`);
   if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);

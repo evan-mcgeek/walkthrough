@@ -26,12 +26,15 @@ The scenes and `mascot-wave.svg` carry their own CSS motion; under reduced motio
 | `head-wink.svg` | Head: Wink | Review submitted |
 | `head-confused.svg` | Head: Confused | The Opening failed |
 | `head-asleep.svg` | Head: Asleep | The session isn’t running |
+| `head-turn.svg` | Head: Your turn | The review is ready: turned to you, smiling |
 | `favicon-awake.svg` | Favicon: awake | A session is running |
 | `favicon-reading.svg` | Favicon: reading | The Opening (review not ready) |
+| `favicon-turn.svg` | Favicon: your turn | The review is ready, not started yet |
 | `favicon-asleep.svg` | Favicon: asleep | The session isn't running |
 | `favicon-done.svg` | Favicon: done | Session ended, something went out (review submitted or sent) |
 | `favicon-ended.svg` | Favicon: ended | Session ended, nothing went out |
 | `scene-reading.svg` | Scene: reading (24s story) | The Opening |
+| `scene-your-turn.svg` | Scene: your turn (2.4s, once) | The review is ready: the AI turns from the screen to you, hands it over, “Your turn”, then holds |
 | `scene-farewell.svg` | Scene: farewell | Session ended, something went out |
 | `scene-farewell-nothing-sent.svg` | Scene: farewell, nothing sent | Session ended, nothing went out |
 | `scene-asleep.svg` | Scene: asleep | The session isn't running |

@@ -30,6 +30,12 @@ function parsed(text: string): unknown {
 
 const wrongShape = (what: string, shape: string) => new Error(`${what} must be a JSON ${shape}; see walkthrough guide`);
 
+export function parseFields(text: string, what: string): Record<string, unknown> {
+  const fields = parsed(text);
+  if (typeof fields !== 'object' || fields === null || Array.isArray(fields)) throw wrongShape(what, 'object');
+  return fields as Record<string, unknown>;
+}
+
 export function parseList<T>(text: string, what: string, check: (fields: Record<string, unknown>, number: number) => T): T[] {
   const list = parsed(text);
   if (!Array.isArray(list)) throw wrongShape(what, 'array');

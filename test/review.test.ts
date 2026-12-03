@@ -144,6 +144,44 @@ describe('the review', () => {
     ]);
   });
 
+  test('a deleted comment never goes out and Undo puts it back as it was, until a submit makes the deletion final', async () => {
+    const page = started();
+    repo.record([{ file: 'login.ts', lines: [1, 1], body: 'Restored.' }, { file: 'app.ts', lines: [1, 1], body: 'Dropped.' }], 'comment');
+    const ids = Object.fromEntries(lines(repo.run('comments').stdout).map(one => [one.body as string, one.id as string]));
+    const restored = ids['[AI] Restored.'];
+    const dropped = ids['[AI] Dropped.'];
+    expect((await postTo(page, '/comment', { comment: restored, restore: true })).status).toBe(400);
+    expect((await postTo(page, '/comment', { comment: restored, delete: true })).status).toBe(200);
+    expect((await postTo(page, '/comment', { comment: dropped, delete: true })).status).toBe(200);
+
+    // The page keeps the deleted comment in its thread, marked, to offer Undo; the session never sees it.
+    const thread = (await viewAt(page)).threads.find(one => one.id === restored);
+    expect(thread?.comments).toEqual([expect.objectContaining({ id: restored, body: 'Restored.', deleted: true })]);
+    expect(thread?.comments[0]).not.toHaveProperty('pending');
+    expect(repo.run('comments').stdout).toBe('');
+    expect((await postTo(page, '/comment', { comment: restored, text: 'Edited.' })).status).toBe(400);
+    expect((await postTo(page, '/comment', { thread: restored, text: 'A reply.' })).status).toBe(400);
+
+    expect((await postTo(page, '/comment', { comment: restored, restore: true })).status).toBe(200);
+    expect((await postTo(page, '/comment', { comment: restored, restore: true })).status).toBe(400);
+    expect((await viewAt(page)).threads.find(one => one.id === restored)?.comments).toEqual([
+      expect.objectContaining({ id: restored, by: 'ai', body: 'Restored.', pending: true }),
+    ]);
+    expect(lines(repo.run('comments').stdout)).toEqual([expect.objectContaining({ id: restored, file: 'login.ts', lines: [1, 1], body: '[AI] Restored.' })]);
+    expect(lines(repo.run('comments', '--all').stdout)).toEqual([
+      expect.objectContaining({ id: restored, body: '[AI] Restored.' }),
+      expect.objectContaining({ id: dropped, body: '[AI] Dropped.', deleted: true }),
+    ]);
+
+    expect((await postTo(page, '/submit', { summary: 'Fix it.' })).status).toBe(200);
+    const { stdout } = await repo.background('listen').ended;
+    expect(lines(stdout)).toEqual([expect.objectContaining({ kind: 'submit', summary: 'Fix it.' })]);
+    expect(lines(repo.run('comments').stdout).map(one => one.id)).toEqual([restored]);
+    expect((await viewAt(page)).submitted).toMatchObject({ comments: 1 });
+    expect((await postTo(page, '/comment', { comment: dropped, restore: true })).status).toBe(400);
+    expect((await viewAt(page)).threads.some(one => one.id === dropped)).toBe(false);
+  });
+
   test('before ready, the session counts as gone once its listen ran and none has been alive for 15 seconds', async () => {
     const page = started();
     const listener = path.join(repo.state, fs.readdirSync(repo.state).find(name => name.startsWith('shop-')) ?? '', 'branch-feature%2Flogin', 'listener.json');

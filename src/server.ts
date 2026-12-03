@@ -32,7 +32,7 @@ const IDLE_MS = 30 * 60 * 1000;
 export const PAGE = path.join(import.meta.dirname, 'page');
 const SHARED_FILES: Record<string, { file: string; type: string }> = {
   'style.css': { file: 'style.css', type: 'text/css; charset=utf-8' },
-  ...Object.fromEntries(['reading', 'awake', 'done', 'ended', 'asleep'].map(state => [`favicon-${state}.svg`, { file: `favicon-${state}.svg`, type: 'image/svg+xml' }])),
+  ...Object.fromEntries(['reading', 'turn', 'awake', 'done', 'ended', 'asleep'].map(state => [`favicon-${state}.svg`, { file: `favicon-${state}.svg`, type: 'image/svg+xml' }])),
   'apple-touch-icon.png': { file: 'app-icon-180.png', type: 'image/png' },
 };
 const PAGE_FILES: Record<string, { file: string; type: string }> = {
@@ -189,7 +189,7 @@ export function serve(dir: string, list = false): void {
 }
 
 /** Answers with the view as it is now, so the page shows what it sent at once. */
-const answered = (dir: string, done: boolean): Answer => (done ? { status: 200, body: walkthroughView(dir) } : { status: 400 });
+const answered = (dir: string, done: boolean): Answer => (done ? { status: 200, body: walkthroughView(dir, true) } : { status: 400 });
 
 async function open(repoDir: string, id: unknown): Promise<Answer> {
   const listed = listView(repoDir).find(one => one.id === id);
@@ -254,7 +254,7 @@ function serveFile(dir: string, list: boolean, what: string, req: http.IncomingM
     // Taken before the view is built, so a change meanwhile only makes the next poll fetch it again.
     const tag = `"${walkthroughVersion(dir)}"`;
     if (req.headers['if-none-match'] === tag) res.writeHead(304, { etag: tag, 'cache-control': 'no-store' }).end();
-    else res.writeHead(200, { ...JSON_HEADERS, etag: tag }).end(JSON.stringify(walkthroughView(dir)));
+    else res.writeHead(200, { ...JSON_HEADERS, etag: tag }).end(JSON.stringify(walkthroughView(dir, true)));
     return;
   }
   if (!list && what === 'file') {

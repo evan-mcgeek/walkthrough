@@ -21,6 +21,8 @@ describe('the skills', () => {
     expect(skill('walkthrough')).not.toContain('--pr <number>');
     expect(skill('walkthrough')).toContain('"Shared rules" and "My change"');
     expect(skill('pr')).toContain('--pr <number>');
+    expect(skill('walkthrough')).not.toContain('walkthrough description');
+    expect(skill('pr')).toContain('walkthrough description --file <file>');
     expect(skill('pr')).toContain('"Shared rules" and "Someone else\'s change"');
   });
 

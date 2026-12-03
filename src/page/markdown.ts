@@ -2,9 +2,9 @@ import MarkdownIt from 'markdown-it';
 import type { Code } from '../lines';
 import { imagePath } from '../preview';
 
-function renderer() {
+function renderer(html = false) {
   // Raw HTML shows as text, and markdown-it drops script links, so the result is safe to put in the page.
-  const markdown = new MarkdownIt({ html: false, linkify: true });
+  const markdown = new MarkdownIt({ html, linkify: true });
 
   // The CSP refuses style attributes, so table cells align by class instead.
   markdown.core.ruler.push('align_by_class', state => {
@@ -67,6 +67,53 @@ withoutImages.renderer.rules['fence'] = (tokens, at, options, env, self) => {
     ...added.map((text, offset) => row('add', '', String(first + offset), text)),
   ].join('')}</table></div></div>\n`;
 };
+
+// A pull request's description as GitHub renders it, with task lists; raw HTML still shows as text, and an image as its alt text, since the page loads nothing from the web.
+const forDescription = renderer(true);
+const { escapeHtml, unescapeAll } = forDescription.utils;
+const imageAlt = (alt: string) => (alt ? `<span class="image-alt">${escapeHtml(alt)}</span>` : '');
+const IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+const ALT = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+/** Raw HTML as text, with comments dropped as GitHub hides them and each `<img>` as its alt text. */
+function htmlAsText(html: string): string {
+  const text = html.replace(/<!--[\s\S]*?(?:-->|$)/g, '');
+  let shown = '';
+  let at = 0;
+  for (const tag of text.matchAll(IMG_TAG)) {
+    const [, double, single, bare] = ALT.exec(tag[0]) ?? [];
+    shown += escapeHtml(text.slice(at, tag.index)) + imageAlt(unescapeAll(double ?? single ?? bare ?? ''));
+    at = tag.index + tag[0].length;
+  }
+  return shown + escapeHtml(text.slice(at));
+}
+forDescription.renderer.rules['html_inline'] = (tokens, at) => htmlAsText(tokens[at]?.content ?? '');
+forDescription.renderer.rules['html_block'] = (tokens, at) => {
+  const shown = htmlAsText(tokens[at]?.content ?? '').trim();
+  return shown ? `<p class="html-text">${shown}</p>\n` : '';
+};
+forDescription.renderer.rules['image'] = (tokens, at, options, env, self) => imageAlt(self.renderInlineAsText(tokens[at]?.children ?? [], options, env));
+// GitHub's task list: `[ ]` or `[x]` opening a list item shows as a box, ticked or not, that only its author can change.
+forDescription.core.ruler.push('task_lists', state => {
+  const { tokens } = state;
+  tokens.forEach((inline, at) => {
+    const item = tokens[at - 2];
+    const first = inline.children?.[0];
+    if (inline.type !== 'inline' || item?.type !== 'list_item_open' || first?.type !== 'text') return;
+    const mark = /^\[([ xX])\](?:[ \t]+|$)/.exec(first.content);
+    if (!mark) return;
+    first.content = first.content.slice(mark[0].length);
+    const box = new state.Token('task_box', 'input', 0);
+    box.info = mark[1] === ' ' ? '' : 'checked';
+    inline.children?.unshift(box);
+    item.attrJoin('class', 'task-list-item');
+    const list = tokens.slice(0, at - 2).findLast(token => token.nesting === 1 && token.level === item.level - 1);
+    if (list && !list.attrGet('class')) list.attrSet('class', 'contains-task-list');
+  });
+});
+forDescription.renderer.rules['task_box'] = (tokens, at) => `<input type="checkbox" class="task-box" disabled ${tokens[at]?.info ?? ''}>`;
+
+/** A pull request's description, as its author wrote it. */
+export const renderDescription = (text: string) => forDescription.render(text);
 
 /** `file` is the changed Markdown file being previewed, whose images are part of what is reviewed; `added` its head lines the change adds. */
 export const renderMarkdown = (text: string, file?: string, added?: Set<number>) =>

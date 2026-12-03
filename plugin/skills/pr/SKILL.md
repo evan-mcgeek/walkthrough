@@ -18,6 +18,8 @@ For their own change, `/walkthrough` is the procedure instead.
    When it already does, give the commit the change started from instead.
    Label it `PR <number>`, exactly, so any session that opens this pull request again goes on with the same walkthrough; fetch its head again first.
    When the person is the pull request's author on the code host, add `--yours`: an author can only comment, so the page offers no Approve or Request changes.
+   Fetch its description from the code host, with the handle of who opened it and when, and record them with `walkthrough description --file <file>` as `walkthrough guide` says, before `walkthrough open`.
+   Pass the description's Markdown exactly as written, never rewritten or cut, and an empty body when there is none.
    When the change's description shows a screenshot of the change, download it into the inbox start printed, as the policy says; the person approves the download as usual.
    Give it to the step whose UI it shows, as `walkthrough guide` says; leave out a screenshot that fits no step.
 4. Unless start printed "Already reviewed at this head" or "Last reviewed at", or counted steps already recorded, ask the person in the chat how well they know the feature, and for extra context as "Extra context" says, with your question tool so they pick rather than type, offering the policy's four answers, from "I know it well" to "It's new to me", and saying they may skip.
