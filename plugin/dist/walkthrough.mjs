@@ -148,7 +148,7 @@ var require_polyfills = __commonJS({
         })(fs13.rename);
       }
       fs13.read = typeof fs13.read !== "function" ? fs13.read : (function(fs$read) {
-        function read2(fd, buffer, offset, length, position, callback_) {
+        function read3(fd, buffer, offset, length, position, callback_) {
           var callback;
           if (callback_ && typeof callback_ === "function") {
             var eagCounter = 0;
@@ -162,8 +162,8 @@ var require_polyfills = __commonJS({
           }
           return fs$read.call(fs13, fd, buffer, offset, length, position, callback);
         }
-        if (Object.setPrototypeOf) Object.setPrototypeOf(read2, fs$read);
-        return read2;
+        if (Object.setPrototypeOf) Object.setPrototypeOf(read3, fs$read);
+        return read3;
       })(fs13.read);
       fs13.readSync = typeof fs13.readSync !== "function" ? fs13.readSync : /* @__PURE__ */ (function(fs$readSync) {
         return function(fd, buffer, offset, length, position) {
@@ -6741,6 +6741,18 @@ function changesBetween(cwd, from, to) {
   }
   return { commits: Number(git(cwd, "rev-list", "--count", `${from}..${to}`).trim()), files: files3 };
 }
+function commitsOf(cwd, base, head) {
+  let log;
+  try {
+    log = git(cwd, "log", "--no-show-signature", "--reverse", "--format=%H%x00%s", `${base}..${head}`);
+  } catch {
+    return [];
+  }
+  return log.split("\n").flatMap((line) => {
+    const [sha = "", subject = ""] = line.split("\0");
+    return sha ? [{ sha: sha.slice(0, 7), subject }] : [];
+  });
+}
 function fileAt(cwd, rev, file2) {
   const result = spawnSync("git", ["cat-file", "blob", `${rev}:${file2}`], { cwd, maxBuffer: 256 * 1024 * 1024 });
   return result.status === 0 ? result.stdout : null;
@@ -6862,11 +6874,15 @@ function inInbox(file2) {
 }
 
 // src/input.ts
+var read = [];
 function readInput(file2) {
   if (file2 === void 0) return fs4.readFileSync(0, "utf8");
   const text2 = fs4.readFileSync(file2, "utf8");
-  if (inInbox(file2)) fs4.rmSync(file2);
+  if (inInbox(file2)) read.push(file2);
   return text2;
+}
+function useUpInput() {
+  for (const file2 of read.splice(0)) fs4.rmSync(file2, { force: true });
 }
 var filled = (value) => typeof value === "string" && value.trim() !== "";
 var fieldsOf = (value) => typeof value === "object" && value !== null ? value : {};
@@ -6878,6 +6894,11 @@ function parsed(text2) {
   }
 }
 var wrongShape = (what, shape) => new Error(`${what} must be a JSON ${shape}; see walkthrough guide`);
+function parseFields(text2, what) {
+  const fields = parsed(text2);
+  if (typeof fields !== "object" || fields === null || Array.isArray(fields)) throw wrongShape(what, "object");
+  return fields;
+}
 function parseList(text2, what, check) {
   const list3 = parsed(text2);
   if (!Array.isArray(list3)) throw wrongShape(what, "array");
@@ -6894,6 +6915,16 @@ function shownLines(step, file2) {
   if (!shown) return null;
   const lines = shown.blocks.flatMap((block2) => block2.lines);
   return new Map(lines.flatMap((line) => line.newNumber === void 0 ? [] : [[line.newNumber, line.content.slice(1)]]));
+}
+function shownIn(shown) {
+  const runs = [];
+  for (const line of [...shown?.keys() ?? []].sort((one, other) => one - other)) {
+    const last = runs.at(-1);
+    if (last && line === last[1] + 1) last[1] = line;
+    else runs.push([line, line]);
+  }
+  if (!runs.length) return "";
+  return `; its diff shows lines ${runs.map(([first, last]) => first === last ? String(first) : `${String(first)}-${String(last)}`).join(", ")}`;
 }
 var codeOf = (shown, [first, last]) => [...shown].filter(([number]) => number >= first && number <= last);
 var hashOf = (shown, lines) => crypto2.createHash("sha256").update(JSON.stringify(codeOf(shown, lines).map(([, line]) => line))).digest("hex").slice(0, 16);
@@ -6923,7 +6954,7 @@ function placeIn(walkthrough, { file: file2, lines }) {
   const shown = found && shownLines(found, file2);
   if (!shown) throw new Error(`no step changes ${file2}`);
   const [first, last] = lines;
-  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file2} are not in its diff`);
+  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file2} are not in its diff${shownIn(shown)}`);
   return { file: file2, lines: [first, last], linesHash: hashOf(shown, [first, last]), code: codeOf(shown, [first, last]) };
 }
 
@@ -7090,10 +7121,10 @@ function record(dir, fields) {
     return entry;
   });
 }
-function replay(walkthrough, log) {
-  const once = replayAs(walkthrough, log, /* @__PURE__ */ new Map());
+function replay(walkthrough, log, withDeleted = false) {
+  const once = replayAs(walkthrough, log, /* @__PURE__ */ new Map(), withDeleted);
   const became = sentAndBack(walkthrough, once.threads);
-  return became.size ? replayAs(walkthrough, log, became) : once;
+  return became.size ? replayAs(walkthrough, log, became, withDeleted) : once;
 }
 var sameWords = (one, other) => withoutPrefix(one).replace(/\s+/g, " ") === withoutPrefix(other).replace(/\s+/g, " ");
 function sentAndBack(walkthrough, threads3) {
@@ -7107,7 +7138,7 @@ function sentAndBack(walkthrough, threads3) {
   }
   return became;
 }
-function replayAs(walkthrough, log, became) {
+function replayAs(walkthrough, log, became, withDeleted) {
   const as = (thread) => became.get(thread) ?? thread;
   const comments3 = /* @__PURE__ */ new Map();
   const roots = /* @__PURE__ */ new Map();
@@ -7133,7 +7164,12 @@ function replayAs(walkthrough, log, became) {
       }
       case "delete": {
         const comment2 = comments3.get(event.comment);
-        if (comment2) comment2.deleted = true;
+        if (comment2) comment2.deleted = "undoable";
+        break;
+      }
+      case "restore": {
+        const comment2 = comments3.get(event.comment);
+        if (comment2?.deleted === "undoable") delete comment2.deleted;
         break;
       }
       case "answer": {
@@ -7153,10 +7189,11 @@ function replayAs(walkthrough, log, became) {
       }
       case "submit":
         submits.push(event);
-        for (const { view, deleted } of comments3.values())
-          if (view.pending && !deleted) {
-            delete view.pending;
-            view.review = event.id;
+        for (const one of comments3.values())
+          if (one.deleted) one.deleted = "final";
+          else if (one.view.pending) {
+            delete one.view.pending;
+            one.view.review = event.id;
           }
         for (const one of resolved.values()) one.review ??= event.id;
         break;
@@ -7168,7 +7205,15 @@ function replayAs(walkthrough, log, became) {
   const gone = new Set([...comments3.values()].filter((one) => one.deleted && one.thread === one.view.id).map((one) => one.thread));
   const live = [...comments3.values()].filter((one) => !one.deleted && !gone.has(one.thread));
   const kept = live.map((one) => one.view);
-  const ownIn = (thread) => live.filter((one) => one.thread === thread).map((one) => one.view);
+  const undoable = new Set([...comments3.values()].filter((one) => one.deleted === "undoable").map((one) => one.view.id));
+  const shown = withDeleted ? [...comments3.values()].filter((one) => one.deleted === "undoable" && (one.thread === one.view.id || !gone.has(one.thread)) || !one.deleted && !gone.has(one.thread)) : live;
+  const viewOf = ({ view, deleted }) => {
+    if (!deleted) return view;
+    const copy = { ...view, deleted: true };
+    delete copy.pending;
+    return copy;
+  };
+  const ownIn = (thread) => shown.filter((one) => one.thread === thread).map(viewOf);
   const resolvedIn = (id, was) => {
     const one = resolved.get(id);
     if (!one) return was ? { resolved: true } : {};
@@ -7208,11 +7253,11 @@ function replayAs(walkthrough, log, became) {
         ]
       };
     }),
-    ...[...roots].filter(([id]) => !gone.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) }))
+    ...[...roots].filter(([id]) => !gone.has(id) || withDeleted && undoable.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) }))
   ];
   const wrote = new Map([...comments3].map(([id, one]) => [id, one.wrote]));
   const dropped = [...comments3.values()].filter((one) => one.deleted && one.view.by === "ai" && roots.has(one.view.id)).map((one) => ({ ...one, place: roots.get(one.view.id) }));
-  return { threads: threads3, submits, posted: posted2, resolved, kept, wrote, dropped };
+  return { threads: threads3, submits, posted: posted2, resolved, kept, wrote, dropped, undoable };
 }
 function fileMarks(steps3) {
   return Object.fromEntries(
@@ -7245,10 +7290,10 @@ function sinceOf(walkthrough, head) {
   const shown = new Set(walkthrough.steps.flatMap((step) => step.files));
   return { head, commits: found.commits, files: Object.fromEntries(Object.entries(found.files).filter(([file2]) => shown.has(file2))) };
 }
-function walkthroughView(dir) {
+function walkthroughView(dir, withDeleted = false) {
   const walkthrough = readWalkthrough(dir);
   if (!walkthrough) return null;
-  const { threads: threads3, submits, posted: posted2, kept } = replay(walkthrough, logOf(dir));
+  const { threads: threads3, submits, posted: posted2, kept } = replay(walkthrough, logOf(dir), withDeleted);
   const marks = readJson(files(dir).viewed, []);
   const current3 = fileMarks(walkthrough.steps);
   const last = submits.at(-1);
@@ -7259,7 +7304,8 @@ function walkthroughView(dir) {
     ...walkthrough,
     ready: ready2,
     sessionGone: !ready2 && listenerGone(dir),
-    changedFiles: ready2 ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    changedFiles: fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    commits: commitsOf(process.cwd(), walkthrough.base, walkthrough.head),
     threads: threads3,
     viewed: Object.entries(current3).flatMap(([file2, mark]) => marks.includes(mark) ? [file2] : []),
     changed: Object.entries(current3).flatMap(
@@ -7277,11 +7323,13 @@ function walkthroughView(dir) {
     behind: walkthrough.kind === "branch" && (branchHead(walkthrough.branch) ?? walkthrough.head) !== walkthrough.head
   };
 }
-async function comment(dir, { comment: id, text: text2, delete: deleting, thread, ...where }) {
+async function comment(dir, { comment: id, text: text2, delete: deleting, restore, thread, ...where }) {
   const said2 = cleanText(text2);
   const walkthrough = readWalkthrough(dir);
   if (!walkthrough) return false;
-  const { threads: threads3 } = replay(walkthrough, logOf(dir));
+  const { threads: threads3, undoable } = replay(walkthrough, logOf(dir));
+  if (restore !== void 0)
+    return restore === true && typeof id === "string" && undoable.has(id) && text2 === void 0 && deleting === void 0 && !!await record(dir, { kind: "restore", comment: id });
   if (id !== void 0) {
     const pending = threads3.flatMap((one) => one.comments).some((one) => one.id === id && one.pending);
     if (typeof id !== "string" || !pending) return false;
@@ -7329,7 +7377,8 @@ async function unresolve(dir, { thread }) {
 async function aiResolve(dir, id) {
   const found = threadOf(dir, id);
   const first = found?.comments[0];
-  if (logOf(dir).some((event) => event.kind === "delete" && event.comment === id)) throw new Error(`the comment ${id} was deleted`);
+  const undone = logOf(dir).findLast((event) => (event.kind === "delete" || event.kind === "restore") && event.comment === id);
+  if (undone?.kind === "delete") throw new Error(`the comment ${id} was deleted`);
   if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
   if (first.by !== "ai") throw new Error(`the comment ${id} is not yours`);
   if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);
@@ -9171,10 +9220,10 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
       const source = references[index * 2 + half];
       const value = single[source];
       if (value < 0) {
-        let read2 = start3[source];
-        const readEnd = read2 + length[source];
-        while (read2 < readEnd)
-          pool[write++] = pool[read2++];
+        let read3 = start3[source];
+        const readEnd = read3 + length[source];
+        while (read3 < readEnd)
+          pool[write++] = pool[read3++];
       } else {
         pool[write++] = value;
       }
@@ -9189,10 +9238,10 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
     }
     const value = single[slot];
     if (value < 0) {
-      let read2 = start3[slot];
-      const readEnd = read2 + length[slot];
-      while (read2 < readEnd)
-        out[outIndex++] = pool[read2++];
+      let read3 = start3[slot];
+      const readEnd = read3 + length[slot];
+      while (read3 < readEnd)
+        out[outIndex++] = pool[read3++];
     } else {
       out[outIndex++] = value;
     }
@@ -13864,7 +13913,7 @@ async function grep(cwd, head, patterns) {
 async function linesAt(cwd, head, files3) {
   const out = await gitOut(cwd, ["cat-file", "--batch"], files3.map((file2) => `${head}:${file2}
 `).join(""));
-  const read2 = /* @__PURE__ */ new Map();
+  const read3 = /* @__PURE__ */ new Map();
   let at = 0;
   for (const file2 of files3) {
     const end = out.indexOf(10, at);
@@ -13874,10 +13923,10 @@ async function linesAt(cwd, head, files3) {
       at = end + 1;
       continue;
     }
-    read2.set(file2, out.subarray(end + 1, end + 1 + size).toString("utf8").split("\n"));
+    read3.set(file2, out.subarray(end + 1, end + 1 + size).toString("utf8").split("\n"));
     at = end + 1 + size + 1;
   }
-  return read2;
+  return read3;
 }
 async function findCopies(cwd, head, diff, steps3) {
   const files3 = parseDiff(diff);
@@ -13904,7 +13953,7 @@ ${line.text}`)));
   const starts = new Set(runs.flatMap(({ lines }) => lines.filter((line) => hasWord(line.text)).map((line) => line.text)));
   for (const hit of await grep(cwd, head, [...starts])) if (starts.has(hit.text)) hits.set(hit.text, [...hits.get(hit.text) ?? [], hit]);
   for (const [text2, found] of hits) if (found.length > MAX_HITS) hits.delete(text2);
-  const read2 = await linesAt(cwd, head, [...new Set([...hits.values()].flat().map((hit) => hit.file))].filter((file2) => !file2.includes("\n")));
+  const read3 = await linesAt(cwd, head, [...new Set([...hits.values()].flat().map((hit) => hit.file))].filter((file2) => !file2.includes("\n")));
   const copies = [];
   for (const { lines, at: index } of runs)
     for (let at = 0; at < lines.length; ) {
@@ -13915,7 +13964,7 @@ ${line.text}`)));
       let best = null;
       for (const { file: file3, line: line2 } of hits.get(first?.text ?? "") ?? []) {
         let count2 = 0;
-        while (lines[at + count2] && !later(file3, line2 + count2) && read2.get(file3)?.[line2 - 1 + count2]?.trimEnd() === lines[at + count2]?.text) count2++;
+        while (lines[at + count2] && !later(file3, line2 + count2) && read3.get(file3)?.[line2 - 1 + count2]?.trimEnd() === lines[at + count2]?.text) count2++;
         if (count2 && score(file3, line2, count2) > (best?.score ?? 0)) best = { file: file3, line: line2, count: count2, score: score(file3, line2, count2) };
       }
       const part = lines.slice(at, at + (best?.count ?? 0));
@@ -14057,7 +14106,10 @@ async function buildSteps(cwd, dir, walkthrough, inputs) {
     })
   );
   const astray = steps3.flatMap(
-    (step, at) => step.look.filter((one) => !lookShown(step, one)).map((one) => `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff`)
+    (step, at) => step.look.filter((one) => !lookShown(step, one)).map((one) => {
+      const shown = step.files.includes(one.file) ? shownLines(step, one.file) : null;
+      return `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shown)}`;
+    })
   );
   if (astray.length) throw new Error(`the steps were not recorded:
   ${astray.join("\n  ")}`);
@@ -14110,7 +14162,7 @@ var IDLE_MS = 30 * 60 * 1e3;
 var PAGE = path9.join(import.meta.dirname, "page");
 var SHARED_FILES = {
   "style.css": { file: "style.css", type: "text/css; charset=utf-8" },
-  ...Object.fromEntries(["reading", "awake", "done", "ended", "asleep"].map((state) => [`favicon-${state}.svg`, { file: `favicon-${state}.svg`, type: "image/svg+xml" }])),
+  ...Object.fromEntries(["reading", "turn", "awake", "done", "ended", "asleep"].map((state) => [`favicon-${state}.svg`, { file: `favicon-${state}.svg`, type: "image/svg+xml" }])),
   "apple-touch-icon.png": { file: "app-icon-180.png", type: "image/png" }
 };
 var PAGE_FILES = {
@@ -14210,6 +14262,7 @@ function serve(dir, list3 = false) {
     "/unresolve": async (fields) => answered(dir, await unresolve(dir, fields)),
     "/submit": async (fields) => answered(dir, await submit(dir, fields)),
     "/code": async ({ language, file: file2, code: code2 }) => typeof code2 === "string" && (typeof language === "string" || typeof file2 === "string") ? { status: 200, body: await tokensFor(code2, typeof language === "string" ? { language } : { file: String(file2) }) ?? PLAIN } : { status: 400 },
+    "/list": async () => ({ status: 200, body: { url: await ensureServer(path9.dirname(dir), true) } }),
     "/stop": stop
   };
   let seen = Date.now();
@@ -14243,7 +14296,7 @@ function serve(dir, list3 = false) {
     writeJson(recordFile(dir), record2);
   });
 }
-var answered = (dir, done) => done ? { status: 200, body: walkthroughView(dir) } : { status: 400 };
+var answered = (dir, done) => done ? { status: 200, body: walkthroughView(dir, true) } : { status: 400 };
 async function open(repoDir2, id) {
   const listed = listView(repoDir2).find((one) => one.id === id);
   return listed ? { status: 200, body: { url: await ensureServer(path9.join(repoDir2, listed.id)) } } : { status: 400 };
@@ -14285,7 +14338,7 @@ function serveFile(dir, list3, what, req, res) {
     if (walkthrough) warm(process.cwd(), walkthrough.base, walkthrough.head, walkthrough.steps.flatMap((step) => step.files));
     const tag = `"${walkthroughVersion(dir)}"`;
     if (req.headers["if-none-match"] === tag) res.writeHead(304, { etag: tag, "cache-control": "no-store" }).end();
-    else res.writeHead(200, { ...JSON_HEADERS, etag: tag }).end(JSON.stringify(walkthroughView(dir)));
+    else res.writeHead(200, { ...JSON_HEADERS, etag: tag }).end(JSON.stringify(walkthroughView(dir, true)));
     return;
   }
   if (!list3 && what === "file") {
@@ -14470,8 +14523,8 @@ import path11 from "node:path";
 
 // src/page/markdown.ts
 init_define_GRAMMARS();
-function renderer() {
-  const markdown = new MarkdownItCallable({ html: false, linkify: true });
+function renderer(html = false) {
+  const markdown = new MarkdownItCallable({ html, linkify: true });
   markdown.core.ruler.push("align_by_class", (state) => {
     for (const token of state.tokens) {
       const align = /^text-align:(left|center|right)$/.exec(String(token.attrGet("style")))?.[1];
@@ -14515,8 +14568,8 @@ withoutImages.renderer.rules["fence"] = (tokens, at, options, env, self) => {
   const token = tokens[at];
   const code2 = env?.code;
   if (!token || !code2?.length || token.info.trim() !== "suggestion") return fence2 ? fence2(tokens, at, options, env, self) : "";
-  const { escapeHtml: escapeHtml2 } = withoutImages.utils;
-  const row = (kind, before, after, text2) => `<tr class="suggestion-${kind}"><td class="suggestion-number">${before}</td><td class="suggestion-number">${after}</td><td class="suggestion-line"><span class="suggestion-sign">${kind === "del" ? "-" : "+"}</span>${escapeHtml2(text2)}</td></tr>`;
+  const { escapeHtml: escapeHtml3 } = withoutImages.utils;
+  const row = (kind, before, after, text2) => `<tr class="suggestion-${kind}"><td class="suggestion-number">${before}</td><td class="suggestion-number">${after}</td><td class="suggestion-line"><span class="suggestion-sign">${kind === "del" ? "-" : "+"}</span>${escapeHtml3(text2)}</td></tr>`;
   const first = code2[0]?.[0] ?? 1;
   const added = token.content ? token.content.replace(/\n$/, "").split("\n") : [];
   return `<div class="suggestion"><div class="suggestion-head">Suggested change</div><div class="suggestion-scroll"><table class="suggestion-code">${[
@@ -14525,6 +14578,47 @@ withoutImages.renderer.rules["fence"] = (tokens, at, options, env, self) => {
   ].join("")}</table></div></div>
 `;
 };
+var forDescription = renderer(true);
+var { escapeHtml: escapeHtml2, unescapeAll: unescapeAll2 } = forDescription.utils;
+var imageAlt = (alt) => alt ? `<span class="image-alt">${escapeHtml2(alt)}</span>` : "";
+var IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+var ALT = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+function htmlAsText(html) {
+  const text2 = html.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+  let shown = "";
+  let at = 0;
+  for (const tag of text2.matchAll(IMG_TAG)) {
+    const [, double, single, bare] = ALT.exec(tag[0]) ?? [];
+    shown += escapeHtml2(text2.slice(at, tag.index)) + imageAlt(unescapeAll2(double ?? single ?? bare ?? ""));
+    at = tag.index + tag[0].length;
+  }
+  return shown + escapeHtml2(text2.slice(at));
+}
+forDescription.renderer.rules["html_inline"] = (tokens, at) => htmlAsText(tokens[at]?.content ?? "");
+forDescription.renderer.rules["html_block"] = (tokens, at) => {
+  const shown = htmlAsText(tokens[at]?.content ?? "").trim();
+  return shown ? `<p class="html-text">${shown}</p>
+` : "";
+};
+forDescription.renderer.rules["image"] = (tokens, at, options, env, self) => imageAlt(self.renderInlineAsText(tokens[at]?.children ?? [], options, env));
+forDescription.core.ruler.push("task_lists", (state) => {
+  const { tokens } = state;
+  tokens.forEach((inline2, at) => {
+    const item = tokens[at - 2];
+    const first = inline2.children?.[0];
+    if (inline2.type !== "inline" || item?.type !== "list_item_open" || first?.type !== "text") return;
+    const mark = /^\[([ xX])\](?:[ \t]+|$)/.exec(first.content);
+    if (!mark) return;
+    first.content = first.content.slice(mark[0].length);
+    const box = new state.Token("task_box", "input", 0);
+    box.info = mark[1] === " " ? "" : "checked";
+    inline2.children?.unshift(box);
+    item.attrJoin("class", "task-list-item");
+    const list3 = tokens.slice(0, at - 2).findLast((token) => token.nesting === 1 && token.level === item.level - 1);
+    if (list3 && !list3.attrGet("class")) list3.attrSet("class", "contains-task-list");
+  });
+});
+forDescription.renderer.rules["task_box"] = (tokens, at) => `<input type="checkbox" class="task-box" disabled ${tokens[at]?.info ?? ""}>`;
 var renderMarkdown = (text2, file2, added) => file2 === void 0 ? withoutImages.render(text2) : withImages.render(text2, { file: file2, added });
 var renderComment = (text2, code2) => withoutImages.render(text2, { code: code2 });
 
@@ -14656,6 +14750,11 @@ var criteria = [
   { text: "Date picker works on phones", status: "not-checked", reason: "Needs the running app." },
   { text: "Optional due date on create and edit", status: "met", file: "src/api/tasks.ts", lines: [19, 22] }
 ];
+var description = {
+  author: "ryo-t",
+  at: "2026-11-21T14:05:00Z",
+  body: "## Why\n\nTasks need a due date so the list can show what is overdue.\n\n- [x] Create and edit\n- [ ] Date picker on phones"
+};
 var GUIDE = `walkthrough start [--target <branch> | --base <rev> --head <rev> --label <text>] [--pr <number> [--title <text>] [--yours]]
   Starts or resumes a walkthrough and serves its page without opening it; nothing is checked out.
   With no options it is of the current branch against origin/<target>, or the local <target> when the remote has none, and the remote's default branch unless given.
@@ -14671,8 +14770,8 @@ var GUIDE = `walkthrough start [--target <branch> | --base <rev> --head <rev> --
   or "in the submitted review" or "sent to the agent" in place of "pending", from what it saved.
 
 Recording from files
-  steps, comment, threads, criteria and policy save read the file --file names, or standard input without it; say takes its text on the command line or from --file.
-  Write each file with your file tool into the inbox start printed, then pass its path; the command removes it once read.
+  steps, comment, threads, criteria, description and policy save read the file --file names, or standard input without it; say takes its text on the command line or from --file.
+  Write each file with your file tool into the inbox start printed, then pass its path; the command removes it once it records, and leaves a refused one to fix and pass again.
   Lines are numbered as in the file at the head, and must be in the step's diff; leave "lines" out of a comment or thread on the whole file.
   Text is Markdown, shown without raw HTML or images.
 
@@ -14688,6 +14787,7 @@ walkthrough steps --file <file>
   Download it into the inbox first; it must be a PNG, JPEG, GIF or WebP image of at most 5 MB. Recording copies it and removes the inbox file.
   Recorded again, a step that keeps its id keeps its screenshot unless given a new one, or "screenshot": null to remove it.
   A step keeps its id while it keeps most of its files, so the person's Viewed marks and comments follow it.
+  On a large change it can take minutes, as it searches the repo for copied code; wait for it.
 ${JSON.stringify(steps, null, 2)}
 
 walkthrough open
@@ -14714,6 +14814,13 @@ walkthrough criteria --file <file>
   partly and not-met need comment, the id walkthrough comment printed for your comment that closes the gap, and missing: what is missing, in 12 words, never the fix.
   met needs the file and lines that meet it, in a step's diff; the page opens them as a Look at pointer does. not-checked needs reason: why, in 8 words.
 ${JSON.stringify(criteria, null, 2)}
+
+walkthrough description --file <file>
+  Records a pull request's description, replacing the one before: "author" is the handle of who opened it, "at" when they opened it,
+  "body" their Markdown exactly as they wrote it, never rewritten, cut or summarised, and "" when they wrote none.
+  Record it before walkthrough open, as the page opens on it. Your own change has no description:
+  the page shows its commits from base to head, from git, as it does under an empty one.
+${JSON.stringify(description, null, 2)}
 
 walkthrough listen
   Waits for the person, then prints one JSON line per thing they sent and exits. Only these wake it:
@@ -14783,7 +14890,7 @@ function repoRules() {
     return null;
   }
 }
-var read = (file2) => fs11.readFileSync(file2);
+var read2 = (file2) => fs11.readFileSync(file2);
 var TEMPLATES = /* @__PURE__ */ new Set([
   "04a602b5efc4cedc0336c7639cc560bc68f235c755eb6bc60d7289d274c0bc0f",
   "15dd307ab303cbcc4a36c384360e1f1e3f889492a484151f7776697cb1c7abf0",
@@ -14814,8 +14921,8 @@ var TEMPLATES = /* @__PURE__ */ new Set([
 ]);
 function stateOf(policy) {
   if (!fs11.existsSync(policy)) return "none";
-  const bytes = read(policy);
-  if (bytes.equals(read(TEMPLATE))) return "template";
+  const bytes = read2(policy);
+  if (bytes.equals(read2(TEMPLATE))) return "template";
   return TEMPLATES.has(crypto7.createHash("sha256").update(bytes).digest("hex")) ? "earlier" : "yours";
 }
 function status() {
@@ -14843,10 +14950,10 @@ function policyCommand(args) {
   if (rest2.length > 0 || values.repo && action !== "show" && action !== "save") throw new Error(USAGE);
   if (values.repo) repoCommand(action, values.file);
   else if (action === void 0) status();
-  else if (action === "show") process.stdout.write(read(stateOf(policyPath()) === "yours" ? policyPath() : TEMPLATE));
+  else if (action === "show") process.stdout.write(read2(stateOf(policyPath()) === "yours" ? policyPath() : TEMPLATE));
   else if (action === "init") {
     if (fs11.existsSync(policyPath())) throw new Error(`there is a review policy at ${policyPath()} already`);
-    save(read(TEMPLATE), "Copied the template to");
+    save(read2(TEMPLATE), "Copied the template to");
   } else if (action === "save") {
     const text2 = readInput(values.file);
     if (!text2.trim()) throw new Error("the review policy is empty; nothing was saved");
@@ -14857,7 +14964,7 @@ function repoCommand(action, file2) {
   const rules = repoRulesPath();
   if (action === "show") {
     if (!fs11.existsSync(rules)) throw new Error("this repo has no rules of its own");
-    process.stdout.write(read(rules));
+    process.stdout.write(read2(rules));
     return;
   }
   const text2 = readInput(file2);
@@ -14884,12 +14991,23 @@ function parseComments(text2, walkthrough) {
   });
 }
 var isTime = (value) => filled(value) && !Number.isNaN(Date.parse(value));
-function said(fields, name2) {
-  const { author, at, body } = fields;
+function authored(fields, name2) {
+  const { author, at } = fields;
   if (!filled(author)) throw new Error(`${name2} needs an author`);
   if (!isTime(at)) throw new Error(`${name2} needs a time, such as 2026-11-23T09:30:00Z`);
+  return { author: author.trim(), at };
+}
+function said(fields, name2) {
+  const { body } = fields;
+  const by = authored(fields, name2);
   if (!filled(body)) throw new Error(`${name2} needs a body`);
-  return { author: author.trim(), at, body };
+  return { ...by, body };
+}
+function parseDescription(text2) {
+  const fields = parseFields(text2, "the description");
+  const by = authored(fields, "the description");
+  if (typeof fields["body"] !== "string") throw new Error('the description needs a body, "" when the author wrote none');
+  return { ...by, body: fields["body"] };
 }
 function parseThreads(text2, walkthrough) {
   const ids = /* @__PURE__ */ new Set();
@@ -14926,7 +15044,7 @@ function parseCriteria(text2, walkthrough, aiComments2) {
       if (!filled(file2) || !isLines(lines)) throw new Error(`${name2} is met: it needs the file and lines that meet it`);
       const step = walkthrough.steps.find((one) => one.files.includes(file2));
       if (!step || !lookShown(step, { file: file2, start: lines[0], end: lines[1] }))
-        throw new Error(`${name2}: lines ${String(lines[0])}-${String(lines[1])} of ${file2} are not in a step's diff`);
+        throw new Error(`${name2}: lines ${String(lines[0])}-${String(lines[1])} of ${file2} are not in a step's diff${step ? shownIn(shownLines(step, file2)) : ""}`);
       return { ...checked, file: file2, lines };
     }
     if (!filled(reason)) throw new Error(`${name2} is not-checked: it needs a reason`);
@@ -15075,6 +15193,15 @@ async function criteria2(args) {
   const recorded = await updateWalkthrough(dir, (walkthrough) => walkthrough.criteria = parseCriteria(text2, walkthrough, ai));
   console.log(`Recorded ${String(recorded.length)} ${recorded.length === 1 ? "criterion" : "criteria"}.`);
 }
+async function description2(args) {
+  const { dir, values } = located(args, FILE_OPTION);
+  const recorded = parseDescription(readInput(values.file));
+  await updateWalkthrough(dir, (walkthrough) => {
+    if (!walkthrough.pr) throw new Error("only a pull request has a description; your own change shows its commits");
+    walkthrough.description = recorded;
+  });
+  console.log(recorded.body.trim() ? `Recorded the description by ${recorded.author}.` : `Recorded an empty description by ${recorded.author}; the page shows the commits.`);
+}
 function comments2(args) {
   const { dir, values } = current2(args, { options: { all: { type: "boolean" } } });
   for (const line of reviewComments(dir, values.all)) console.log(JSON.stringify(line));
@@ -15134,6 +15261,7 @@ var COMMANDS = {
   comment: commentCommand,
   threads: threads2,
   criteria: criteria2,
+  description: description2,
   comments: comments2,
   resolve: resolveCommand,
   posted,
@@ -15180,9 +15308,10 @@ var command = COMMANDS[name];
 try {
   if (!command)
     throw new Error(
-      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
+      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
     );
   await command(rest);
+  useUpInput();
 } catch (error) {
   console.error(`walkthrough: ${error.message}`);
   process.exitCode = 1;

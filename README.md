@@ -102,7 +102,7 @@ So, nothing leaves before you submit.
 When new commits arrive, such as the fixes, `/walkthrough:update` goes on with the same walkthrough; the fix list ends by asking the agent to run it.
 It asks whether to review only what changed, with whether each comment was addressed, or the whole change again, and a file you viewed opens again as "Changed since last view".
 
-Ask the session to export a walkthrough and you get one read-only HTML file, and `/walkthrough:list` opens the list of your walkthroughs in the repo.
+Ask the session to export a walkthrough and you get one read-only HTML file, and `/walkthrough:list` opens the list of your walkthroughs in the repo; the mark at the top left of a walkthrough goes there too.
 
 A walkthrough is removed once its change is merged into its base branch, its branch is gone, or 30 days after its last change, even with unsent comments.
 A squash merge leaves nothing git can see, so those wait for the 30 days.
@@ -141,7 +141,7 @@ The plugin's hook approves only `walkthrough` commands and the session's writes 
 | --- | --- |
 | `start` | Starts or resumes a walkthrough and serves its page; `--pr <number>` makes it a pull request, `--yours` one you opened. |
 | `files` | Lists the changed files. |
-| `steps`, `comment`, `threads`, `criteria` | Record the steps, the AI's comments, colleagues' threads and the acceptance criteria. |
+| `steps`, `comment`, `threads`, `criteria`, `description` | Record the steps, the AI's comments, colleagues' threads, the acceptance criteria and a pull request's description. |
 | `open`, `ready` | Open the page; show the whole walkthrough once the review is done. |
 | `listen`, `say` | Wait for Ask AI and the submit; answer in the thread. |
 | `comments`, `posted`, `resolve` | Print what goes out; record that it went out, and where; resolve the AI's own comment once the code fixes it. |

@@ -449,13 +449,13 @@ var require_template = __commonJS({
           }
         },
         // maybe start a section
-        s: function(val, ctx, partials, inverted, start, end, tags) {
+        s: function(val, ctx, partials, inverted, start2, end, tags) {
           var pass;
           if (isArray(val) && val.length === 0) {
             return false;
           }
           if (typeof val == "function") {
-            val = this.ms(val, ctx, partials, inverted, start, end, tags);
+            val = this.ms(val, ctx, partials, inverted, start2, end, tags);
           }
           pass = !!val;
           if (!inverted && pass && ctx) {
@@ -533,14 +533,14 @@ var require_template = __commonJS({
           return r;
         },
         // method replace section
-        ms: function(func, ctx, partials, inverted, start, end, tags) {
+        ms: function(func, ctx, partials, inverted, start2, end, tags) {
           var textSource, cx = ctx[ctx.length - 1], result = func.call(cx);
           if (typeof result == "function") {
             if (inverted) {
               return true;
             } else {
               textSource = this.activeSub && this.subsText && this.subsText[this.activeSub] ? this.subsText[this.activeSub] : this.text;
-              return this.ls(result, cx, ctx, partials, textSource.substring(start, end), tags);
+              return this.ls(result, cx, ctx, partials, textSource.substring(start2, end), tags);
             }
           }
           return result;
@@ -840,6 +840,8 @@ function chooseViewer(viewer2, change) {
 
 // src/page/desk.ts
 var SCENE = `<svg class="desk6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI at its desk, reading the change"><defs><clipPath id="scr6"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr6)"><g class="cd"><rect class="bh" x="33" y="133.5" width="150" height="10.5" rx="2"/><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><g class="cb"><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text></g><g class="ck"><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="rh"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="re"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><g class="rhap"><path class="hap" d="M220 68q4.5-8 9 0"/><path class="hap" d="M241 68q4.5-8 9 0"/></g><ellipse class="rmo" cx="236" cy="86" rx="5" ry="4"/><path class="rsm" d="M229 84q6 6 13 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="320" height="23"/><rect class="ink m1" x="158" y="131" width="17" height="13" rx="6.5"/><rect class="ink m2" x="182" y="131" width="17" height="13" rx="6.5"/><g class="bub b1"><path class="bb" d="M258 -18h74a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-66l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="295.0" y="-2" text-anchor="middle">Wait, what?!</text></g><g class="bub b2"><path class="bb" d="M258 -18h40a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-32l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="278.0" y="-2" text-anchor="middle">Hmm\u2026</text></g><g class="bub b3"><path class="bb" d="M258 -18h36a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-28l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="276.0" y="-2" text-anchor="middle">Nice.</text></g></svg>`;
+var TURN = `<svg class="desk6 turn6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI turns to you: your turn"><defs><clipPath id="scr7"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr7)"><g transform="translate(0,-70)"><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="th"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="te"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><path class="smile ts" d="M229 83q7 7 14 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="158" y="131" width="17" height="13" rx="6.5"/><g class="tg"><rect class="ink" x="182" y="131" width="17" height="13" rx="6.5"/></g><g class="bub tb"><path class="bb" d="M254 -18h60a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-52l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="284.0" y="-2" text-anchor="middle">Your turn</text></g></svg>
+`;
 var DESK = `<path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><rect class="off" x="32" y="30" width="152" height="92" rx="3"/><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/>`;
 var HEAD = `<line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/>`;
 var FRONT = `<rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="170" y="131" width="17" height="13" rx="6.5"/>`;
@@ -854,6 +856,7 @@ var ASLEEP = robot(
 );
 var byeScene = (mood) => scene(mood === "asleep" ? ASLEEP : waving(mood));
 var deskScene = () => scene(SCENE);
+var turnScene = () => scene(TURN);
 function scene(markup) {
   const box2 = document.createElement("div");
   box2.className = "desk-scene";
@@ -1436,7 +1439,7 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
   const single = new Int32Array(slotCount);
   single.fill(-1, dict1AtomCount, dictSize);
   single.fill(-1, dictSize + dict2AtomCount, slotCount);
-  const start = new Int32Array(slotCount);
+  const start2 = new Int32Array(slotCount);
   const length = new Int32Array(slotCount);
   function decodeDelta(count, off) {
     let previous = 0;
@@ -1472,7 +1475,7 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
       references[ngramIndex * 2] = a;
       references[ngramIndex * 2 + 1] = b;
       ngramIndex += 1;
-      start[slot] = poolSize;
+      start2[slot] = poolSize;
       const entryLength = (single[a] < 0 ? length[a] : 1) + (single[b] < 0 ? length[b] : 1);
       length[slot] = entryLength;
       poolSize += entryLength;
@@ -1487,7 +1490,7 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
       const source = references[index * 2 + half];
       const value = single[source];
       if (value < 0) {
-        let read = start[source];
+        let read = start2[source];
         const readEnd = read + length[source];
         while (read < readEnd)
           pool[write++] = pool[read++];
@@ -1505,7 +1508,7 @@ function decodeTrieDict(input, resultLength, atomCount, dict1AtomCount, ngramCou
     }
     const value = single[slot];
     if (value < 0) {
-      let read = start[slot];
+      let read = start2[slot];
       const readEnd = read + length[slot];
       while (read < readEnd)
         out[outIndex++] = pool[read++];
@@ -2757,21 +2760,21 @@ function isAsciiTrimmable(c) {
   return c === 32 || c === 9 || c === 10 || c === 13;
 }
 function asciiTrim(str) {
-  let start = 0;
-  for (; start < str.length; start++) if (!isAsciiTrimmable(str.charCodeAt(start))) break;
+  let start2 = 0;
+  for (; start2 < str.length; start2++) if (!isAsciiTrimmable(str.charCodeAt(start2))) break;
   let end = str.length - 1;
-  for (; end >= start; end--) if (!isAsciiTrimmable(str.charCodeAt(end))) break;
-  return str.slice(start, end + 1);
+  for (; end >= start2; end--) if (!isAsciiTrimmable(str.charCodeAt(end))) break;
+  return str.slice(start2, end + 1);
 }
 var lib = {
   mdurl: mdurl_exports,
   ucmicro: build_exports
 };
-function parseLinkLabel(state2, start, disableNested) {
+function parseLinkLabel(state2, start2, disableNested) {
   let level, found2, marker, prevPos;
   const max2 = state2.posMax;
   const oldPos = state2.pos;
-  state2.pos = start + 1;
+  state2.pos = start2 + 1;
   level = 1;
   while (state2.pos < max2) {
     marker = state2.src.charCodeAt(state2.pos);
@@ -2797,9 +2800,9 @@ function parseLinkLabel(state2, start, disableNested) {
   state2.pos = oldPos;
   return labelEnd;
 }
-function parseLinkDestination(str, start, max2) {
+function parseLinkDestination(str, start2, max2) {
   let code3;
-  let pos = start;
+  let pos = start2;
   const result = {
     ok: false,
     pos: 0,
@@ -2813,7 +2816,7 @@ function parseLinkDestination(str, start, max2) {
       if (code3 === 60) return result;
       if (code3 === 62) {
         result.pos = pos + 1;
-        result.str = unescapeAll(str.slice(start + 1, pos));
+        result.str = unescapeAll(str.slice(start2 + 1, pos));
         result.ok = true;
         return result;
       }
@@ -2848,16 +2851,16 @@ function parseLinkDestination(str, start, max2) {
     }
     pos++;
   }
-  if (start === pos) return result;
+  if (start2 === pos) return result;
   if (level !== 0) return result;
-  result.str = unescapeAll(str.slice(start, pos));
+  result.str = unescapeAll(str.slice(start2, pos));
   result.pos = pos;
   result.ok = true;
   return result;
 }
-function parseLinkTitle(str, start, max2, prev_state) {
+function parseLinkTitle(str, start2, max2, prev_state) {
   let code3;
-  let pos = start;
+  let pos = start2;
   const state2 = {
     ok: false,
     can_continue: false,
@@ -2872,7 +2875,7 @@ function parseLinkTitle(str, start, max2, prev_state) {
     if (pos >= max2) return state2;
     let marker = str.charCodeAt(pos);
     if (marker !== 34 && marker !== 39 && marker !== 40) return state2;
-    start++;
+    start2++;
     pos++;
     if (marker === 40) marker = 41;
     state2.marker = marker;
@@ -2881,7 +2884,7 @@ function parseLinkTitle(str, start, max2, prev_state) {
     code3 = str.charCodeAt(pos);
     if (code3 === state2.marker) {
       state2.pos = pos + 1;
-      state2.str += unescapeAll(str.slice(start, pos));
+      state2.str += unescapeAll(str.slice(start2, pos));
       state2.ok = true;
       return state2;
     } else if (code3 === 40 && state2.marker === 41) return state2;
@@ -2889,7 +2892,7 @@ function parseLinkTitle(str, start, max2, prev_state) {
     pos++;
   }
   state2.can_continue = true;
-  state2.str += unescapeAll(str.slice(start, pos));
+  state2.str += unescapeAll(str.slice(start2, pos));
   return state2;
 }
 var helpers_exports = /* @__PURE__ */ __exportAll({
@@ -3842,7 +3845,7 @@ var StateBlock = class {
     this.env = env;
     this.tokens = tokens;
     const s = this.src;
-    for (let start = 0, pos = 0, indent = 0, offset = 0, len = s.length, indent_found = false; pos < len; pos++) {
+    for (let start2 = 0, pos = 0, indent = 0, offset = 0, len = s.length, indent_found = false; pos < len; pos++) {
       const ch = s.charCodeAt(pos);
       if (!indent_found) {
         if (isSpace(ch)) {
@@ -3854,7 +3857,7 @@ var StateBlock = class {
       }
       if (ch === 10 || pos === len - 1) {
         if (ch !== 10) pos++;
-        this.bMarks.push(start);
+        this.bMarks.push(start2);
         this.eMarks.push(pos);
         this.tShift.push(indent);
         this.sCount.push(offset);
@@ -3862,7 +3865,7 @@ var StateBlock = class {
         indent_found = false;
         indent = 0;
         offset = 0;
-        start = pos + 1;
+        start2 = pos + 1;
       }
     }
     this.bMarks.push(s.length);
@@ -4266,9 +4269,9 @@ function skipBulletListMarker(state2, startLine) {
   return pos;
 }
 function skipOrderedListMarker(state2, startLine) {
-  const start = state2.bMarks[startLine] + state2.tShift[startLine];
+  const start2 = state2.bMarks[startLine] + state2.tShift[startLine];
   const max2 = state2.eMarks[startLine];
-  let pos = start;
+  let pos = start2;
   if (pos + 1 >= max2) return -1;
   let ch = state2.src.charCodeAt(pos++);
   if (ch < 48 || ch > 57) return -1;
@@ -4276,7 +4279,7 @@ function skipOrderedListMarker(state2, startLine) {
     if (pos >= max2) return -1;
     ch = state2.src.charCodeAt(pos++);
     if (ch >= 48 && ch <= 57) {
-      if (pos - start >= 10) return -1;
+      if (pos - start2 >= 10) return -1;
       continue;
     }
     if (ch === 41 || ch === 46) break;
@@ -4297,7 +4300,7 @@ function markTightParagraphs(state2, idx) {
   }
 }
 function list(state2, startLine, endLine, silent) {
-  let max2, pos, start, token3;
+  let max2, pos, start2, token3;
   let nextLine = startLine;
   let tight = true;
   if (state2.sCount[nextLine] - state2.blkIndent >= 4) return false;
@@ -4311,8 +4314,8 @@ function list(state2, startLine, endLine, silent) {
   let posAfterMarker;
   if ((posAfterMarker = skipOrderedListMarker(state2, nextLine)) >= 0) {
     isOrdered = true;
-    start = state2.bMarks[nextLine] + state2.tShift[nextLine];
-    markerValue = Number(state2.src.slice(start, posAfterMarker - 1));
+    start2 = state2.bMarks[nextLine] + state2.tShift[nextLine];
+    markerValue = Number(state2.src.slice(start2, posAfterMarker - 1));
     if (isTerminatingParagraph && markerValue !== 1) return false;
   } else if ((posAfterMarker = skipBulletListMarker(state2, nextLine)) >= 0) isOrdered = false;
   else return false;
@@ -4355,7 +4358,7 @@ function list(state2, startLine, endLine, silent) {
     token3.markup = String.fromCharCode(markerCharCode);
     const itemLines = [nextLine, 0];
     token3.map = itemLines;
-    if (isOrdered) token3.info = state2.src.slice(start, posAfterMarker - 1);
+    if (isOrdered) token3.info = state2.src.slice(start2, posAfterMarker - 1);
     const oldTight = state2.tight;
     const oldTShift = state2.tShift[nextLine];
     const oldSCount = state2.sCount[nextLine];
@@ -4390,7 +4393,7 @@ function list(state2, startLine, endLine, silent) {
     if (isOrdered) {
       posAfterMarker = skipOrderedListMarker(state2, nextLine);
       if (posAfterMarker < 0) break;
-      start = state2.bMarks[nextLine] + state2.tShift[nextLine];
+      start2 = state2.bMarks[nextLine] + state2.tShift[nextLine];
     } else {
       posAfterMarker = skipBulletListMarker(state2, nextLine);
       if (posAfterMarker < 0) break;
@@ -4973,24 +4976,24 @@ var StateInline = class {
     this.tokens_meta.push(token_meta);
     return token3;
   }
-  scanDelims(start, canSplitWord) {
+  scanDelims(start2, canSplitWord) {
     const max2 = this.posMax;
-    const marker = this.src.charCodeAt(start);
+    const marker = this.src.charCodeAt(start2);
     let lastChar;
-    if (start === 0) lastChar = 32;
-    else if (start === 1) {
+    if (start2 === 0) lastChar = 32;
+    else if (start2 === 1) {
       lastChar = this.src.charCodeAt(0);
       if ((lastChar & 63488) === 55296) lastChar = 65533;
     } else {
-      lastChar = this.src.charCodeAt(start - 1);
+      lastChar = this.src.charCodeAt(start2 - 1);
       if ((lastChar & 64512) === 56320) {
-        const highSurr = this.src.charCodeAt(start - 2);
+        const highSurr = this.src.charCodeAt(start2 - 2);
         lastChar = (highSurr & 64512) === 55296 ? 65536 + (highSurr - 55296 << 10) + (lastChar - 56320) : 65533;
       } else if ((lastChar & 64512) === 55296) lastChar = 65533;
     }
-    let pos = start;
+    let pos = start2;
     while (pos < max2 && this.src.charCodeAt(pos) === marker) pos++;
-    const count = pos - start;
+    const count = pos - start2;
     let nextChar = pos < max2 ? this.src.charCodeAt(pos) : 32;
     if ((nextChar & 64512) === 55296) {
       const lowSurr = this.src.charCodeAt(pos + 1);
@@ -5170,20 +5173,20 @@ function buildLastRuns(src) {
   const lastRuns = {};
   let pos = 0;
   while ((pos = src.indexOf("`", pos)) !== -1) {
-    const start = pos;
+    const start2 = pos;
     while (src.charCodeAt(++pos) === 96) ;
-    lastRuns[pos - start] = start;
+    lastRuns[pos - start2] = start2;
   }
   return lastRuns;
 }
 function backtick(state2, silent) {
   var _state$backticks$open;
-  const start = state2.pos;
-  if (state2.src.charCodeAt(start) !== 96) return false;
+  const start2 = state2.pos;
+  if (state2.src.charCodeAt(start2) !== 96) return false;
   const max2 = state2.posMax;
-  let pos = start + 1;
+  let pos = start2 + 1;
   while (pos < max2 && state2.src.charCodeAt(pos) === 96) pos++;
-  const marker = state2.src.slice(start, pos);
+  const marker = state2.src.slice(start2, pos);
   const openerLength = marker.length;
   if (!state2.backticksScanned) {
     state2.backticks = buildLastRuns(state2.src);
@@ -5214,8 +5217,8 @@ function backtick(state2, silent) {
   return true;
 }
 function strikethrough_tokenize(state2, silent) {
-  const start = state2.pos;
-  const marker = state2.src.charCodeAt(start);
+  const start2 = state2.pos;
+  const marker = state2.src.charCodeAt(start2);
   if (silent) return false;
   if (marker !== 126) return false;
   const scanned = state2.scanDelims(state2.pos, true);
@@ -5293,8 +5296,8 @@ var strikethrough_default = {
   postProcess: strikethrough_postProcess
 };
 function emphasis_tokenize(state2, silent) {
-  const start = state2.pos;
-  const marker = state2.src.charCodeAt(start);
+  const start2 = state2.pos;
+  const marker = state2.src.charCodeAt(start2);
   if (silent) return false;
   if (marker !== 95 && marker !== 42) return false;
   const scanned = state2.scanDelims(state2.pos, marker === 42);
@@ -5359,7 +5362,7 @@ function link(state2, silent) {
   let code3, label, res, ref;
   let href = "";
   let title = "";
-  let start = state2.pos;
+  let start2 = state2.pos;
   let parseReference = true;
   if (state2.src.charCodeAt(state2.pos) !== 91) return false;
   const oldPos = state2.pos;
@@ -5376,19 +5379,19 @@ function link(state2, silent) {
       if (!isSpace(code3) && code3 !== 10) break;
     }
     if (pos >= max2) return false;
-    start = pos;
+    start2 = pos;
     res = state2.md.helpers.parseLinkDestination(state2.src, pos, state2.posMax);
     if (res.ok) {
       href = state2.md.normalizeLink(res.str);
       if (state2.md.validateLink(href)) pos = res.pos;
       else href = "";
-      start = pos;
+      start2 = pos;
       for (; pos < max2; pos++) {
         code3 = state2.src.charCodeAt(pos);
         if (!isSpace(code3) && code3 !== 10) break;
       }
       res = state2.md.helpers.parseLinkTitle(state2.src, pos, state2.posMax);
-      if (pos < max2 && start !== pos && res.ok) {
+      if (pos < max2 && start2 !== pos && res.ok) {
         title = res.str;
         pos = res.pos;
         for (; pos < max2; pos++) {
@@ -5403,9 +5406,9 @@ function link(state2, silent) {
   if (parseReference) {
     if (typeof state2.env.references === "undefined") return false;
     if (pos < max2 && state2.src.charCodeAt(pos) === 91) {
-      start = pos + 1;
+      start2 = pos + 1;
       pos = state2.md.helpers.parseLinkLabel(state2, pos);
-      if (pos >= 0) label = state2.src.slice(start, pos++);
+      if (pos >= 0) label = state2.src.slice(start2, pos++);
       else pos = labelEnd + 1;
     } else pos = labelEnd + 1;
     if (!label) label = state2.src.slice(labelStart, labelEnd);
@@ -5440,7 +5443,7 @@ function link(state2, silent) {
   return true;
 }
 function image(state2, silent) {
-  let code3, content2, label, pos, ref, res, title, start;
+  let code3, content2, label, pos, ref, res, title, start2;
   let href = "";
   const oldPos = state2.pos;
   const max2 = state2.posMax;
@@ -5457,20 +5460,20 @@ function image(state2, silent) {
       if (!isSpace(code3) && code3 !== 10) break;
     }
     if (pos >= max2) return false;
-    start = pos;
+    start2 = pos;
     res = state2.md.helpers.parseLinkDestination(state2.src, pos, state2.posMax);
     if (res.ok) {
       href = state2.md.normalizeLink(res.str);
       if (state2.md.validateLink(href)) pos = res.pos;
       else href = "";
     }
-    start = pos;
+    start2 = pos;
     for (; pos < max2; pos++) {
       code3 = state2.src.charCodeAt(pos);
       if (!isSpace(code3) && code3 !== 10) break;
     }
     res = state2.md.helpers.parseLinkTitle(state2.src, pos, state2.posMax);
-    if (pos < max2 && start !== pos && res.ok) {
+    if (pos < max2 && start2 !== pos && res.ok) {
       title = res.str;
       pos = res.pos;
       for (; pos < max2; pos++) {
@@ -5486,9 +5489,9 @@ function image(state2, silent) {
   } else {
     if (typeof state2.env.references === "undefined") return false;
     if (pos < max2 && state2.src.charCodeAt(pos) === 91) {
-      start = pos + 1;
+      start2 = pos + 1;
       pos = state2.md.helpers.parseLinkLabel(state2, pos);
-      if (pos >= 0) label = state2.src.slice(start, pos++);
+      if (pos >= 0) label = state2.src.slice(start2, pos++);
       else pos = labelEnd + 1;
     } else pos = labelEnd + 1;
     if (!label) label = state2.src.slice(labelStart, labelEnd);
@@ -5526,7 +5529,7 @@ var AUTOLINK_RE = /^([a-zA-Z][a-zA-Z0-9+.-]{1,31}):([^<>\x00-\x20]*)$/;
 function autolink(state2, silent) {
   let pos = state2.pos;
   if (state2.src.charCodeAt(pos) !== 60) return false;
-  const start = state2.pos;
+  const start2 = state2.pos;
   const max2 = state2.posMax;
   for (; ; ) {
     if (++pos >= max2) return false;
@@ -5534,7 +5537,7 @@ function autolink(state2, silent) {
     if (ch === 60) return false;
     if (ch === 62) break;
   }
-  const url = state2.src.slice(start + 1, pos);
+  const url = state2.src.slice(start2 + 1, pos);
   if (AUTOLINK_RE.test(url)) {
     const fullUrl = state2.md.normalizeLink(url);
     if (!state2.md.validateLink(fullUrl)) return false;
@@ -5583,25 +5586,25 @@ function isLetter(ch) {
 }
 function scanSpecial(state2, pos) {
   const src = state2.src;
-  let start;
+  let start2;
   let terminator;
   if (src.startsWith("<!--", pos)) {
     if (src.startsWith(">", pos + 4)) return pos + 5;
     if (src.startsWith("->", pos + 4)) return pos + 6;
-    start = pos + 4;
+    start2 = pos + 4;
     terminator = "-->";
   } else if (src.startsWith("<![CDATA[", pos)) {
-    start = pos + 9;
+    start2 = pos + 9;
     terminator = "]]>";
   } else if (src.charCodeAt(pos + 1) === 63) {
-    start = pos + 2;
+    start2 = pos + 2;
     terminator = "?>";
   } else if (isLetter(src.charCodeAt(pos + 2))) {
-    start = pos + 3;
+    start2 = pos + 3;
     terminator = ">";
   } else return -1;
   if (state2.skipHtmlSpecial) return -1;
-  const end = src.indexOf(terminator, start);
+  const end = src.indexOf(terminator, start2);
   if (end < 0) {
     state2.skipHtmlSpecial = true;
     return -1;
@@ -6281,8 +6284,8 @@ var MarkdownItCallable = callable(MarkdownIt);
 
 // node_modules/image-size/dist/esm/types/utils.js
 var decoder = new TextDecoder();
-var toUTF8String = (input, start = 0, end = input.length) => decoder.decode(input.slice(start, end));
-var toHexString = (input, start = 0, end = input.length) => input.slice(start, end).reduce((memo, i) => memo + `0${i.toString(16)}`.slice(-2), "");
+var toUTF8String = (input, start2 = 0, end = input.length) => decoder.decode(input.slice(start2, end));
+var toHexString = (input, start2 = 0, end = input.length) => input.slice(start2, end).reduce((memo, i) => memo + `0${i.toString(16)}`.slice(-2), "");
 var getView = (input, offset) => new DataView(input.buffer, input.byteOffset + offset);
 var readInt16LE = (input, offset = 0) => getView(input, offset).getInt16(0, true);
 var readUInt16BE = (input, offset = 0) => getView(input, offset).getUint16(0, false);
@@ -6638,12 +6641,12 @@ function extractOrientation(exifBlock, isBigEndian) {
   const offset = EXIF_HEADER_BYTES + idfOffset;
   const idfDirectoryEntries = readUInt(exifBlock, 16, offset, isBigEndian);
   for (let directoryEntryNumber = 0; directoryEntryNumber < idfDirectoryEntries; directoryEntryNumber++) {
-    const start = offset + NUM_DIRECTORY_ENTRIES_BYTES + directoryEntryNumber * IDF_ENTRY_BYTES;
-    const end = start + IDF_ENTRY_BYTES;
-    if (start > exifBlock.length) {
+    const start2 = offset + NUM_DIRECTORY_ENTRIES_BYTES + directoryEntryNumber * IDF_ENTRY_BYTES;
+    const end = start2 + IDF_ENTRY_BYTES;
+    if (start2 > exifBlock.length) {
       return;
     }
-    const block2 = exifBlock.slice(start, end);
+    const block2 = exifBlock.slice(start2, end);
     const tagNumber = readUInt(block2, 16, 0, isBigEndian);
     if (tagNumber === 274) {
       const dataFormat = readUInt(block2, 16, 2, isBigEndian);
@@ -7304,8 +7307,8 @@ function imagePath(markdownFile, src) {
 var parser = new MarkdownItCallable();
 
 // src/page/markdown.ts
-function renderer() {
-  const markdown2 = new MarkdownItCallable({ html: false, linkify: true });
+function renderer(html2 = false) {
+  const markdown2 = new MarkdownItCallable({ html: html2, linkify: true });
   markdown2.core.ruler.push("align_by_class", (state2) => {
     for (const token3 of state2.tokens) {
       const align = /^text-align:(left|center|right)$/.exec(String(token3.attrGet("style")))?.[1];
@@ -7349,8 +7352,8 @@ withoutImages.renderer.rules["fence"] = (tokens, at, options, env, self) => {
   const token3 = tokens[at];
   const code3 = env?.code;
   if (!token3 || !code3?.length || token3.info.trim() !== "suggestion") return fence2 ? fence2(tokens, at, options, env, self) : "";
-  const { escapeHtml: escapeHtml2 } = withoutImages.utils;
-  const row = (kind, before, after, text2) => `<tr class="suggestion-${kind}"><td class="suggestion-number">${before}</td><td class="suggestion-number">${after}</td><td class="suggestion-line"><span class="suggestion-sign">${kind === "del" ? "-" : "+"}</span>${escapeHtml2(text2)}</td></tr>`;
+  const { escapeHtml: escapeHtml3 } = withoutImages.utils;
+  const row = (kind, before, after, text2) => `<tr class="suggestion-${kind}"><td class="suggestion-number">${before}</td><td class="suggestion-number">${after}</td><td class="suggestion-line"><span class="suggestion-sign">${kind === "del" ? "-" : "+"}</span>${escapeHtml3(text2)}</td></tr>`;
   const first2 = code3[0]?.[0] ?? 1;
   const added = token3.content ? token3.content.replace(/\n$/, "").split("\n") : [];
   return `<div class="suggestion"><div class="suggestion-head">Suggested change</div><div class="suggestion-scroll"><table class="suggestion-code">${[
@@ -7359,6 +7362,48 @@ withoutImages.renderer.rules["fence"] = (tokens, at, options, env, self) => {
   ].join("")}</table></div></div>
 `;
 };
+var forDescription = renderer(true);
+var { escapeHtml: escapeHtml2, unescapeAll: unescapeAll2 } = forDescription.utils;
+var imageAlt = (alt) => alt ? `<span class="image-alt">${escapeHtml2(alt)}</span>` : "";
+var IMG_TAG = /<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi;
+var ALT = /\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+function htmlAsText(html2) {
+  const text2 = html2.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+  let shown = "";
+  let at = 0;
+  for (const tag2 of text2.matchAll(IMG_TAG)) {
+    const [, double, single, bare] = ALT.exec(tag2[0]) ?? [];
+    shown += escapeHtml2(text2.slice(at, tag2.index)) + imageAlt(unescapeAll2(double ?? single ?? bare ?? ""));
+    at = tag2.index + tag2[0].length;
+  }
+  return shown + escapeHtml2(text2.slice(at));
+}
+forDescription.renderer.rules["html_inline"] = (tokens, at) => htmlAsText(tokens[at]?.content ?? "");
+forDescription.renderer.rules["html_block"] = (tokens, at) => {
+  const shown = htmlAsText(tokens[at]?.content ?? "").trim();
+  return shown ? `<p class="html-text">${shown}</p>
+` : "";
+};
+forDescription.renderer.rules["image"] = (tokens, at, options, env, self) => imageAlt(self.renderInlineAsText(tokens[at]?.children ?? [], options, env));
+forDescription.core.ruler.push("task_lists", (state2) => {
+  const { tokens } = state2;
+  tokens.forEach((inline2, at) => {
+    const item = tokens[at - 2];
+    const first2 = inline2.children?.[0];
+    if (inline2.type !== "inline" || item?.type !== "list_item_open" || first2?.type !== "text") return;
+    const mark = /^\[([ xX])\](?:[ \t]+|$)/.exec(first2.content);
+    if (!mark) return;
+    first2.content = first2.content.slice(mark[0].length);
+    const box2 = new state2.Token("task_box", "input", 0);
+    box2.info = mark[1] === " " ? "" : "checked";
+    inline2.children?.unshift(box2);
+    item.attrJoin("class", "task-list-item");
+    const list2 = tokens.slice(0, at - 2).findLast((token3) => token3.nesting === 1 && token3.level === item.level - 1);
+    if (list2 && !list2.attrGet("class")) list2.attrSet("class", "contains-task-list");
+  });
+});
+forDescription.renderer.rules["task_box"] = (tokens, at) => `<input type="checkbox" class="task-box" disabled ${tokens[at]?.info ?? ""}>`;
+var renderDescription = (text2) => forDescription.render(text2);
 var renderMarkdown = (text2, file, added) => file === void 0 ? withoutImages.render(text2) : withImages.render(text2, { file, added });
 var renderComment = (text2, code3) => withoutImages.render(text2, { code: code3 });
 
@@ -7373,7 +7418,9 @@ var state = {
   /** Counts what the page sent, so a poll that left before an answer does not put back what it replaced. */
   sends: 0,
   /** Set when the page shows what the server never took, so the next poll fetches the view whole. */
-  stale: false
+  stale: false,
+  /** Comments deleted on the pane shown, which keep their line with Undo until the pane swaps. */
+  undoable: /* @__PURE__ */ new Set()
 };
 var phone = matchMedia("(max-width: 760px)");
 var sending = Promise.resolve();
@@ -7392,17 +7439,22 @@ async function send2(route, body) {
   state.render(true);
   return true;
 }
+var threads = () => state.view.threads.flatMap((thread) => {
+  const comments = thread.comments.filter((one) => !one.deleted || state.undoable.has(one.id));
+  return comments.length === thread.comments.length ? [thread] : comments.length ? [{ ...thread, comments }] : [];
+});
+var live = (thread) => thread.comments.filter((one) => !one.deleted);
 var allFiles = () => state.view.steps.flatMap((step) => step.files);
 var stepOfFile = (file) => state.view.steps.find((step) => step.files.includes(file));
-var pendingComments = () => state.view.threads.flatMap((thread) => thread.comments.filter((one) => one.pending).map((comment) => ({ thread, comment })));
-var sentComments = (review) => state.view.threads.flatMap((thread) => thread.comments.filter((one) => one.review === review).map((comment) => ({ thread, comment })));
-var threadsIn = (step, file) => state.view.threads.filter((one) => one.step === step && one.file === file);
-var outdatedIn = (step, file) => state.view.threads.filter((one) => one.step === null && one.fileStep === step && one.file === file);
-var commentCount = (step, file) => [...threadsIn(step, file), ...outdatedIn(step, file)].reduce((sum, one) => sum + one.comments.length, 0);
+var pendingComments = () => threads().flatMap((thread) => thread.comments.filter((one) => one.pending).map((comment) => ({ thread, comment })));
+var sentComments = (review) => threads().flatMap((thread) => thread.comments.filter((one) => one.review === review).map((comment) => ({ thread, comment })));
+var threadsIn = (step, file) => threads().filter((one) => one.step === step && one.file === file);
+var outdatedIn = (step, file) => threads().filter((one) => one.step === null && one.fileStep === step && one.file === file);
+var commentCount = (step, file) => [...threadsIn(step, file), ...outdatedIn(step, file)].reduce((sum, one) => sum + live(one).length, 0);
 var threadStep = (thread) => thread.step ?? thread.fileStep;
-var unresolved = () => state.view.threads.filter((one) => one.colleague && !one.resolved && threadStep(one) !== void 0);
+var unresolved = () => threads().filter((one) => one.colleague && !one.resolved && threadStep(one) !== void 0);
 var notViewed = () => allFiles().filter((file) => !state.view.viewed.includes(file));
-var threadBy = (thread) => thread.comments[0]?.by ?? "you";
+var threadBy = (thread) => live(thread)[0]?.by;
 var plural = (count, one, many = `${one}s`) => `${String(count)} ${count === 1 ? one : many}`;
 var linesLabel = ([first2, last]) => first2 === last ? String(first2) : `${String(first2)}\u2013${String(last)}`;
 var baseName = (file) => file.slice(file.lastIndexOf("/") + 1);
@@ -9504,24 +9556,19 @@ function grow(element) {
   };
   opening2.finished.then(done, done);
 }
-function shrink(element, done) {
-  const fade = duration("fast");
-  if (reduced()) {
-    fadeOut(element, "base", done);
-    return;
-  }
-  const { paddingTop, paddingBottom } = getComputedStyle(element);
-  element.classList.add("growing");
-  animate(element, "shrink-fade", [{ opacity: 1 }, { opacity: 0 }], { ms: "fast", curve: "linear", fill: "forwards" });
-  const closing = animate(element, "shrink", [{ height: `${String(element.offsetHeight)}px`, paddingTop, paddingBottom }, { height: "0px", paddingTop: "0px", paddingBottom: "0px" }], {
-    ms: "slow",
-    curve: "ease-out",
-    delay: fade,
-    fill: "forwards"
-  });
-  closing.finished.then(done, () => {
-    element.classList.remove("growing");
-  });
+var fadeAside = (element) => animate(element, "fade-aside", [{ opacity: 1 }, { opacity: 0 }], { ms: "fast", curve: "ease-in", fill: "forwards" });
+function swapIn(old, next) {
+  const from = old.offsetHeight;
+  old.replaceWith(next);
+  animate(next, "swap-in", FADE_IN, { ms: "base", curve: "linear" });
+  const to = next.offsetHeight;
+  if (reduced() || !from || from === to) return;
+  next.classList.add("growing");
+  const fold = animate(next, "swap-fold", [{ height: `${String(from)}px` }, { height: `${String(to)}px` }], { ms: to > from ? "slow" : "base", curve: "ease-out" });
+  const done = () => {
+    next.classList.remove("growing");
+  };
+  fold.finished.then(done, done);
 }
 function scrollPane(scroller, top) {
   for (const running of scroller.getAnimations()) if (running.id === "scroll") running.cancel();
@@ -9831,6 +9878,29 @@ var askButton = (onclick) => el("button", { type: "button", className: "btn smal
 function iconButton(name, label, onclick) {
   return attrs(el("button", { type: "button", className: "icon-button", title: label, onclick }, icon(name)), { "aria-label": label });
 }
+function deletedLine(onUndo, where) {
+  return [
+    icon("trash"),
+    ...where ? [where] : [],
+    attrs(el("span", { className: "deleted-text" }, "Comment deleted."), { role: "status" }),
+    el("button", { type: "button", className: "undo", onclick: onUndo }, "Undo")
+  ];
+}
+async function deleteOrUndo(row, id, deleting, then) {
+  row.inert = true;
+  const fading = fadeAside(row);
+  await fading.finished.catch(() => {
+  });
+  if (deleting) state.undoable.add(id);
+  const done = await send2("comment", { comment: id, ...deleting ? { delete: true } : { restore: true } });
+  if (done && !deleting) state.undoable.delete(id);
+  if (done) then()?.focus();
+  else {
+    if (deleting) state.undoable.delete(id);
+    fading.cancel();
+    row.inert = false;
+  }
+}
 var ThreadBox = class {
   box = el("div", { className: "thread" });
   list = el("div", { className: "thread-comments" });
@@ -9917,17 +9987,19 @@ var ThreadBox = class {
       }
     let before = null;
     for (const comment of thread.comments) {
-      const key2 = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, this.editing === comment.id, suggestionCode(thread)]);
+      const deleted = !!comment.deleted;
+      const key2 = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, deleted, this.editing === comment.id, suggestionCode(thread)]);
       const was = this.shown.get(comment.id);
       let element = was?.element;
       if (!was || was.key !== key2 && this.editing !== comment.id || this.editing === comment.id && !was.element.querySelector("textarea")) {
-        element = this.commentRow(comment);
-        if (was) was.element.replaceWith(element);
+        element = deleted ? this.deletedRow(comment.id) : this.commentRow(comment);
+        if (was?.deleted !== deleted && was?.element.isConnected) swapIn(was.element, element);
+        else if (was) was.element.replaceWith(element);
         else {
           if (this.shown.size) arrived2.push(element);
           if (comment.answer) element.classList.add("arrive");
         }
-        this.shown.set(comment.id, { element, key: key2 });
+        this.shown.set(comment.id, { element, key: key2, deleted });
       }
       if (element && (element.parentElement !== this.list || element.previousElementSibling !== before)) {
         if (before) before.after(element);
@@ -9949,6 +10021,7 @@ var ThreadBox = class {
       this.answering = null;
     }
     this.drawFoot();
+    this.foot.hidden = !live(thread).length;
     return arrived2.filter((element) => !element.classList.contains("arrive"));
   }
   /** Opens a pending comment of the thread in the composer. */
@@ -9956,6 +10029,12 @@ var ThreadBox = class {
     this.editing = id;
     this.update(this.thread);
     this.box.querySelector(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
+  }
+  deletedRow(id) {
+    const row = el("div", { className: "comment comment-deleted" });
+    row.dataset["comment"] = id;
+    row.append(...deletedLine(() => void deleteOrUndo(row, id, false, () => this.box.querySelector(`[data-comment="${CSS.escape(id)}"] [aria-label="Delete"]`))));
+    return row;
   }
   commentRow(comment) {
     const row = el("div", { className: `comment comment-${comment.by}` });
@@ -9975,7 +10054,7 @@ var ThreadBox = class {
           iconButton("edit", "Edit", () => {
             this.edit(comment.id);
           }),
-          iconButton("trash", "Delete", () => void send2("comment", { comment: comment.id, delete: true }))
+          iconButton("trash", "Delete", () => void deleteOrUndo(row, comment.id, true, () => this.box.querySelector(`[data-comment="${CSS.escape(comment.id)}"] .undo`)))
         )
       );
     const body = this.editing === comment.id ? composer({
@@ -10128,10 +10207,10 @@ var FilePane = class {
    * Opens the file and its lines, brings them into view with 120px above, and flashes them; false when the diff does not show them.
    * `smooth` scrolls there, as on the step you are on; otherwise the pane that just swapped in starts there.
    */
-  look(start, end, scroller, smooth = true) {
-    if (!this.rows.has(start)) return false;
+  look(start2, end, scroller, smooth = true) {
+    if (!this.rows.has(start2)) return false;
     return this.flashRows(
-      [...this.rows].flatMap(([line2, row]) => line2 >= start && line2 <= end ? [row] : []),
+      [...this.rows].flatMap(([line2, row]) => line2 >= start2 && line2 <= end ? [row] : []),
       scroller,
       smooth
     );
@@ -10148,7 +10227,7 @@ var FilePane = class {
   }
   /** The rows of a thread's lines, to mark when it is reached; none on a whole file or once outdated, as those lines are gone. */
   linesOf(id) {
-    const thread = state.view.threads.find((one) => one.id === id);
+    const thread = threads().find((one) => one.id === id);
     const lines2 = thread?.step === null ? void 0 : thread?.lines;
     return lines2 ? [...this.rows].flatMap(([line2, row]) => line2 >= lines2[0] && line2 <= lines2[1] ? [row] : []) : [];
   }
@@ -10310,7 +10389,8 @@ var FilePane = class {
       ...this.runs.map(({ type, from, to }) => mark(`run-${type}`, from.offsetTop, to.offsetTop + to.offsetHeight - from.offsetTop)),
       ...threadsIn(this.step.id, this.name).flatMap((thread) => {
         const row = thread.lines && this.rows.get(thread.lines[1]);
-        return row ? [mark(`tick ${threadBy(thread)}`, row.offsetTop, 3)] : [];
+        const by = threadBy(thread);
+        return row && by ? [mark(`tick ${by}`, row.offsetTop, 3)] : [];
       })
     );
   }
@@ -10375,7 +10455,7 @@ var FilePane = class {
     const cell = row?.querySelector(".line-num2");
     if (!row || !cell) return;
     const by = threadBy(thread);
-    if (!cell.querySelector(".gutter-mark"))
+    if (by && !cell.querySelector(".gutter-mark"))
       cell.prepend(attrs(el("span", { className: `gutter-mark ${by}` }, icon(by === "you" ? "own" : "message")), { "aria-hidden": "true" }));
   }
   drawComposer() {
@@ -10499,42 +10579,144 @@ function drawFiles(step, { own, quiet } = {}) {
   return step.files.flatMap((file) => panes2.filter((pane) => pane.file === file));
 }
 
+// src/page/description.ts
+var opened = /* @__PURE__ */ new Map();
+function foldBox(id, label, content2, className = "", { closed = false, title = "h2" } = {}) {
+  const head = el("button", { type: "button", className: "box-head fold-head" }, icon("chevron-right"), ...label);
+  const body = el("div", { className: "fold-body" }, el("div", { className: "fold-inner" }, content2));
+  const box2 = el("section", { className: `headed-box ${className}`.trim() }, el(title, { className: "fold-title" }, head), body);
+  const show = () => {
+    const shut = !(opened.get(id) ?? !closed);
+    box2.classList.toggle("closed", shut);
+    head.setAttribute("aria-expanded", String(!shut));
+    body.inert = shut;
+  };
+  head.onclick = () => {
+    opened.set(id, box2.classList.contains("closed"));
+    show();
+  };
+  show();
+  return box2;
+}
+var descriptionHead = ({ author, at }, label = "span") => [
+  el(label, { className: "box-label" }, "Description"),
+  avatar({ by: "colleague", author }),
+  el("span", { className: "box-author" }, author),
+  el("time", { className: "box-time", dateTime: at, title: new Date(at).toLocaleString() }, ago(at))
+];
+function descriptionBody(body) {
+  if (!body.trim()) return el("p", { className: "description-empty" }, "No description provided.");
+  const box2 = el("div", { className: "markdown description-body" });
+  box2.innerHTML = renderDescription(body);
+  colourCode(box2);
+  return box2;
+}
+var descriptionBox = (description) => el(
+  "section",
+  { className: "headed-box description-box" },
+  el("div", { className: "box-head" }, ...descriptionHead(description, "h2")),
+  el("div", { className: "box-body" }, descriptionBody(description.body))
+);
+var commitList = (commits) => el("ul", { className: "commit-list" }, ...commits.map(({ sha, subject }) => el("li", {}, el("span", { className: "commit-subject" }, subject), el("span", { className: "commit-sha" }, sha))));
+var commitsLabel = (commits) => [el("span", { className: "box-label" }, "Commits"), el("span", { className: "counter" }, String(commits.length))];
+var commitsBox = (commits) => foldBox("commits", commitsLabel(commits), commitList(commits), "commits-box");
+function descriptionRow(description, commits) {
+  const ROW = { closed: true, title: "div" };
+  if (description) {
+    const empty = !description.body.trim() && commits.length > 0;
+    const body = el(
+      "div",
+      {},
+      el("div", { className: "box-body" }, descriptionBody(description.body)),
+      ...empty ? [el("div", { className: "box-head" }, ...commitsLabel(commits)), commitList(commits)] : []
+    );
+    return foldBox("step description", descriptionHead(description), body, "description-row", ROW);
+  }
+  return commits.length ? foldBox("step description", commitsLabel(commits), commitList(commits), "description-row", ROW) : null;
+}
+
 // src/page/opening.ts
 var Opening = class {
+  /** `start` opens the walkthrough; `moved` hears when the status leaves the screen or comes back. */
+  constructor(start2, moved2) {
+    this.start = start2;
+    this.moved = moved2;
+    this.box.append(el("div", { className: "opening-columns" }, this.reading, this.files));
+  }
+  start;
+  moved;
   box = el("div", { className: "opening" });
-  scene = null;
+  /** Whether the status is on screen; the pill stands in for it while it is not. */
+  statusShown = true;
+  reading = el("div", { className: "opening-reading" });
+  files = el("div", { className: "opening-files" });
+  status = null;
+  seen = new IntersectionObserver(([entry]) => {
+    this.statusShown = !!entry?.isIntersecting;
+    this.moved();
+  });
   drawn = "";
   update() {
-    const { sessionGone, changedFiles, pr } = state.view;
-    const key2 = JSON.stringify([sessionGone, changedFiles, pr?.number]);
-    if (key2 === this.drawn) return;
-    this.drawn = key2;
-    const files = plural(changedFiles.length, "changed file");
-    if (sessionGone) {
-      this.scene?.stop();
-      this.scene = null;
-      this.box.replaceChildren(this.failed(), this.fileList(files));
-      return;
+    const { sessionGone, changedFiles, pr, description, commits, ready } = state.view;
+    const key2 = JSON.stringify([sessionGone, changedFiles, pr?.number, description, commits]);
+    if (key2 !== this.drawn) {
+      this.drawn = key2;
+      if (sessionGone) this.stop();
+      const status = sessionGone ? this.failed() : (this.status ??= this.band()).box;
+      if (this.reading.firstElementChild !== status) this.reading.replaceChildren(status);
+      while (status.nextSibling) status.nextSibling.remove();
+      const text2 = [
+        ...description ? [descriptionBox(description)] : [],
+        ...commits.length && !description?.body.trim() ? [commitsBox(commits)] : []
+      ];
+      if (text2.length) this.reading.append(el("div", { className: "opening-text" }, ...text2));
+      this.files.replaceChildren(this.fileList());
     }
-    this.scene ??= deskScene();
-    this.box.replaceChildren(
-      this.scene.box,
-      attrs(
-        el(
-          "div",
-          {},
-          el("h1", { className: "opening-title" }, "Preparing the walkthrough"),
-          el("p", { className: "opening-line" }, "The AI is finishing its review, usually within a minute.")
-        ),
-        { role: "status" }
-      ),
-      this.fileList(files)
-    );
+    if (ready) this.status?.ready();
   }
-  /** Lets the scene go, once the walkthrough shows. */
+  /** Lets the scenes go, once the walkthrough shows. */
   stop() {
-    this.scene?.stop();
-    this.scene = null;
+    this.status?.stop();
+    this.status = null;
+    this.seen.disconnect();
+    this.statusShown = true;
+  }
+  /** The scene beside the title and its line; ready, Your turn beside "The walkthrough is ready" and Start review, at one height. */
+  band() {
+    const desk = deskScene();
+    let turn = null;
+    const title = el("span", {}, "Preparing the walkthrough");
+    const sizer = el("span", { className: "off" }, "The walkthrough is ready");
+    const line2 = el("p", { className: "opening-line" }, "The AI is finishing its review, usually within a minute.");
+    const button = el("button", { type: "button", className: "btn primary start-review", onclick: this.start }, "Start review", icon("chevron-right"));
+    const go2 = el("p", { className: "status-go off" }, button);
+    const scenes = el("div", { className: "status-scene" }, desk.box);
+    const words = el(
+      "div",
+      { className: "status-words" },
+      attrs(el("div", { className: "status-live" }, el("h1", { className: "opening-title status-swap" }, title, sizer)), { role: "status" }),
+      el("div", { className: "status-swap" }, line2, go2)
+    );
+    this.seen.observe(words);
+    return {
+      box: el("div", { className: "status-band" }, scenes, words),
+      ready: () => {
+        if (turn) return;
+        turn = turnScene();
+        scenes.append(turn.box);
+        animate(turn.box, "scene-in", FADE_IN, { ms: "base", curve: "linear" });
+        fadeOut(desk.box, "base", desk.stop);
+        title.textContent = "The walkthrough is ready";
+        sizer.textContent = "Preparing the walkthrough";
+        line2.classList.add("off");
+        go2.classList.remove("off");
+        animate(words, "words-in", FADE_IN, { ms: "base", curve: "linear" });
+      },
+      stop: () => {
+        desk.stop();
+        turn?.stop();
+      }
+    };
   }
   failed() {
     return attrs(
@@ -10554,13 +10736,15 @@ var Opening = class {
       { role: "status" }
     );
   }
-  fileList(files) {
+  fileList() {
     const { changedFiles } = state.view;
     const sum = (key2) => changedFiles.reduce((total, one) => total + (one[key2] ?? 0), 0);
-    return el(
-      "section",
-      { className: "changed-files" },
-      el("h2", {}, files, el("span", { className: "changed-total" }, `+${String(sum("additions"))} \u2212${String(sum("deletions"))}`)),
+    return foldBox(
+      "changed files",
+      [
+        el("span", { className: "box-label" }, plural(changedFiles.length, "changed file")),
+        el("span", { className: "changed-total" }, `+${String(sum("additions"))} \u2212${String(sum("deletions"))}`)
+      ],
       el(
         "ul",
         {},
@@ -10572,7 +10756,8 @@ var Opening = class {
             ...additions === void 0 ? [] : [el("span", { className: "changed-stat" }, el("span", { className: "added" }, `+${String(additions)}`), " ", el("span", { className: "deleted" }, `\u2212${String(deletions ?? 0)}`))]
           )
         )
-      )
+      ),
+      "changed-files"
     );
   }
 };
@@ -10624,7 +10809,8 @@ var StepPane = class {
   }
   update(shows, go2) {
     const step = state.view.steps.find((one) => one.id === this.step.id) ?? this.step;
-    const key2 = JSON.stringify([step.title, step.explanation, step.look, step.screenshot, this.more]);
+    const { description, commits, steps } = state.view;
+    const key2 = JSON.stringify([step.title, step.explanation, step.look, step.screenshot, this.more, steps[0]?.id === step.id && [description, commits]]);
     if (key2 !== this.drawnHead) {
       this.drawnHead = key2;
       this.drawHead(step);
@@ -10657,7 +10843,10 @@ var StepPane = class {
         el("span", { className: "look-label" }, pointer.label)
       )
     );
+    const { description, commits, steps } = state.view;
+    const row = steps[0]?.id === step.id ? descriptionRow(description, commits) : null;
     this.head.replaceChildren(
+      ...row ? [row] : [],
       el("h1", { className: "step-title", tabIndex: -1 }, step.title),
       ...look.length ? [el("div", { className: "look" }, el("span", { className: "look-at" }, "Look at:"), ...look)] : [],
       explanation,
@@ -10750,6 +10939,7 @@ var CRITERIA = {
   "not-checked": ["unchecked", "Not checked"]
 };
 var ORDER = ["not-met", "partly", "not-checked", "met"];
+var placeOf = (thread) => thread.lines ? `${baseName(thread.file)}:${linesLabel(thread.lines)}` : baseName(thread.file);
 var linesWord = (lines2) => `${lines2[0] === lines2[1] ? "line" : "lines"} ${linesLabel(lines2)}`;
 function rowText(body) {
   const box2 = markdown(body, "row-text");
@@ -10757,7 +10947,7 @@ function rowText(body) {
   for (const block2 of blocks) block2.parentElement?.remove();
   return { text: box2.textContent.replace(/\s+/g, " ").trim(), suggests: blocks.length > 0 };
 }
-var resolvedByAi = () => state.view.threads.filter((one) => one.resolvedBy === "ai" && (one.resolveReview === void 0 || one.resolveReview === state.view.submitted?.id));
+var resolvedByAi = () => threads().filter((one) => one.resolvedBy === "ai" && (one.resolveReview === void 0 || one.resolveReview === state.view.submitted?.id));
 var SummaryPane = class {
   constructor(reveal2, end) {
     this.reveal = reveal2;
@@ -10773,28 +10963,27 @@ var SummaryPane = class {
   /** Whether the last drawing showed the review sent; unset before the first. */
   shownSent;
   shownCount;
-  /** Rows deleted and still closing, by comment, with the comment that followed each. */
-  leaving = /* @__PURE__ */ new Map();
+  /** The row that just turned deleted or back, which fades in where it was. */
+  swapped = null;
   /** The review box fading out while the review is sent. */
   sentBox = null;
   update() {
     const { view } = state;
-    const key2 = JSON.stringify([pendingComments(), resolvedByAi(), view.submitted, view.criteria, unresolved().length, notViewed().length, view.pr, this.sending]);
+    const submitted = view.submitted;
+    const rows = submitted ? sentComments(submitted.id) : threads().flatMap((thread) => thread.comments.filter((one) => one.pending || one.deleted).map((comment) => ({ thread, comment })));
+    const key2 = JSON.stringify([rows, resolvedByAi(), view.submitted, view.criteria, unresolved().length, notViewed().length, view.pr, this.sending]);
     if (key2 === this.drawn) return;
     this.drawn = key2;
     const focused = document.activeElement;
     const typing = focused instanceof HTMLTextAreaElement && this.box.contains(focused) ? [focused.selectionStart, focused.selectionEnd] : null;
-    const submitted = view.submitted;
-    const rows = submitted ? sentComments(submitted.id) : pendingComments();
-    const counter = el("span", { className: "counter" }, String(rows.length));
-    const list2 = el("ul", { className: "going-out" }, ...rows.map(({ thread, comment }) => this.leaving.get(comment.id)?.row ?? this.row(thread, comment, !submitted)));
-    for (const { row, next } of this.leaving.values())
-      if (row.parentElement !== list2) list2.insertBefore(row, [...list2.children].find((one) => one instanceof HTMLElement && one.dataset["comment"] === next) ?? null);
+    const count = submitted ? rows.length : pendingComments().length;
+    const counter = el("span", { className: "counter" }, String(count));
+    const list2 = el("ul", { className: "going-out" }, ...rows.map(({ thread, comment }) => comment.deleted ? this.deletedRow(thread, comment.id) : this.row(thread, comment, !submitted)));
     const going = el(
       "section",
       { className: "summary-section" },
       el("h2", { className: "section-head" }, submitted ? "Sent" : "Going out", counter),
-      ...list2.children.length ? [list2] : [],
+      ...rows.length ? [list2] : [],
       ...rows.length || submitted ? [] : [el("p", { className: "empty" }, "No comments. Add one on a line.")],
       ...submitted ? [] : this.counts()
     );
@@ -10803,8 +10992,11 @@ var SummaryPane = class {
     this.box.replaceChildren(el("h1", { className: "step-title", tabIndex: -1 }, "Summary"), el("div", { className: "summary-grid" }, left, right));
     if (submitted && this.shownSent === false) this.arrive(right);
     this.shownSent = !!submitted;
-    if (this.shownCount !== void 0 && this.shownCount !== rows.length) tick(counter);
-    this.shownCount = rows.length;
+    if (this.shownCount !== void 0 && this.shownCount !== count) tick(counter);
+    this.shownCount = count;
+    const swapped = this.swapped === null ? null : list2.querySelector(`[data-comment="${CSS.escape(this.swapped)}"]`);
+    if (swapped) animate(swapped, "swap-in", FADE_IN, { ms: "base", curve: "linear" });
+    this.swapped = null;
     if (typing) {
       const area = this.box.querySelector("textarea");
       area?.focus();
@@ -10831,26 +11023,29 @@ var SummaryPane = class {
     }
     animate(note, "review-done", FADE_IN, { ms: "base", curve: "linear", delay: after });
   }
-  /** The row fades, then closes, while the comment is deleted. */
-  delete(row, id) {
-    const next = row.nextElementSibling instanceof HTMLElement ? row.nextElementSibling.dataset["comment"] : void 0;
-    this.leaving.set(id, { row, next });
-    row.inert = true;
-    shrink(row, () => {
-      this.leaving.delete(id);
-      row.remove();
-    });
-    void send2("comment", { comment: id, delete: true }).then((done) => {
-      if (done) return;
-      this.leaving.delete(id);
-      row.remove();
-      this.drawn = "";
-      this.update();
-    });
+  /** Delete or Undo on a row, which keeps its place; the focus goes to the button that takes it back. */
+  deleteOrUndo(row, id, deleting) {
+    this.swapped = id;
+    void deleteOrUndo(row, id, deleting, () => this.box.querySelector(`.going-row[data-comment="${CSS.escape(id)}"] ${deleting ? ".undo" : '[aria-label="Delete"]'}`));
+  }
+  /** A deleted comment's row: its file and line, muted and not a link, then "Comment deleted." and Undo. */
+  deletedRow(thread, id) {
+    const where = placeOf(thread);
+    const item = el("li", { className: "going-row deleted-row" });
+    item.dataset["comment"] = id;
+    item.append(
+      ...deletedLine(
+        () => {
+          this.deleteOrUndo(item, id, false);
+        },
+        el("span", { className: "where", title: thread.file }, where)
+      )
+    );
+    return item;
   }
   /** The thread's file and lines, or the file alone for a comment on the whole file; a link to it while it shows in a step. */
   where(thread) {
-    const where = thread.lines ? `${baseName(thread.file)}:${linesLabel(thread.lines)}` : baseName(thread.file);
+    const where = placeOf(thread);
     return threadStep(thread) === void 0 ? el("span", { className: "where", title: thread.file }, where) : el("a", { className: "where", href: "#", title: thread.lines ? thread.file : `${thread.file}: go to the comment`, onclick: (event) => {
       event.preventDefault();
       this.reveal({ thread: thread.id });
@@ -10869,7 +11064,7 @@ var SummaryPane = class {
           this.reveal({ thread: thread.id, edit: comment.id });
         } }, icon("edit")), { "aria-label": "Edit" }),
         attrs(el("button", { type: "button", className: "icon-button", title: "Delete", onclick: () => {
-          this.delete(item, comment.id);
+          this.deleteOrUndo(item, comment.id, true);
         } }, icon("trash")), { "aria-label": "Delete" })
       )
     ] : [];
@@ -10974,7 +11169,7 @@ var SummaryPane = class {
           `${baseName(file)}:${linesLabel(lines2)}`
         )
       ];
-    const thread = comment === void 0 ? void 0 : state.view.threads.find((one) => one.comments.some((said) => said.id === comment));
+    const thread = comment === void 0 ? void 0 : threads().find((one) => one.comments.some((said) => said.id === comment && !said.deleted));
     const where = thread ? `${baseName(thread.file)}${thread.lines ? `:${linesLabel(thread.lines)}` : ""}` : "";
     const title = thread ? `${thread.file}${thread.lines ? ` ${linesWord(thread.lines)}` : ""}: go to the comment` : "";
     const link2 = !thread ? [] : threadStep(thread) === void 0 ? [el("span", { className: "where", title }, where)] : [el("a", { className: "where", href: "#", title, onclick: (event) => {
@@ -11044,7 +11239,8 @@ var nav = region("nav");
 var main = region("main");
 var pill = attrs(el("button", { type: "button", className: "new-pill", hidden: true }), { "aria-live": "polite" });
 var content = el("div", { className: "content" });
-main.append(el("div", { className: "pill-dock" }, pill), content);
+var dock = el("div", { className: "pill-dock" }, pill);
+main.append(dock, content);
 new ResizeObserver(() => {
   main.style.setProperty("--pane", `${String(content.clientWidth)}px`);
 }).observe(content);
@@ -11061,11 +11257,12 @@ var summary = new SummaryPane(
 );
 var arrived = [];
 var opening = null;
+var started = false;
 var stepAddress = (id) => `step-${id}`;
 var firstAddress = () => state.view.steps[0] ? stepAddress(state.view.steps[0].id) : "";
 function current() {
   const address = decodeURIComponent(location.hash.slice(1));
-  if (!state.view.ready) return { kind: "opening" };
+  if (!state.view.ready || !started) return { kind: "opening" };
   if (address === "summary") return { kind: "summary" };
   const step = state.view.steps.find((one) => stepAddress(one.id) === address) ?? state.view.steps[0];
   return step ? { kind: "step", pane: paneOf(step.id) } : { kind: "opening" };
@@ -11084,10 +11281,14 @@ function paneOf(id) {
   return pane;
 }
 function go(address) {
+  started = true;
   pick(null);
   if (decodeURIComponent(location.hash.slice(1)) !== address) history.pushState(null, "", `#${address}`);
   showDrawer(false);
   moved();
+}
+function start() {
+  go(firstAddress());
 }
 function moved() {
   onFile = null;
@@ -11105,8 +11306,13 @@ function moved() {
     settle(shown);
     shown.removeAttribute("inert");
     shown.removeAttribute("aria-hidden");
-    const leaving = old instanceof HTMLElement && !old.classList.contains("opening");
-    if (leaving) leave(old, scrolled);
+    const leaving = old instanceof HTMLElement;
+    const left = old === opening?.box ? opening : null;
+    if (left) opening = null;
+    if (leaving)
+      leave(old, scrolled, true, () => {
+        left?.stop();
+      });
     const still = reduced();
     animate(shown, "pane-enter", still ? FADE_IN : [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "none" }], {
       ms: "base",
@@ -11117,7 +11323,8 @@ function moved() {
   content.querySelector(".step-title")?.focus({ preventScroll: true });
 }
 var LEAVE_MS = 100;
-function leave(old, scrolled, slide = true) {
+function leave(old, scrolled, slide = true, gone = () => {
+}) {
   attrs(old, { inert: "", "aria-hidden": "true" });
   content.append(old);
   const at = `translateY(${String(main.scrollTop - scrolled)}px)`;
@@ -11130,9 +11337,9 @@ function leave(old, scrolled, slide = true) {
   leaving.finished.then(
     () => {
       if (content.firstElementChild !== old) old.remove();
+      gone();
     },
-    () => {
-    }
+    gone
   );
 }
 function reveal({ thread: id, edit, file, lines: lines2 }) {
@@ -11142,7 +11349,7 @@ function reveal({ thread: id, edit, file, lines: lines2 }) {
     if (!found3?.pane?.look(look.start, look.end, main, found3.smooth)) changes.look(look);
     return;
   }
-  const thread = state.view.threads.find((one) => one.id === id);
+  const thread = threads().find((one) => one.id === id);
   const stepId = thread ? threadStep(thread) : file === void 0 ? void 0 : stepOfFile(file)?.id;
   if (stepId === void 0) return;
   const name = thread?.file ?? file ?? "";
@@ -11183,10 +11390,14 @@ function readingAnchor() {
 function drawPill() {
   arrived = arrived.filter((one) => one.isConnected && one.classList.contains("arriving"));
   const count = arrived.reduce((sum, one) => sum + Math.max(1, one.querySelectorAll(".comment").length), 0);
-  if (count) {
+  const ready = !!opening && !opening.statusShown && state.view.ready && current().kind === "opening";
+  if (count || ready) {
     settle(pill);
     pill.hidden = false;
-    pill.replaceChildren(icon("up"), count === 1 ? "1 new comment above" : `${String(count)} new comments above`);
+    dock.classList.toggle("ready", ready);
+    pill.setAttribute("aria-live", ready ? "off" : "polite");
+    if (ready) pill.replaceChildren("The walkthrough is ready", icon("chevron-right"));
+    else pill.replaceChildren(icon("up"), count === 1 ? "1 new comment above" : `${String(count)} new comments above`);
   } else if (!pill.hidden)
     fadeOut(
       pill,
@@ -11198,6 +11409,10 @@ function drawPill() {
     );
 }
 pill.onclick = () => {
+  if (dock.classList.contains("ready")) {
+    start();
+    return;
+  }
   for (const one of arrived) one.classList.remove("arriving");
   const [first2] = [...arrived].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   for (const one of arrived) grow(one.querySelector(":scope > td > .thread-cell") ?? one);
@@ -11234,8 +11449,14 @@ var changeLabel = el("span");
 var changesSwitch = new ChangesSwitch();
 var behindLine = attrs(el("div", { className: "behind", hidden: true }), { role: "status" });
 header.after(behindLine);
+var toList = el("a", { className: "icon-button mark", href: "#", title: "All walkthroughs" }, icon("mark"));
+toList.onclick = async (event) => {
+  event.preventDefault();
+  const answer = await post(PAGE, "list", {});
+  if (answer) location.assign((await answer.json()).url);
+};
 header.append(
-  attrs(el("span", { className: "mark" }, icon("mark")), { "aria-hidden": "true" }),
+  attrs(toList, { "aria-label": "All walkthroughs" }),
   attrs(el("button", { type: "button", className: "icon-button steps-button", onclick: toggleDrawer }, icon("sidebar")), {
     "aria-label": "Steps and files",
     "aria-expanded": "false",
@@ -11255,6 +11476,7 @@ header.append(
 );
 var drawnLabel = "";
 var shownViewed;
+var headerDrawn = false;
 function drawHeader(onSummary) {
   const { view } = state;
   const name = view.kind === "branch" ? view.branch : view.label;
@@ -11270,7 +11492,7 @@ function drawHeader(onSummary) {
   if (document.title !== title) document.title = title;
   const asleep = ending?.kind === "lost" || view.sessionGone;
   const ended = ending?.kind === "ended" ? view.submitted ? "done" : "ended" : null;
-  const favicon = `favicon-${asleep ? "asleep" : ended ?? (view.ready ? "awake" : "reading")}.svg`;
+  const favicon = `favicon-${asleep ? "asleep" : ended ?? (view.ready ? started ? "awake" : "turn" : "reading")}.svg`;
   const icon2 = document.querySelector('link[rel="icon"]');
   if (icon2 && icon2.getAttribute("href") !== favicon) icon2.setAttribute("href", favicon);
   const files = allFiles().length;
@@ -11283,13 +11505,15 @@ function drawHeader(onSummary) {
     shownViewed = viewed;
   }
   const ready = view.ready;
+  if (filesViewed.hidden && ready && headerDrawn) animate(filesViewed, "header-in", FADE_IN, { ms: "base", curve: "linear" });
+  headerDrawn = true;
   filesViewed.hidden = !ready;
   filesChanged.hidden = ready;
   const changed = view.changedFiles.length;
   if (!ready) filesChanged.replaceChildren(el("span", {}, plural(changed, "file"), el("span", { className: "long" }, " changed")));
-  finish.hidden = onSummary || !ready;
+  finish.hidden = onSummary || !ready || !started;
   changesSwitch.update();
-  changesSwitch.box.hidden = onSummary || !ready || !view.since;
+  changesSwitch.box.hidden = onSummary || !ready || !started || !view.since;
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
   else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.after(changesSwitch.box);
@@ -11357,7 +11581,7 @@ function toggleMenu() {
     viewer = chooseViewer(viewer, { colourBlind: !viewer.colourBlind });
   }, viewer.colourBlind);
   colourBlind.prepend(el("span", { className: "menu-check" }, icon("checkbox")));
-  const opened = attrs(
+  const opened2 = attrs(
     el(
       "div",
       { className: "menu" },
@@ -11367,14 +11591,14 @@ function toggleMenu() {
     ),
     { role: "menu", "aria-label": "Menu" }
   );
-  menuKeys(opened, () => {
+  menuKeys(opened2, () => {
     closeMenu(true);
   });
-  menu = opened;
-  header.append(opened);
+  menu = opened2;
+  header.append(opened2);
   header.querySelector(".menu-button")?.setAttribute("aria-expanded", "true");
-  animate(opened, "menu-in", FADE_IN, { ms: "fast", curve: "linear" });
-  (opened.querySelector('[aria-checked="true"]') ?? opened.querySelector(".menu-item"))?.focus();
+  animate(opened2, "menu-in", FADE_IN, { ms: "fast", curve: "linear" });
+  (opened2.querySelector('[aria-checked="true"]') ?? opened2.querySelector(".menu-item"))?.focus();
 }
 document.addEventListener("pointerdown", (event) => {
   const button = header.querySelector(".menu-button");
@@ -11507,7 +11731,7 @@ function buildNav() {
 }
 function drawNav(at) {
   const { view } = state;
-  if (at.kind === "opening") {
+  if (!view.ready) {
     const key3 = view.sessionGone ? "gone" : "opening";
     if (key3 !== drawnNav) nav.replaceChildren(...openingNav());
     drawnNav = key3;
@@ -11516,6 +11740,7 @@ function drawNav(at) {
   }
   const key2 = JSON.stringify(view.steps.map((step) => [step.id, step.title, step.files, shownFiles(step)]));
   if (key2 !== drawnNav) {
+    if (drawnNav === "opening") animate(nav, "nav-in", FADE_IN, { ms: "base", curve: "linear" });
     drawnNav = key2;
     buildNav();
   }
@@ -11601,18 +11826,18 @@ edge.onkeydown = (event) => {
 resizeStepList(WIDTH.start);
 nav.after(edge);
 function render(own, navigated = false) {
+  if (!state.view.ready) started = false;
+  if (navigated) state.undoable.clear();
   followSince();
   const at = current();
   drawHeader(at.kind === "summary");
   drawNav(at);
   document.body.dataset["view"] = at.kind;
   const anchor = navigated ? null : readingAnchor();
-  const old = content.firstElementChild;
-  const fromOpening = !!opening && old === opening.box;
   if (at.kind === "opening") {
-    opening ??= new Opening();
+    opening ??= new Opening(start, drawPill);
     opening.update();
-    if (old !== opening.box) {
+    if (content.firstElementChild !== opening.box) {
       content.replaceChildren(opening.box);
       main.scrollTop = 0;
     }
@@ -11622,10 +11847,9 @@ function render(own, navigated = false) {
   } else {
     if (content.firstElementChild !== at.pane.box) content.replaceChildren(at.pane.box);
     const bottom = main.getBoundingClientRect().bottom;
-    const shows = (element) => !own && !fromOpening && element.getBoundingClientRect().top < bottom;
+    const shows = (element) => !own && element.getBoundingClientRect().top < bottom;
     arrived.push(...at.pane.update(shows, go));
   }
-  if (fromOpening && content.firstElementChild !== old) leaveOpening();
   if (anchor?.element.isConnected) main.scrollTop += anchor.element.getBoundingClientRect().top - anchor.top;
   drawPill();
   drawOnFile();
@@ -11662,11 +11886,11 @@ function showChanges(since) {
   }
 }
 changes.choose = showChanges;
-changes.look = ({ file, start, end }) => {
+changes.look = ({ file, start: start2, end }) => {
   if (!changes.since) return;
   showChanges(false);
   const at = current();
-  if (at.kind === "step") at.pane.fileNamed(file)?.look(start, end, main, false);
+  if (at.kind === "step") at.pane.fileNamed(file)?.look(start2, end, main, false);
 };
 function paneOfFile(file) {
   const step = stepOfFile(file);
@@ -11719,32 +11943,6 @@ function toggleViewed() {
   drawOnFile();
   if (onFile) setViewed(onFile, !state.view.viewed.includes(onFile));
 }
-function leaveOpening() {
-  const leaving = opening;
-  const shown = content.firstElementChild;
-  if (!leaving || !shown) return;
-  opening = null;
-  if (!location.hash && firstAddress()) history.replaceState(null, "", `#${firstAddress()}`);
-  attrs(leaving.box, { inert: "", "aria-hidden": "true" });
-  content.append(leaving.box);
-  const scrolled = main.scrollTop;
-  main.scrollTop = 0;
-  const at = `translateY(${String(-scrolled)}px)`;
-  animate(leaving.box, "pane-leave", [{ opacity: 1, transform: at }, { opacity: 0, transform: at }], { ms: "fast", curve: "ease-in", fill: "forwards" }).finished.then(
-    () => {
-      leaving.stop();
-      leaving.box.remove();
-    },
-    () => {
-    }
-  );
-  const still = reduced();
-  animate(shown, "pane-enter", still ? FADE_IN : [{ opacity: 0, transform: "translateX(12px)" }, { opacity: 1, transform: "none" }], {
-    ms: "base",
-    curve: still ? "linear" : "ease-out",
-    delay: duration("fast")
-  });
-}
 state.render = (own) => {
   render(own);
 };
@@ -11775,7 +11973,8 @@ document.addEventListener("keydown", (event) => {
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
   const keys = {
     j: () => {
-      moveFile(1);
+      if (current().kind === "opening") start();
+      else moveFile(1);
     },
     k: () => {
       moveFile(-1);
@@ -11790,7 +11989,7 @@ document.addEventListener("keydown", (event) => {
     event.preventDefault();
     key2();
   }
-  if (pendingKey === "g" && event.key === "s" && state.view.ready && !ending) go("summary");
+  if (pendingKey === "g" && event.key === "s" && state.view.ready && started && !ending) go("summary");
   pendingKey = event.key === "g" ? "g" : "";
 });
 var POLL_MS = 1500;
@@ -11832,6 +12031,7 @@ while (!first)
   );
 tag = first.headers.get("etag") ?? "";
 state.view = await first.json();
+started = state.view.ready;
 if (!location.hash && firstAddress()) history.replaceState(null, "", `#${firstAddress()}`);
 render(true, true);
 var poller = setInterval(poll, POLL_MS);
