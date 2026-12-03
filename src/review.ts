@@ -79,7 +79,7 @@ export type WalkthroughView = WithoutThreads<Walkthrough> & {
   ready: boolean;
   /** Not ready, and the session's listen, which ran, has been gone too long for a restart. */
   sessionGone: boolean;
-  /** Every changed file with its line counts, while the walkthrough is not ready. */
+  /** Every changed file with its line counts, which the Opening lists until you start the walkthrough. */
   changedFiles: FileStat[];
   /** The change's commits from base to head, oldest first: what stands in for a description your own change has none of, or a pull request's empty one. */
   commits: Commit[];
@@ -337,7 +337,7 @@ export function walkthroughView(dir: string): WalkthroughView | null {
     ...walkthrough,
     ready,
     sessionGone: !ready && listenerGone(dir),
-    changedFiles: ready ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    changedFiles: fileStats(process.cwd(), walkthrough.base, walkthrough.head),
     commits: commitsOf(process.cwd(), walkthrough.base, walkthrough.head),
     threads,
     viewed: Object.entries(current).flatMap(([file, mark]) => (marks.includes(mark) ? [file] : [])),
