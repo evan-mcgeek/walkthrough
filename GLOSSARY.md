@@ -24,6 +24,11 @@ _Avoid_: Mode, flow
 A change someone asked the person to review, named by its number or link on the code host.
 _Avoid_: Review request
 
+**Description**:
+What a pull request's author wrote about it, in Markdown, which the session records exactly as written with its author and when it was opened.
+The person's own change has none, so its commits stand in, as they also do after an empty description.
+_Avoid_: Summary, PR body
+
 **Step**:
 A part of the change the agent recorded, made of whole files, in reading order, with a title, Look at pointers and a short explanation.
 _Avoid_: Hunk, chunk
@@ -36,7 +41,8 @@ A file the agent marked as not worth reading line by line, such as a generated o
 _Avoid_: Mechanical file, files to skim
 
 **Opening**:
-What the page shows until the session runs `walkthrough ready`: the AI at its desk, "AI reviewing" in the header and the changed files; then the whole walkthrough appears at once.
+What the page shows until you start the walkthrough: the AI at its desk, "AI reviewing" in the header, the change's description or commits, and the changed files.
+On `walkthrough ready` the step list fills in where you read and the status offers Start review; the walkthrough shows once you start it.
 _Avoid_: Being checked, loading screen
 
 ### Comments and threads
@@ -96,7 +102,7 @@ _Avoid_: Repo config
 ### Who is involved
 
 **Session**:
-The agent session that drives a walkthrough: it records steps, comments, threads and criteria, answers the person's questions and sends the review on.
+The agent session that drives a walkthrough: it records steps, comments, threads, criteria and a pull request's description, answers the person's questions and sends the review on.
 
 **Author session**:
 The agent session that wrote the change; never a source of evidence in its own walkthrough.

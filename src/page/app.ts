@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { animate, duration, FADE_IN, fadeAway, fadeOut, flash, grow, reduced, settle, tick } from './motion';
 import { moving, shownMoves } from './moves';
 import { Opening, openingNav } from './opening';
-import { ago, allFiles, baseName, commentCount, PAGE, pendingComments, phone, plural, state, stepOfFile, threadStep } from './state';
+import { ago, allFiles, baseName, commentCount, PAGE, pendingComments, phone, plural, state, stepOfFile, threads, threadStep } from './state';
 import { changes, ChangesSwitch, shownFiles, shownSince } from './since';
 import { StepPane } from './step';
 import { type Reveal, SummaryPane } from './summary';
@@ -20,7 +20,8 @@ const main = region('main');
 const pill = attrs(el('button', { type: 'button', className: 'new-pill', hidden: true }), { 'aria-live': 'polite' });
 const content = el('div', { className: 'content' });
 // The pill floats over the diff in a dock with no height, so showing it never narrows or moves the page.
-main.append(el('div', { className: 'pill-dock' }, pill), content);
+const dock = el('div', { className: 'pill-dock' }, pill);
+main.append(dock, content);
 // Threads stay in view while a wide diff scrolls sideways, so they need the width the pane shows.
 new ResizeObserver(() => {
   main.style.setProperty('--pane', `${String(content.clientWidth)}px`);
@@ -39,8 +40,10 @@ const summary = new SummaryPane(
 );
 /** What arrived where it would have moved the page, folded until the pill opens it. */
 let arrived: HTMLElement[] = [];
-/** Shown until the walkthrough is ready. */
+/** Shown until you start the walkthrough. */
 let opening: Opening | null = null;
+/** Ready arrives where you read; the walkthrough shows once you start it. */
+let started = false;
 
 const stepAddress = (id: string) => `step-${id}`;
 const firstAddress = () => (state.view.steps[0] ? stepAddress(state.view.steps[0].id) : '');
@@ -50,7 +53,7 @@ type At = { kind: 'summary' } | { kind: 'step'; pane: StepPane } | { kind: 'open
 /** The step or Summary the address names; a step gone falls back to the first. */
 function current(): At {
   const address = decodeURIComponent(location.hash.slice(1));
-  if (!state.view.ready) return { kind: 'opening' };
+  if (!state.view.ready || !started) return { kind: 'opening' };
   if (address === 'summary') return { kind: 'summary' };
   const step = state.view.steps.find(one => stepAddress(one.id) === address) ?? state.view.steps[0];
   return step ? { kind: 'step', pane: paneOf(step.id) } : { kind: 'opening' };
@@ -72,10 +75,16 @@ function paneOf(id: string): StepPane {
 }
 
 function go(address: string): void {
+  started = true;
   pick(null);
   if (decodeURIComponent(location.hash.slice(1)) !== address) history.pushState(null, '', `#${address}`);
   showDrawer(false);
   moved();
+}
+
+/** Start review, the ready pill, J or a step: the walkthrough opens on step 1. */
+function start(): void {
+  go(firstAddress());
 }
 
 /** After moving to another step or the Summary: what was held opens, the old pane leaves, the new one enters, and the page starts at its top. */
@@ -97,9 +106,14 @@ function moved(): void {
     settle(shown);
     shown.removeAttribute('inert');
     shown.removeAttribute('aria-hidden');
-    // The Opening leaves by itself.
-    const leaving = old instanceof HTMLElement && !old.classList.contains('opening');
-    if (leaving) leave(old, scrolled);
+    const leaving = old instanceof HTMLElement;
+    // The Opening's scenes stop once it has left.
+    const left = old === opening?.box ? opening : null;
+    if (left) opening = null;
+    if (leaving)
+      leave(old, scrolled, true, () => {
+        left?.stop();
+      });
     const still = reduced();
     animate(shown, 'pane-enter', still ? FADE_IN : [{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], {
       ms: 'base',
@@ -113,7 +127,7 @@ function moved(): void {
 const LEAVE_MS = 100;
 
 /** The pane moved away from stays where it was read and leaves, to the left unless `slide` is false, then goes. */
-function leave(old: HTMLElement, scrolled: number, slide = true): void {
+function leave(old: HTMLElement, scrolled: number, slide = true, gone = () => {}): void {
   attrs(old, { inert: '', 'aria-hidden': 'true' });
   content.append(old);
   const at = `translateY(${String(main.scrollTop - scrolled)}px)`;
@@ -126,8 +140,9 @@ function leave(old: HTMLElement, scrolled: number, slide = true): void {
   leaving.finished.then(
     () => {
       if (content.firstElementChild !== old) old.remove();
+      gone();
     },
-    () => {},
+    gone,
   );
 }
 
@@ -139,7 +154,7 @@ function reveal({ thread: id, edit, file, lines }: Reveal): void {
     if (!found?.pane?.look(look.start, look.end, main, found.smooth)) changes.look(look);
     return;
   }
-  const thread = state.view.threads.find(one => one.id === id);
+  const thread = threads().find(one => one.id === id);
   const stepId = thread ? threadStep(thread) : file === undefined ? undefined : stepOfFile(file)?.id;
   if (stepId === undefined) return;
   const name = thread?.file ?? file ?? '';
@@ -187,10 +202,15 @@ function readingAnchor(): { element: Element; top: number } | null {
 function drawPill(): void {
   arrived = arrived.filter(one => one.isConnected && one.classList.contains('arriving'));
   const count = arrived.reduce((sum, one) => sum + Math.max(1, one.querySelectorAll('.comment').length), 0);
-  if (count) {
+  // Ready while the status is out of view, the pill says so; silently, as the status already said it to screen readers.
+  const ready = !!opening && !opening.statusShown && state.view.ready && current().kind === 'opening';
+  if (count || ready) {
     settle(pill);
     pill.hidden = false;
-    pill.replaceChildren(icon('up'), count === 1 ? '1 new comment above' : `${String(count)} new comments above`);
+    dock.classList.toggle('ready', ready);
+    pill.setAttribute('aria-live', ready ? 'off' : 'polite');
+    if (ready) pill.replaceChildren('The walkthrough is ready', icon('chevron-right'));
+    else pill.replaceChildren(icon('up'), count === 1 ? '1 new comment above' : `${String(count)} new comments above`);
   } else if (!pill.hidden)
     fadeOut(
       pill,
@@ -203,6 +223,10 @@ function drawPill(): void {
 }
 
 pill.onclick = () => {
+  if (dock.classList.contains('ready')) {
+    start();
+    return;
+  }
   for (const one of arrived) one.classList.remove('arriving');
   // The highest on the page, whatever order they arrived in; a folded one has no place until it shows.
   const [first] = [...arrived].sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
@@ -270,6 +294,7 @@ header.append(
 );
 let drawnLabel = '';
 let shownViewed: number | undefined;
+let headerDrawn = false;
 
 function drawHeader(onSummary: boolean): void {
   const { view } = state;
@@ -289,7 +314,7 @@ function drawHeader(onSummary: boolean): void {
   if (document.title !== title) document.title = title;
   const asleep = ending?.kind === 'lost' || view.sessionGone;
   const ended = ending?.kind === 'ended' ? (view.submitted ? 'done' : 'ended') : null;
-  const favicon = `favicon-${asleep ? 'asleep' : (ended ?? (view.ready ? 'awake' : 'reading'))}.svg`;
+  const favicon = `favicon-${asleep ? 'asleep' : (ended ?? (view.ready ? (started ? 'awake' : 'turn') : 'reading'))}.svg`;
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (icon && icon.getAttribute('href') !== favicon) icon.setAttribute('href', favicon);
   const files = allFiles().length;
@@ -302,13 +327,16 @@ function drawHeader(onSummary: boolean): void {
     shownViewed = viewed;
   }
   const ready = view.ready;
+  // Ready, the header shows files viewed; Finish review and the changes switch wait until you start.
+  if (filesViewed.hidden && ready && headerDrawn) animate(filesViewed, 'header-in', FADE_IN, { ms: 'base', curve: 'linear' });
+  headerDrawn = true;
   filesViewed.hidden = !ready;
   filesChanged.hidden = ready;
   const changed = view.changedFiles.length;
   if (!ready) filesChanged.replaceChildren(el('span', {}, plural(changed, 'file'), el('span', { className: 'long' }, ' changed')));
-  finish.hidden = onSummary || !ready;
+  finish.hidden = onSummary || !ready || !started;
   changesSwitch.update();
-  changesSwitch.box.hidden = onSummary || !ready || !view.since;
+  changesSwitch.box.hidden = onSummary || !ready || !started || !view.since;
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   // At phone width the switch is the first row of the step.
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
@@ -560,7 +588,7 @@ function buildNav(): void {
 
 function drawNav(at: At): void {
   const { view } = state;
-  if (at.kind === 'opening') {
+  if (!view.ready) {
     const key = view.sessionGone ? 'gone' : 'opening';
     if (key !== drawnNav) nav.replaceChildren(...openingNav());
     drawnNav = key;
@@ -569,6 +597,8 @@ function drawNav(at: At): void {
   }
   const key = JSON.stringify(view.steps.map(step => [step.id, step.title, step.files, shownFiles(step)]));
   if (key !== drawnNav) {
+    // Ready, the steps fill in where the placeholders were.
+    if (drawnNav === 'opening') animate(nav, 'nav-in', FADE_IN, { ms: 'base', curve: 'linear' });
     drawnNav = key;
     buildNav();
   }
@@ -660,19 +690,20 @@ nav.after(edge);
 
 /** Redraws what changed, keeping the line being read where it is; `own` for what the person did, which shows in place. */
 function render(own: boolean, navigated = false): void {
+  // A walkthrough made again is ready again where you read.
+  if (!state.view.ready) started = false;
+  // A pane swap makes every deletion final: the line with Undo goes with the pane.
+  if (navigated) state.undoable.clear();
   followSince();
   const at = current();
   drawHeader(at.kind === 'summary');
   drawNav(at);
   document.body.dataset['view'] = at.kind;
   const anchor = navigated ? null : readingAnchor();
-  const old = content.firstElementChild;
-  // Everything recorded before ready shows in place, never behind the pill.
-  const fromOpening = !!opening && old === opening.box;
   if (at.kind === 'opening') {
-    opening ??= new Opening();
+    opening ??= new Opening(start, drawPill);
     opening.update();
-    if (old !== opening.box) {
+    if (content.firstElementChild !== opening.box) {
       content.replaceChildren(opening.box);
       main.scrollTop = 0;
     }
@@ -683,10 +714,9 @@ function render(own: boolean, navigated = false): void {
     if (content.firstElementChild !== at.pane.box) content.replaceChildren(at.pane.box);
     const bottom = main.getBoundingClientRect().bottom;
     // Something landing above the bottom of what the reader sees would push what they read.
-    const shows = (element: Element) => !own && !fromOpening && element.getBoundingClientRect().top < bottom;
+    const shows = (element: Element) => !own && element.getBoundingClientRect().top < bottom;
     arrived.push(...at.pane.update(shows, go));
   }
-  if (fromOpening && content.firstElementChild !== old) leaveOpening();
   if (anchor?.element.isConnected) main.scrollTop += anchor.element.getBoundingClientRect().top - anchor.top;
   drawPill();
   drawOnFile();
@@ -803,33 +833,6 @@ function toggleViewed(): void {
   if (onFile) setViewed(onFile, !state.view.viewed.includes(onFile));
 }
 
-/** The Opening fades out, then the walkthrough enters as a step does. */
-function leaveOpening(): void {
-  const leaving = opening;
-  const shown = content.firstElementChild;
-  if (!leaving || !shown) return;
-  opening = null;
-  if (!location.hash && firstAddress()) history.replaceState(null, '', `#${firstAddress()}`);
-  attrs(leaving.box, { inert: '', 'aria-hidden': 'true' });
-  content.append(leaving.box);
-  const scrolled = main.scrollTop;
-  main.scrollTop = 0;
-  const at = `translateY(${String(-scrolled)}px)`;
-  animate(leaving.box, 'pane-leave', [{ opacity: 1, transform: at }, { opacity: 0, transform: at }], { ms: 'fast', curve: 'ease-in', fill: 'forwards' }).finished.then(
-    () => {
-      leaving.stop();
-      leaving.box.remove();
-    },
-    () => {},
-  );
-  const still = reduced();
-  animate(shown, 'pane-enter', still ? FADE_IN : [{ opacity: 0, transform: 'translateX(12px)' }, { opacity: 1, transform: 'none' }], {
-    ms: 'base',
-    curve: still ? 'linear' : 'ease-out',
-    delay: duration('fast'),
-  });
-}
-
 state.render = own => {
   render(own);
 };
@@ -869,7 +872,8 @@ document.addEventListener('keydown', event => {
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
   const keys: Record<string, () => void> = {
     j: () => {
-      moveFile(1);
+      if (current().kind === 'opening') start();
+      else moveFile(1);
     },
     k: () => {
       moveFile(-1);
@@ -884,7 +888,7 @@ document.addEventListener('keydown', event => {
     event.preventDefault();
     key();
   }
-  if (pendingKey === 'g' && event.key === 's' && state.view.ready && !ending) go('summary');
+  if (pendingKey === 'g' && event.key === 's' && state.view.ready && started && !ending) go('summary');
   pendingKey = event.key === 'g' ? 'g' : '';
 });
 
@@ -935,6 +939,8 @@ while (!first)
   );
 tag = first.headers.get('etag') ?? '';
 state.view = (await first.json()) as WalkthroughView;
+// A page opened on a ready walkthrough opens on its step, as before ready arrived while reading.
+started = state.view.ready;
 if (!location.hash && firstAddress()) history.replaceState(null, '', `#${firstAddress()}`);
 render(true, true);
 const poller = setInterval(poll, POLL_MS);

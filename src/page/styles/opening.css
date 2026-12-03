@@ -1,7 +1,310 @@
 /* The Opening: the AI at its desk, what is happening, and the changed files, until the walkthrough is ready. */
 
+/* Two columns, the reading column and the changed files beside it, while the pane has room for both; else one, the files last. */
 .opening {
-  max-width: 72ch;
+  container-type: inline-size;
+}
+
+.opening-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 680px) 340px;
+  gap: 40px;
+  align-items: start;
+}
+
+.opening-files {
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 44px - 2 * var(--s5));
+  overflow-y: auto;
+  border-radius: var(--r-md);
+  scrollbar-width: thin;
+}
+
+@container (max-width: 859px) {
+  .opening-columns {
+    grid-template-columns: minmax(0, 680px);
+    gap: var(--s6);
+  }
+
+  .opening-files {
+    position: static;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* The status band: the scene beside the title and its line; above them when the column is narrow. */
+.status-band {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  gap: var(--s5);
+  align-items: center;
+}
+
+.status-band .desk-scene {
+  width: 280px;
+  margin: 0;
+}
+
+/* Each slot holds both of its states, the one not shown hidden, so the status keeps one height: the scenes crossfade in one place. */
+.status-scene,
+.status-swap {
+  display: grid;
+}
+
+.status-scene > *,
+.status-swap > * {
+  grid-area: 1 / 1;
+}
+
+.status-swap > .off {
+  visibility: hidden;
+}
+
+.status-go {
+  margin: 0;
+}
+
+@container (max-width: 559px) {
+  .status-band {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s4);
+  }
+
+  .status-band .desk-scene {
+    width: 240px;
+  }
+}
+
+.opening-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s5);
+  margin-top: var(--s6);
+}
+
+/* A bordered box that carries its name in its header row: the description, the commits and the changed files. */
+.headed-box {
+  overflow: clip;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--canvas);
+}
+
+.box-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px var(--s2);
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: var(--s2) var(--s4);
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font: 400 13px/1.4 var(--font-ui);
+  text-align: left;
+}
+
+.box-label,
+.box-author {
+  margin: 0;
+  color: var(--ink);
+  font: 600 13px/1.4 var(--font-ui);
+}
+
+.box-label {
+  margin-right: var(--s1);
+}
+
+.box-head .avatar {
+  width: 20px;
+  height: 20px;
+  font-size: 9px;
+}
+
+.box-time {
+  color: var(--muted);
+}
+
+.box-body {
+  padding: var(--s4);
+}
+
+/* A box whose header folds its list in place, as a file does. */
+.fold-title {
+  margin: 0;
+  font: inherit;
+}
+
+.fold-head {
+  cursor: pointer;
+  transition: border-color var(--fast) linear;
+}
+
+.fold-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.fold-head .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin-left: -4px;
+  color: var(--muted);
+  transition:
+    transform var(--fast) var(--ease-out),
+    color var(--fast) linear;
+}
+
+.fold-head:hover .icon {
+  color: var(--ink);
+}
+
+.fold-head[aria-expanded='true'] .icon {
+  transform: rotate(90deg);
+}
+
+.headed-box.closed .fold-head {
+  border-bottom-color: transparent;
+  transition: border-color 0s linear calc(var(--base) + 80ms);
+}
+
+.fold-body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--slow) var(--ease-out);
+}
+
+.headed-box.closed .fold-body {
+  grid-template-rows: 0fr;
+  transition-duration: var(--base);
+  transition-delay: 80ms;
+}
+
+.fold-inner {
+  min-height: 0;
+  overflow: hidden;
+  transition: opacity var(--base) linear 80ms;
+}
+
+.headed-box.closed .fold-inner {
+  opacity: 0;
+  transition: opacity 80ms linear;
+}
+
+/* The author's Markdown, as GitHub draws it, in the page's prose. */
+.description-body {
+  font: 400 14px/1.6 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.description-body :is(h1, h2) {
+  padding-bottom: var(--s2);
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 16px;
+}
+
+.description-body table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.description-body .contains-task-list {
+  padding-left: 0;
+  list-style: none;
+}
+
+/* The box hangs in the indent, so a wrapped line starts under the text. */
+.description-body .task-list-item {
+  padding-left: 22px;
+}
+
+.task-box {
+  display: inline-grid;
+  place-content: center;
+  width: 14px;
+  height: 14px;
+  margin: 0 var(--s2) 0 -22px;
+  border: 1px solid var(--control-edge);
+  border-radius: 3px;
+  background: var(--canvas);
+  vertical-align: middle;
+  appearance: none;
+}
+
+.task-box:checked {
+  border-color: var(--accent-fill);
+  background: var(--accent-fill);
+}
+
+.task-box:checked::after {
+  width: 4px;
+  height: 8px;
+  margin-top: -2px;
+  border: solid var(--on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: '';
+}
+
+/* An image the page does not load: its alt text in the image's frame. */
+.image-alt {
+  display: inline-block;
+  max-width: 100%;
+  padding: 2px var(--s2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.html-text {
+  white-space: pre-wrap;
+}
+
+.description-empty {
+  margin: 0;
+  color: var(--muted);
+  font: italic 400 14px/1.6 var(--font-ui);
+}
+
+.commit-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.commit-list li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s4);
+  padding: var(--s2) var(--s4);
+}
+
+.commit-list li + li {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.commit-subject {
+  min-width: 0;
+  color: var(--ink);
+  font: 400 14px/1.5 var(--font-ui);
+  overflow-wrap: anywhere;
+}
+
+.commit-sha {
+  flex: none;
+  color: var(--ink-secondary);
+  font: 400 12.5px/1.5 var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
 }
 
 .desk-scene {
@@ -44,25 +347,6 @@
   height: 24px;
   margin: -1px 2px 0;
   color: var(--bad);
-}
-
-.changed-files {
-  margin-top: var(--s6);
-  overflow: hidden;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-md);
-}
-
-.changed-files h2 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  padding: 10px var(--s4);
-  border-bottom: 1px solid var(--rule);
-  background: var(--surface);
-  color: var(--ink-secondary);
-  font: var(--text-label);
 }
 
 .changed-total {
@@ -189,6 +473,39 @@
 
   .opening-title {
     font-size: 19px;
+  }
+
+  .fold-head {
+    min-height: 44px;
+  }
+
+  .start-review {
+    min-height: 44px;
+  }
+}
+
+/* A box's list fades, then its body and header edge snap. */
+@media (prefers-reduced-motion: reduce) {
+  .fold-head .icon {
+    transition: none;
+  }
+
+  .fold-body,
+  .headed-box.closed .fold-body {
+    transition: grid-template-rows 1ms linear var(--fast);
+  }
+
+  .fold-inner {
+    transition: opacity var(--base) linear var(--fast);
+  }
+
+  .headed-box.closed .fold-inner {
+    transition: opacity var(--fast) linear;
+  }
+
+  .fold-head,
+  .headed-box.closed .fold-head {
+    transition: border-color 1ms linear var(--fast);
   }
 }
 
@@ -1048,5 +1365,142 @@
   .desk6 .ck,
   .desk6 .bh {
     opacity: 0;
+  }
+}
+
+/* Your turn, once the review is ready: played once (2.4s), then held; under reduced motion its last frame. */
+
+.turn6 .th {
+  transform-origin: 246px 100px;
+  animation: tth 2.4s linear both;
+}
+
+.turn6 .te {
+  transform-origin: 235px 64px;
+  animation: tte 2.4s linear both;
+}
+
+.turn6 .tg {
+  transform-origin: 190px 138px;
+  animation: ttg 2.4s linear both;
+}
+
+.turn6 .ts {
+  animation: tts 2.4s linear both;
+}
+
+.turn6 .tb {
+  transform-origin: 259px 13px;
+  animation: ttb 2.4s linear both;
+}
+
+@keyframes tth {
+  0% {
+    transform: translate(-1px, 1px) rotate(-1.5deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20.83% {
+    transform: none;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes tte {
+  0% {
+    transform: translate(-4px, 0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20.83% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+  25.83% {
+    transform: translate(2px, 0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  29.17% {
+    transform: translate(2px, 0) scale(1, 0.1);
+  }
+  34.17% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+  100% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+}
+
+@keyframes ttg {
+  0% {
+    transform: none;
+  }
+  31.25% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  50% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+  64.58% {
+    transform: translate(13px, -42px) rotate(-32deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  75% {
+    transform: translate(13px, -40px) rotate(-20deg);
+  }
+  85.42% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+  100% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+}
+
+@keyframes tts {
+  0% {
+    opacity: 0;
+  }
+  37.5% {
+    opacity: 0;
+  }
+  43.75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ttb {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  43.75% {
+    opacity: 0;
+    transform: scale(0.6);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  52.08% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn6 .te {
+    transform: translate(2px, 0);
+  }
+
+  .turn6 .tg {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+
+  .desk6.turn6 .bub {
+    opacity: 1;
   }
 }

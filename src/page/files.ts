@@ -11,7 +11,7 @@ import { icon } from './icons';
 import { renderMarkdown } from './markdown';
 import { flash, grow, scrollPane } from './motion';
 import { drawMoves } from './moves';
-import { commentCount, outdatedIn, plural, send, state, threadBy, threadsIn } from './state';
+import { commentCount, outdatedIn, plural, send, state, threadBy, threads, threadsIn } from './state';
 import { composer, ThreadBox } from './threads';
 
 /** Lines picked for a new comment, or a file with none for a comment on the whole file; one composer at a time on the page. */
@@ -139,7 +139,7 @@ export class FilePane {
 
   /** The rows of a thread's lines, to mark when it is reached; none on a whole file or once outdated, as those lines are gone. */
   linesOf(id: string): HTMLTableRowElement[] {
-    const thread = state.view.threads.find(one => one.id === id);
+    const thread = threads().find(one => one.id === id);
     const lines = thread?.step === null ? undefined : thread?.lines;
     return lines ? [...this.rows].flatMap(([line, row]) => (line >= lines[0] && line <= lines[1] ? [row] : [])) : [];
   }
@@ -314,7 +314,8 @@ export class FilePane {
       ...this.runs.map(({ type, from, to }) => mark(`run-${type}`, from.offsetTop, to.offsetTop + to.offsetHeight - from.offsetTop)),
       ...threadsIn(this.step.id, this.name).flatMap(thread => {
         const row = thread.lines && this.rows.get(thread.lines[1]);
-        return row ? [mark(`tick ${threadBy(thread)}`, row.offsetTop, 3)] : [];
+        const by = threadBy(thread);
+        return row && by ? [mark(`tick ${by}`, row.offsetTop, 3)] : [];
       }),
     );
   }
@@ -384,7 +385,7 @@ export class FilePane {
     const cell = row?.querySelector('.line-num2');
     if (!row || !cell) return;
     const by = threadBy(thread);
-    if (!cell.querySelector('.gutter-mark'))
+    if (by && !cell.querySelector('.gutter-mark'))
       cell.prepend(attrs(el('span', { className: `gutter-mark ${by}` }, icon(by === 'you' ? 'own' : 'message')), { 'aria-hidden': 'true' }));
   }
 

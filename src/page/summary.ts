@@ -4,9 +4,9 @@ import type { Criterion } from '../walkthrough';
 import { attrs, el } from './dom';
 import { sentLine, them, TYPE_NAMES, viewReview } from './end';
 import { icon, type IconName } from './icons';
-import { baseName, linesLabel, markdown, notViewed, pendingComments, plural, send, sentComments, state, suggestionCode, threadStep, unresolved } from './state';
-import { animate, duration, FADE_IN, shrink, tick } from './motion';
-import { avatar } from './threads';
+import { baseName, linesLabel, markdown, notViewed, pendingComments, plural, send, sentComments, state, suggestionCode, threads, threadStep, unresolved } from './state';
+import { animate, duration, FADE_IN, tick } from './motion';
+import { avatar, deletedLine, deleteOrUndo } from './threads';
 
 const TYPES = Object.entries(TYPE_NAMES) as [ReviewType, string][];
 const CRITERIA: Record<Criterion['status'], [IconName, string]> = {
@@ -17,6 +17,7 @@ const CRITERIA: Record<Criterion['status'], [IconName, string]> = {
 };
 /** Gaps first, then what the AI could not check, then what is met; the ticket's order within each. */
 const ORDER: Criterion['status'][] = ['not-met', 'partly', 'not-checked', 'met'];
+const placeOf = (thread: ThreadView) => (thread.lines ? `${baseName(thread.file)}:${linesLabel(thread.lines)}` : baseName(thread.file));
 const linesWord = (lines: [number, number]) => `${lines[0] === lines[1] ? 'line' : 'lines'} ${linesLabel(lines)}`;
 
 /** The text on one line, without its suggestion blocks, which show only in the thread. */
@@ -28,7 +29,7 @@ function rowText(body: string): { text: string; suggests: boolean } {
 }
 
 /** The AI's resolves not sent yet, or sent with the review the Summary shows as submitted. */
-const resolvedByAi = () => state.view.threads.filter(one => one.resolvedBy === 'ai' && (one.resolveReview === undefined || one.resolveReview === state.view.submitted?.id));
+const resolvedByAi = () => threads().filter(one => one.resolvedBy === 'ai' && (one.resolveReview === undefined || one.resolveReview === state.view.submitted?.id));
 
 /** What the Summary links to: a thread, which it can open for editing, a file, or lines of it to flash. */
 export type Reveal = { thread?: string; edit?: string; file?: string; lines?: [number, number] };
@@ -42,8 +43,8 @@ export class SummaryPane {
   /** Whether the last drawing showed the review sent; unset before the first. */
   private shownSent: boolean | undefined;
   private shownCount: number | undefined;
-  /** Rows deleted and still closing, by comment, with the comment that followed each. */
-  private readonly leaving = new Map<string, { row: HTMLElement; next: string | undefined }>();
+  /** The row that just turned deleted or back, which fades in where it was. */
+  private swapped: string | null = null;
   /** The review box fading out while the review is sent. */
   private sentBox: { box: HTMLElement; fading: Animation } | null = null;
 
@@ -54,22 +55,22 @@ export class SummaryPane {
 
   update(): void {
     const { view } = state;
-    const key = JSON.stringify([pendingComments(), resolvedByAi(), view.submitted, view.criteria, unresolved().length, notViewed().length, view.pr, this.sending]);
+    const submitted = view.submitted;
+    // A comment deleted here keeps its row, with Undo, until you leave the Summary.
+    const rows = submitted ? sentComments(submitted.id) : threads().flatMap(thread => thread.comments.filter(one => one.pending || one.deleted).map(comment => ({ thread, comment })));
+    const key = JSON.stringify([rows, resolvedByAi(), view.submitted, view.criteria, unresolved().length, notViewed().length, view.pr, this.sending]);
     if (key === this.drawn) return;
     this.drawn = key;
     const focused = document.activeElement;
     const typing = focused instanceof HTMLTextAreaElement && this.box.contains(focused) ? [focused.selectionStart, focused.selectionEnd] : null;
-    const submitted = view.submitted;
-    const rows = submitted ? sentComments(submitted.id) : pendingComments();
-    const counter = el('span', { className: 'counter' }, String(rows.length));
-    const list = el('ul', { className: 'going-out' }, ...rows.map(({ thread, comment }) => this.leaving.get(comment.id)?.row ?? this.row(thread, comment, !submitted)));
-    for (const { row, next } of this.leaving.values())
-      if (row.parentElement !== list) list.insertBefore(row, [...list.children].find(one => one instanceof HTMLElement && one.dataset['comment'] === next) ?? null);
+    const count = submitted ? rows.length : pendingComments().length;
+    const counter = el('span', { className: 'counter' }, String(count));
+    const list = el('ul', { className: 'going-out' }, ...rows.map(({ thread, comment }) => (comment.deleted ? this.deletedRow(thread, comment.id) : this.row(thread, comment, !submitted))));
     const going = el(
       'section',
       { className: 'summary-section' },
       el('h2', { className: 'section-head' }, submitted ? 'Sent' : 'Going out', counter),
-      ...(list.children.length ? [list] : []),
+      ...(rows.length ? [list] : []),
       ...(rows.length || submitted ? [] : [el('p', { className: 'empty' }, 'No comments. Add one on a line.')]),
       ...(submitted ? [] : this.counts()),
     );
@@ -78,8 +79,11 @@ export class SummaryPane {
     this.box.replaceChildren(el('h1', { className: 'step-title', tabIndex: -1 }, 'Summary'), el('div', { className: 'summary-grid' }, left, right));
     if (submitted && this.shownSent === false) this.arrive(right);
     this.shownSent = !!submitted;
-    if (this.shownCount !== undefined && this.shownCount !== rows.length) tick(counter);
-    this.shownCount = rows.length;
+    if (this.shownCount !== undefined && this.shownCount !== count) tick(counter);
+    this.shownCount = count;
+    const swapped = this.swapped === null ? null : list.querySelector(`[data-comment="${CSS.escape(this.swapped)}"]`);
+    if (swapped) animate(swapped, 'swap-in', FADE_IN, { ms: 'base', curve: 'linear' });
+    this.swapped = null;
     if (typing) {
       const area = this.box.querySelector('textarea');
       area?.focus();
@@ -107,27 +111,31 @@ export class SummaryPane {
     animate(note, 'review-done', FADE_IN, { ms: 'base', curve: 'linear', delay: after });
   }
 
-  /** The row fades, then closes, while the comment is deleted. */
-  private delete(row: HTMLElement, id: string): void {
-    const next = row.nextElementSibling instanceof HTMLElement ? row.nextElementSibling.dataset['comment'] : undefined;
-    this.leaving.set(id, { row, next });
-    row.inert = true;
-    shrink(row, () => {
-      this.leaving.delete(id);
-      row.remove();
-    });
-    void send('comment', { comment: id, delete: true }).then(done => {
-      if (done) return;
-      this.leaving.delete(id);
-      row.remove();
-      this.drawn = '';
-      this.update();
-    });
+  /** Delete or Undo on a row, which keeps its place; the focus goes to the button that takes it back. */
+  private deleteOrUndo(row: HTMLElement, id: string, deleting: boolean): void {
+    this.swapped = id;
+    void deleteOrUndo(row, id, deleting, () => this.box.querySelector(`.going-row[data-comment="${CSS.escape(id)}"] ${deleting ? '.undo' : '[aria-label="Delete"]'}`));
+  }
+
+  /** A deleted comment's row: its file and line, muted and not a link, then "Comment deleted." and Undo. */
+  private deletedRow(thread: ThreadView, id: string): HTMLElement {
+    const where = placeOf(thread);
+    const item = el('li', { className: 'going-row deleted-row' });
+    item.dataset['comment'] = id;
+    item.append(
+      ...deletedLine(
+        () => {
+          this.deleteOrUndo(item, id, false);
+        },
+        el('span', { className: 'where', title: thread.file }, where),
+      ),
+    );
+    return item;
   }
 
   /** The thread's file and lines, or the file alone for a comment on the whole file; a link to it while it shows in a step. */
   private where(thread: ThreadView): HTMLElement {
-    const where = thread.lines ? `${baseName(thread.file)}:${linesLabel(thread.lines)}` : baseName(thread.file);
+    const where = placeOf(thread);
     return threadStep(thread) === undefined
       ? el('span', { className: 'where', title: thread.file }, where)
       : el('a', { className: 'where', href: '#', title: thread.lines ? thread.file : `${thread.file}: go to the comment`, onclick: (event: MouseEvent) => { event.preventDefault(); this.reveal({ thread: thread.id }); } }, where);
@@ -144,7 +152,7 @@ export class SummaryPane {
             'span',
             { className: 'comment-actions' },
             attrs(el('button', { type: 'button', className: 'icon-button', title: 'Edit', onclick: () => { this.reveal({ thread: thread.id, edit: comment.id }); } }, icon('edit')), { 'aria-label': 'Edit' }),
-            attrs(el('button', { type: 'button', className: 'icon-button', title: 'Delete', onclick: () => { this.delete(item, comment.id); } }, icon('trash')), { 'aria-label': 'Delete' }),
+            attrs(el('button', { type: 'button', className: 'icon-button', title: 'Delete', onclick: () => { this.deleteOrUndo(item, comment.id, true); } }, icon('trash')), { 'aria-label': 'Delete' }),
           ),
         ]
       : [];
@@ -247,7 +255,7 @@ export class SummaryPane {
         ),
       ];
     // A deleted comment takes its link with it.
-    const thread = comment === undefined ? undefined : state.view.threads.find(one => one.comments.some(said => said.id === comment));
+    const thread = comment === undefined ? undefined : threads().find(one => one.comments.some(said => said.id === comment && !said.deleted));
     const where = thread ? `${baseName(thread.file)}${thread.lines ? `:${linesLabel(thread.lines)}` : ''}` : '';
     const title = thread ? `${thread.file}${thread.lines ? ` ${linesWord(thread.lines)}` : ''}: go to the comment` : '';
     const link = !thread

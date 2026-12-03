@@ -4,7 +4,8 @@ import type { CommentView, ThreadView } from '../review';
 import { attrs, el } from './dom';
 import { colourLines } from './highlight';
 import { icon } from './icons';
-import { ago, goesOut, markdown, send, suggestionCode } from './state';
+import { fadeAside, swapIn } from './motion';
+import { ago, goesOut, live, markdown, send, state, suggestionCode } from './state';
 
 const initials = (handle: string) =>
   handle
@@ -92,6 +93,35 @@ function iconButton(name: 'edit' | 'trash', label: string, onclick: () => void):
   return attrs(el('button', { type: 'button', className: 'icon-button', title: label, onclick }, icon(name)), { 'aria-label': label });
 }
 
+/** What a deleted comment leaves in its place until its pane swaps: the bin, "Comment deleted." and Undo; `where` on the Summary. */
+export function deletedLine(onUndo: () => void, where?: HTMLElement): (Element | string)[] {
+  return [
+    icon('trash'),
+    ...(where ? [where] : []),
+    attrs(el('span', { className: 'deleted-text' }, 'Comment deleted.'), { role: 'status' }),
+    el('button', { type: 'button', className: 'undo', onclick: onUndo }, 'Undo'),
+  ];
+}
+
+/**
+ * Delete or Undo on `row`: it fades out, the server takes the change, the redraw puts the other line in its place and the focus moves to `then`.
+ * A deleted comment offers Undo while the pane shows.
+ */
+export async function deleteOrUndo(row: HTMLElement, id: string, deleting: boolean, then: () => HTMLElement | null | undefined): Promise<void> {
+  row.inert = true;
+  const fading = fadeAside(row);
+  await fading.finished.catch(() => {});
+  if (deleting) state.undoable.add(id);
+  const done = await send('comment', { comment: id, ...(deleting ? { delete: true } : { restore: true }) });
+  if (done && !deleting) state.undoable.delete(id);
+  if (done) then()?.focus();
+  else {
+    if (deleting) state.undoable.delete(id);
+    fading.cancel();
+    row.inert = false;
+  }
+}
+
 /** A thread under its line, or at the top of its file once outdated; it keeps its own state, such as an open reply, across the page's redraws. */
 export class ThreadBox {
   readonly box = el('div', { className: 'thread' });
@@ -114,7 +144,7 @@ export class ThreadBox {
   );
   private showResolved = false;
   private drawnFoot = '';
-  private readonly shown = new Map<string, { element: HTMLElement; key: string }>();
+  private readonly shown = new Map<string, { element: HTMLElement; key: string; deleted: boolean }>();
   private answering: HTMLElement | null = null;
   private editing: string | null = null;
   private replying = false;
@@ -186,18 +216,20 @@ export class ThreadBox {
       }
     let before: Element | null = null;
     for (const comment of thread.comments) {
-      const key = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, this.editing === comment.id, suggestionCode(thread)]);
+      const deleted = !!comment.deleted;
+      const key = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, deleted, this.editing === comment.id, suggestionCode(thread)]);
       const was = this.shown.get(comment.id);
       let element = was?.element;
       if (!was || (was.key !== key && this.editing !== comment.id) || (this.editing === comment.id && !was.element.querySelector('textarea'))) {
-        element = this.commentRow(comment);
-        if (was) was.element.replaceWith(element);
+        element = deleted ? this.deletedRow(comment.id) : this.commentRow(comment);
+        if (was?.deleted !== deleted && was?.element.isConnected) swapIn(was.element, element);
+        else if (was) was.element.replaceWith(element);
         else {
           if (this.shown.size) arrived.push(element);
           // An answer takes the place of its "Answering…" row.
           if (comment.answer) element.classList.add('arrive');
         }
-        this.shown.set(comment.id, { element, key });
+        this.shown.set(comment.id, { element, key, deleted });
       }
       if (element && (element.parentElement !== this.list || element.previousElementSibling !== before)) {
         if (before) before.after(element);
@@ -219,6 +251,8 @@ export class ThreadBox {
       this.answering = null;
     }
     this.drawFoot();
+    // A thread whose only comments are deleted keeps its box for the line, with nothing to reply to.
+    this.foot.hidden = !live(thread).length;
     return arrived.filter(element => !element.classList.contains('arrive'));
   }
 
@@ -227,6 +261,13 @@ export class ThreadBox {
     this.editing = id;
     this.update(this.thread);
     this.box.querySelector<HTMLElement>(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
+  }
+
+  private deletedRow(id: string): HTMLElement {
+    const row = el('div', { className: 'comment comment-deleted' });
+    row.dataset['comment'] = id;
+    row.append(...deletedLine(() => void deleteOrUndo(row, id, false, () => this.box.querySelector(`[data-comment="${CSS.escape(id)}"] [aria-label="Delete"]`))));
+    return row;
   }
 
   private commentRow(comment: CommentView): HTMLElement {
@@ -247,7 +288,7 @@ export class ThreadBox {
           iconButton('edit', 'Edit', () => {
             this.edit(comment.id);
           }),
-          iconButton('trash', 'Delete', () => void send('comment', { comment: comment.id, delete: true })),
+          iconButton('trash', 'Delete', () => void deleteOrUndo(row, comment.id, true, () => this.box.querySelector(`[data-comment="${CSS.escape(comment.id)}"] .undo`))),
         ),
       );
     const body =

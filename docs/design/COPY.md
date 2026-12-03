@@ -9,7 +9,7 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | `<branch>` / `#<N> <title>` | header label | branch in mono; number in secondary ink, title in sans |
 | `<branch>` · Walkthrough / `#<N> <title>` · Walkthrough | browser tab title | tells open walkthroughs apart; "Reviewing · " before it during the Opening |
 | N / M files viewed | header progress | **GH** |
-| Finish review | header, primary | **GH** ("Finish your review"); tooltip "Go to the Summary (G S)" |
+| Finish review | header, primary | **GH** ("Finish your review"); tooltip "Go to the Summary (G S)"; not shown during the Opening, ready included, until Start review (decision 45) |
 | Theme | menu | System, Light, Dark |
 | Colorblind | menu, checkbox in the Theme group | **GH** (GitHub's "colorblind" themes, spelt as GitHub spells it); decision 22; replaces "Colour-blind diff" |
 | End session | menu | |
@@ -65,6 +65,8 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | `<time>` (now, 2 days ago) | comment header | **GH** |
 | Edit | icon button | **GH** |
 | Delete | icon button | **GH** |
+| Comment deleted. | the line a deleted pending comment leaves in its place, in a step and on the Summary (after its `file:line` there) | decision 41; Notice, 12; a polite live region |
+| Undo | text button after it | decision 41; Button, 3; focus lands on it |
 | Reply… | thread reply field placeholder | **GH** |
 | Resolve | colleagues' threads | **GH** ("Resolve conversation") |
 | Ask AI | in a thread and in the composer | |
@@ -121,6 +123,15 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | It stopped before the review was done. Nothing was posted. | under the error title | |
 | Start it over in your agent: | under it | then the command and Copy command, as on the farewell (decision 10: no Try again) |
 | Wait, what?! · Hmm… · Nice. | the desk scene’s speech bubbles (decorative; the SVG’s accessible name is “The AI at its desk, reading the change”) | |
+| Description | heads the description box, before the author and when; the folded row at the top of step 1 | **GH**; decisions 38, 40, 45 |
+| `<author>` `<time>` | the description box's header, after the avatar | the author's handle and when they opened it, as GitHub shows them |
+| `<the author's description>` | the description box | the author's Markdown, shown as it is: never rewritten, cut or summarised; no cap |
+| No description provided. | the description box, when the description is empty | **GH**; the commits follow |
+| Commits N | section heading on your own branch, and after an empty description; the folded row on your own branch | **GH**; N in a counter |
+| `<commit subject>` `<short SHA>` | one row per commit, oldest first | the author's words, as they are; SHA in mono, 7 characters |
+| The walkthrough is ready | status title once ready; the new-comment pill when the status is out of view | decision 39; Notice, 12 |
+| Start review | primary button under "The walkthrough is ready" | decisions 43, 45; Button, 3; opens step 1; the only primary until you start |
+| Your turn | the desk scene's speech bubble once the review is ready (decorative; the SVG's accessible name is “The AI turns to you: your turn”) | decision 44 |
 
 ## After the session
 

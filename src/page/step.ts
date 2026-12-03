@@ -1,6 +1,7 @@
-// A step: its title, "Look at:", the AI's explanation, the author's screenshot, its files, then the steps before and after it.
+// A step: the description folded at the top of step 1, its title, "Look at:", the AI's explanation, the author's screenshot, its files, then the steps before and after it.
 import type { Since } from '../review';
 import type { Step } from '../walkthrough';
+import { descriptionRow } from './description';
 import { attrs, el } from './dom';
 import { drawFiles, type FilePane, type Shows } from './files';
 import { icon } from './icons';
@@ -37,7 +38,8 @@ export class StepPane {
   update(shows: Shows, go: (address: string) => void): HTMLElement[] {
     // The pane outlives a recording that keeps its diff, so its head follows the step as recorded now.
     const step = state.view.steps.find(one => one.id === this.step.id) ?? this.step;
-    const key = JSON.stringify([step.title, step.explanation, step.look, step.screenshot, this.more]);
+    const { description, commits, steps } = state.view;
+    const key = JSON.stringify([step.title, step.explanation, step.look, step.screenshot, this.more, steps[0]?.id === step.id && [description, commits]]);
     if (key !== this.drawnHead) {
       this.drawnHead = key;
       this.drawHead(step);
@@ -71,7 +73,10 @@ export class StepPane {
         el('span', { className: 'look-label' }, pointer.label),
       ),
     );
+    const { description, commits, steps } = state.view;
+    const row = steps[0]?.id === step.id ? descriptionRow(description, commits) : null;
     this.head.replaceChildren(
+      ...(row ? [row] : []),
       el('h1', { className: 'step-title', tabIndex: -1 }, step.title),
       ...(look.length ? [el('div', { className: 'look' }, el('span', { className: 'look-at' }, 'Look at:'), ...look)] : []),
       explanation,
