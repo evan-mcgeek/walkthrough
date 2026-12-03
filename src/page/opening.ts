@@ -1,4 +1,5 @@
 // The Opening: what the page shows until the session runs `walkthrough ready`, or the session gone before it did.
+import { commitsBox, descriptionBox, foldBox } from './description';
 import { attrs, el } from './dom';
 import { deskScene } from './desk';
 import { commandBox } from './end';
@@ -11,30 +12,42 @@ export class Opening {
   private drawn = '';
 
   update(): void {
-    const { sessionGone, changedFiles, pr } = state.view;
-    const key = JSON.stringify([sessionGone, changedFiles, pr?.number]);
+    const { sessionGone, changedFiles, pr, description, commits } = state.view;
+    const key = JSON.stringify([sessionGone, changedFiles, pr?.number, description, commits]);
     if (key === this.drawn) return;
     this.drawn = key;
-    const files = plural(changedFiles.length, 'changed file');
     if (sessionGone) {
       this.scene?.stop();
       this.scene = null;
-      this.box.replaceChildren(this.failed(), this.fileList(files));
-      return;
-    }
-    this.scene ??= deskScene();
-    this.box.replaceChildren(
-      this.scene.box,
-      attrs(
-        el(
+    } else this.scene ??= deskScene();
+    const status = this.scene
+      ? el(
           'div',
-          {},
-          el('h1', { className: 'opening-title' }, 'Preparing the walkthrough'),
-          el('p', { className: 'opening-line' }, 'The AI is finishing its review, usually within a minute.'),
-        ),
-        { role: 'status' },
+          { className: 'status-band' },
+          this.scene.box,
+          attrs(
+            el(
+              'div',
+              { className: 'status-words' },
+              el('h1', { className: 'opening-title' }, 'Preparing the walkthrough'),
+              el('p', { className: 'opening-line' }, 'The AI is finishing its review, usually within a minute.'),
+            ),
+            { role: 'status' },
+          ),
+        )
+      : this.failed();
+    // Your own change has no description, and an empty one says so: the commits stand in for it.
+    const text = [
+      ...(description ? [descriptionBox(description)] : []),
+      ...(commits.length && !description?.body.trim() ? [commitsBox(commits)] : []),
+    ];
+    this.box.replaceChildren(
+      el(
+        'div',
+        { className: 'opening-columns' },
+        el('div', { className: 'opening-reading' }, status, ...(text.length ? [el('div', { className: 'opening-text' }, ...text)] : [])),
+        el('div', { className: 'opening-files' }, this.fileList()),
       ),
-      this.fileList(files),
     );
   }
 
@@ -63,13 +76,15 @@ export class Opening {
     );
   }
 
-  private fileList(files: string): HTMLElement {
+  private fileList(): HTMLElement {
     const { changedFiles } = state.view;
     const sum = (key: 'additions' | 'deletions') => changedFiles.reduce((total, one) => total + (one[key] ?? 0), 0);
-    return el(
-      'section',
-      { className: 'changed-files' },
-      el('h2', {}, files, el('span', { className: 'changed-total' }, `+${String(sum('additions'))} −${String(sum('deletions'))}`)),
+    return foldBox(
+      'changed files',
+      [
+        el('span', { className: 'box-label' }, plural(changedFiles.length, 'changed file')),
+        el('span', { className: 'changed-total' }, `+${String(sum('additions'))} −${String(sum('deletions'))}`),
+      ],
       el(
         'ul',
         {},
@@ -84,6 +99,7 @@ export class Opening {
           ),
         ),
       ),
+      'changed-files',
     );
   }
 }

@@ -2103,6 +2103,10 @@ tr.flash td,
   color: var(--ink-secondary);
 }
 
+.markdown blockquote > :last-child {
+  margin-bottom: 0;
+}
+
 .markdown a {
   color: var(--accent-text);
   text-decoration-thickness: 1px;
