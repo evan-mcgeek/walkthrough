@@ -1,5 +1,5 @@
-// What the session records besides its steps: its own comments, colleagues' threads and the acceptance criteria; this checks shape only.
-import { fieldsOf, filled, parseList } from './input';
+// What the session records besides its steps: its own comments, colleagues' threads, the acceptance criteria and a pull request's description; this checks shape only.
+import { fieldsOf, filled, parseFields, parseList } from './input';
 import { isLines, type Place, placeIn } from './lines';
 import { withoutPrefix } from './review';
 import { lookShown } from './steps';
@@ -25,12 +25,26 @@ export function parseComments(text: string, walkthrough: Walkthrough): { place: 
 
 const isTime = (value: unknown): value is string => filled(value) && !Number.isNaN(Date.parse(value));
 
-function said(fields: Record<string, unknown>, name: string): Said {
-  const { author, at, body } = fields;
+function authored(fields: Record<string, unknown>, name: string): Omit<Said, 'body'> {
+  const { author, at } = fields;
   if (!filled(author)) throw new Error(`${name} needs an author`);
   if (!isTime(at)) throw new Error(`${name} needs a time, such as 2026-11-23T09:30:00Z`);
+  return { author: author.trim(), at };
+}
+
+function said(fields: Record<string, unknown>, name: string): Said {
+  const { body } = fields;
+  const by = authored(fields, name);
   if (!filled(body)) throw new Error(`${name} needs a body`);
-  return { author: author.trim(), at, body };
+  return { ...by, body };
+}
+
+/** Kept exactly as the author wrote it, and empty when they wrote none. */
+export function parseDescription(text: string): Said {
+  const fields = parseFields(text, 'the description');
+  const by = authored(fields, 'the description');
+  if (typeof fields['body'] !== 'string') throw new Error('the description needs a body, "" when the author wrote none');
+  return { ...by, body: fields['body'] };
 }
 
 export function parseThreads(text: string, walkthrough: Walkthrough): Thread[] {

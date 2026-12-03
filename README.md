@@ -141,7 +141,7 @@ The plugin's hook approves only `walkthrough` commands and the session's writes 
 | --- | --- |
 | `start` | Starts or resumes a walkthrough and serves its page; `--pr <number>` makes it a pull request, `--yours` one you opened. |
 | `files` | Lists the changed files. |
-| `steps`, `comment`, `threads`, `criteria` | Record the steps, the AI's comments, colleagues' threads and the acceptance criteria. |
+| `steps`, `comment`, `threads`, `criteria`, `description` | Record the steps, the AI's comments, colleagues' threads, the acceptance criteria and a pull request's description. |
 | `open`, `ready` | Open the page; show the whole walkthrough once the review is done. |
 | `listen`, `say` | Wait for Ask AI and the submit; answer in the thread. |
 | `comments`, `posted`, `resolve` | Print what goes out; record that it went out, and where; resolve the AI's own comment once the code fixes it. |

@@ -10,7 +10,7 @@ const sceneMotion = (page: Page) => page.locator('.desk-scene').evaluate(scene =
 const listenerFile = (repo: Repo) =>
   path.join(repo.state, fs.readdirSync(repo.state).find(name => name.startsWith('shop-')) ?? '', 'branch-feature%2Flogin', 'listener.json');
 
-test('the Opening shows until ready, then the whole walkthrough appears at once; under reduced motion the scene stands still', async ({ page, repo, url }) => {
+test('the Opening shows until you start the walkthrough once it is ready; under reduced motion the scene stands still', async ({ page, repo, url }) => {
   await open(page, url);
   const main = page.locator('#main');
 
@@ -23,7 +23,7 @@ test('the Opening shows until ready, then the whole walkthrough appears at once;
   await expect(page.getByText('Steps appear here when the AI is done.')).toBeVisible();
   await expect(page).toHaveTitle('Reviewing · feature/login · Walkthrough');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-reading.svg');
-  for (const head of ['reading', 'awake', 'done', 'ended', 'asleep'])
+  for (const head of ['reading', 'turn', 'awake', 'done', 'ended', 'asleep'])
     expect((await page.request.get(new URL(`favicon-${head}.svg`, url).href)).headers()['content-type']).toBe('image/svg+xml');
   expect(await sceneMotion(page)).toBeGreaterThan(0);
 
@@ -39,14 +39,23 @@ test('the Opening shows until ready, then the whole walkthrough appears at once;
 
   expect(repo.run('ready').status).toBe(0);
 
+  await expect(main.getByRole('heading', { level: 1, name: 'The walkthrough is ready' })).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: 'Login' })).toHaveCount(0);
+  await expect(page.locator('.files-viewed')).toContainText('0 / 2 files viewed');
+  await expect(page.locator('.ai-reviewing')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Finish review' })).toBeHidden();
+  await expect(page.locator('.step-row', { hasText: 'Login' })).toBeVisible();
+  await expect(page).toHaveTitle('feature/login · Walkthrough');
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-turn.svg');
+
+  await main.getByRole('button', { name: 'Start review' }).click();
+
   await expect(main.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
   await expect(page.getByText('Everyone gets in.')).toBeVisible();
   await expect(page.getByRole('button', { name: /new comment/ })).toBeHidden();
-  await expect(page.locator('.files-viewed')).toContainText('0 / 2 files viewed');
-  await expect(page.locator('.ai-reviewing')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Finish review' })).toBeVisible();
   await expect(page.locator('.opening')).toHaveCount(0);
   await expect(page.locator('.desk-scene')).toHaveCount(0);
-  await expect(page).toHaveTitle('feature/login · Walkthrough');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-awake.svg');
 });
 

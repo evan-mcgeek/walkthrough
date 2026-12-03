@@ -91,6 +91,9 @@ test('the behind line shows within a poll of a commit on the branch, on the Open
   await expect(behind.locator('code')).toHaveText('/walkthrough:update');
   await expect(behind.getByRole('button', { name: 'Copy command' })).toBeVisible();
   record(repo, STEPS);
+  await expect(page.getByRole('heading', { level: 1, name: 'The walkthrough is ready' })).toBeVisible();
+  await expect(behind).toBeVisible();
+  await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
   await expect(behind).toBeVisible();
   await page.getByRole('link', { name: 'Finish review' }).click();
