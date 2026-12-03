@@ -1,60 +1,102 @@
-// The Opening: what the page shows until the session runs `walkthrough ready`, or the session gone before it did.
+// The Opening: what the page shows until you start the walkthrough, ready or not yet, or the session gone before it was ready.
 import { commitsBox, descriptionBox, foldBox } from './description';
 import { attrs, el } from './dom';
-import { deskScene } from './desk';
+import { deskScene, turnScene } from './desk';
 import { commandBox } from './end';
 import { icon } from './icons';
+import { animate, FADE_IN, fadeOut } from './motion';
 import { plural, state } from './state';
+
+type Status = { box: HTMLElement; ready: () => void; stop: () => void };
 
 export class Opening {
   readonly box = el('div', { className: 'opening' });
-  private scene: ReturnType<typeof deskScene> | null = null;
+  /** Whether the status is on screen; the pill stands in for it while it is not. */
+  statusShown = true;
+  private readonly reading = el('div', { className: 'opening-reading' });
+  private readonly files = el('div', { className: 'opening-files' });
+  private status: Status | null = null;
+  private readonly seen = new IntersectionObserver(([entry]) => {
+    this.statusShown = !!entry?.isIntersecting;
+    this.moved();
+  });
   private drawn = '';
 
-  update(): void {
-    const { sessionGone, changedFiles, pr, description, commits } = state.view;
-    const key = JSON.stringify([sessionGone, changedFiles, pr?.number, description, commits]);
-    if (key === this.drawn) return;
-    this.drawn = key;
-    if (sessionGone) {
-      this.scene?.stop();
-      this.scene = null;
-    } else this.scene ??= deskScene();
-    const status = this.scene
-      ? el(
-          'div',
-          { className: 'status-band' },
-          this.scene.box,
-          attrs(
-            el(
-              'div',
-              { className: 'status-words' },
-              el('h1', { className: 'opening-title' }, 'Preparing the walkthrough'),
-              el('p', { className: 'opening-line' }, 'The AI is finishing its review, usually within a minute.'),
-            ),
-            { role: 'status' },
-          ),
-        )
-      : this.failed();
-    // Your own change has no description, and an empty one says so: the commits stand in for it.
-    const text = [
-      ...(description ? [descriptionBox(description)] : []),
-      ...(commits.length && !description?.body.trim() ? [commitsBox(commits)] : []),
-    ];
-    this.box.replaceChildren(
-      el(
-        'div',
-        { className: 'opening-columns' },
-        el('div', { className: 'opening-reading' }, status, ...(text.length ? [el('div', { className: 'opening-text' }, ...text)] : [])),
-        el('div', { className: 'opening-files' }, this.fileList()),
-      ),
-    );
+  /** `start` opens the walkthrough; `moved` hears when the status leaves the screen or comes back. */
+  constructor(
+    private readonly start: () => void,
+    private readonly moved: () => void,
+  ) {
+    this.box.append(el('div', { className: 'opening-columns' }, this.reading, this.files));
   }
 
-  /** Lets the scene go, once the walkthrough shows. */
+  update(): void {
+    const { sessionGone, changedFiles, pr, description, commits, ready } = state.view;
+    const key = JSON.stringify([sessionGone, changedFiles, pr?.number, description, commits]);
+    if (key !== this.drawn) {
+      this.drawn = key;
+      if (sessionGone) this.stop();
+      // The status stays in the page while the rest is drawn again, so its scene plays on.
+      const status = sessionGone ? this.failed() : (this.status ??= this.band()).box;
+      if (this.reading.firstElementChild !== status) this.reading.replaceChildren(status);
+      while (status.nextSibling) status.nextSibling.remove();
+      // Your own change has no description, and an empty one says so: the commits stand in for it.
+      const text = [
+        ...(description ? [descriptionBox(description)] : []),
+        ...(commits.length && !description?.body.trim() ? [commitsBox(commits)] : []),
+      ];
+      if (text.length) this.reading.append(el('div', { className: 'opening-text' }, ...text));
+      this.files.replaceChildren(this.fileList());
+    }
+    if (ready) this.status?.ready();
+  }
+
+  /** Lets the scenes go, once the walkthrough shows. */
   stop(): void {
-    this.scene?.stop();
-    this.scene = null;
+    this.status?.stop();
+    this.status = null;
+    this.seen.disconnect();
+    this.statusShown = true;
+  }
+
+  /** The scene beside the title and its line; ready, Your turn beside "The walkthrough is ready" and Start review, at one height. */
+  private band(): Status {
+    const desk = deskScene();
+    let turn: ReturnType<typeof turnScene> | null = null;
+    const title = el('span', {}, 'Preparing the walkthrough');
+    // Each slot holds both of its states, the one not shown hidden, so the status keeps its height when it changes.
+    const sizer = el('span', { className: 'off' }, 'The walkthrough is ready');
+    const line = el('p', { className: 'opening-line' }, 'The AI is finishing its review, usually within a minute.');
+    const button = el('button', { type: 'button', className: 'btn primary start-review', onclick: this.start }, 'Start review', icon('chevron-right'));
+    const go = el('p', { className: 'status-go off' }, button);
+    const scenes = el('div', { className: 'status-scene' }, desk.box);
+    const words = el(
+      'div',
+      { className: 'status-words' },
+      attrs(el('div', { className: 'status-live' }, el('h1', { className: 'opening-title status-swap' }, title, sizer)), { role: 'status' }),
+      el('div', { className: 'status-swap' }, line, go),
+    );
+    this.seen.observe(words);
+    return {
+      box: el('div', { className: 'status-band' }, scenes, words),
+      ready: () => {
+        if (turn) return;
+        turn = turnScene();
+        scenes.append(turn.box);
+        // The scene crossfades to Your turn; the words change in place.
+        animate(turn.box, 'scene-in', FADE_IN, { ms: 'base', curve: 'linear' });
+        fadeOut(desk.box, 'base', desk.stop);
+        title.textContent = 'The walkthrough is ready';
+        sizer.textContent = 'Preparing the walkthrough';
+        line.classList.add('off');
+        go.classList.remove('off');
+        animate(words, 'words-in', FADE_IN, { ms: 'base', curve: 'linear' });
+      },
+      stop: () => {
+        desk.stop();
+        turn?.stop();
+      },
+    };
   }
 
   private failed(): HTMLElement {

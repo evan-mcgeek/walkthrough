@@ -288,7 +288,7 @@ describe('walkthrough open and ready', () => {
     expect(repo.opened()).toEqual([url]);
     expect(repo.run('ready').stdout).toBe('The walkthrough is ready; the page shows it whole.\n');
     expect(repo.opened()).toEqual([url]);
-    expect(await shownAt(url)).toMatchObject({ ready: true, changedFiles: [] });
+    expect(await shownAt(url)).toMatchObject({ ready: true, changedFiles: [{ path: 'app.ts' }, { path: 'login.ts' }] });
 
     repo.run('stop');
     repo = makeRepo();

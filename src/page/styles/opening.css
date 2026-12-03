@@ -47,6 +47,25 @@
   margin: 0;
 }
 
+/* Each slot holds both of its states, the one not shown hidden, so the status keeps one height: the scenes crossfade in one place. */
+.status-scene,
+.status-swap {
+  display: grid;
+}
+
+.status-scene > *,
+.status-swap > * {
+  grid-area: 1 / 1;
+}
+
+.status-swap > .off {
+  visibility: hidden;
+}
+
+.status-go {
+  margin: 0;
+}
+
 @container (max-width: 559px) {
   .status-band {
     grid-template-columns: minmax(0, 1fr);
@@ -457,6 +476,10 @@
   }
 
   .fold-head {
+    min-height: 44px;
+  }
+
+  .start-review {
     min-height: 44px;
   }
 }
@@ -1342,5 +1365,142 @@
   .desk6 .ck,
   .desk6 .bh {
     opacity: 0;
+  }
+}
+
+/* Your turn, once the review is ready: played once (2.4s), then held; under reduced motion its last frame. */
+
+.turn6 .th {
+  transform-origin: 246px 100px;
+  animation: tth 2.4s linear both;
+}
+
+.turn6 .te {
+  transform-origin: 235px 64px;
+  animation: tte 2.4s linear both;
+}
+
+.turn6 .tg {
+  transform-origin: 190px 138px;
+  animation: ttg 2.4s linear both;
+}
+
+.turn6 .ts {
+  animation: tts 2.4s linear both;
+}
+
+.turn6 .tb {
+  transform-origin: 259px 13px;
+  animation: ttb 2.4s linear both;
+}
+
+@keyframes tth {
+  0% {
+    transform: translate(-1px, 1px) rotate(-1.5deg);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20.83% {
+    transform: none;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes tte {
+  0% {
+    transform: translate(-4px, 0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  20.83% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+  25.83% {
+    transform: translate(2px, 0) scale(1, 1);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  29.17% {
+    transform: translate(2px, 0) scale(1, 0.1);
+  }
+  34.17% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+  100% {
+    transform: translate(2px, 0) scale(1, 1);
+  }
+}
+
+@keyframes ttg {
+  0% {
+    transform: none;
+  }
+  31.25% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  50% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+  64.58% {
+    transform: translate(13px, -42px) rotate(-32deg);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  75% {
+    transform: translate(13px, -40px) rotate(-20deg);
+  }
+  85.42% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+  100% {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+}
+
+@keyframes tts {
+  0% {
+    opacity: 0;
+  }
+  37.5% {
+    opacity: 0;
+  }
+  43.75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes ttb {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  43.75% {
+    opacity: 0;
+    transform: scale(0.6);
+    animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  52.08% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn6 .te {
+    transform: translate(2px, 0);
+  }
+
+  .turn6 .tg {
+    transform: translate(13px, -42px) rotate(-32deg);
+  }
+
+  .desk6.turn6 .bub {
+    opacity: 1;
   }
 }
