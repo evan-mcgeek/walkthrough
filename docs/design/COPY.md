@@ -219,6 +219,7 @@ Strings the built page already shows, added here so the list is complete. Cap as
 
 | String | Where | Cap | Note |
 |---|---|---|---|
+| All walkthroughs | the header's mark, a link to the list; accessible name and tooltip | Button, 3 | as GitHub's mark goes home |
 | Menu | the header's … button and its menu, accessible name | Button, 3 | |
 | Changes | the changes switch's menu, accessible name | Button, 3 | |
 | Finish | the header's Finish review at 390 | Button, 3 | **GH** |

@@ -262,6 +262,11 @@ textarea {
   height: 18px;
 }
 
+/* A link with room to hover, its icon where the header's edge puts it. */
+.app-header .mark {
+  margin-inline-start: calc(-1 * var(--s1));
+}
+
 .logo {
   display: inline-flex;
   align-items: center;
@@ -2575,6 +2580,10 @@ tr.flash td,
   .menu-item {
     min-width: 44px;
     min-height: 44px;
+  }
+
+  .app-header .mark {
+    margin-inline-start: -13px;
   }
 
   /* The header keeps Finish small to the eye; its target reaches the header's full 44px. */

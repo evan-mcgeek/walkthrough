@@ -2,7 +2,7 @@
 import type { WalkthroughView } from '../review';
 import { DEFAULT_VIEWER } from '../viewer';
 import { chooseViewer, loadViewer } from './appearance';
-import { attrs, el, menuKeys, postQuietly, region, showAlert, stopReading } from './dom';
+import { attrs, el, menuKeys, post, postQuietly, region, showAlert, stopReading } from './dom';
 import { commandBox, type Ending, endScreen } from './end';
 import { type FilePane, goTo, pick, setViewed } from './files';
 import { icon } from './icons';
@@ -266,8 +266,15 @@ let changeLabel: HTMLElement = el('span');
 const changesSwitch = new ChangesSwitch();
 const behindLine = attrs(el('div', { className: 'behind', hidden: true }), { role: 'status' });
 header.after(behindLine);
+// Home, as GitHub's mark is: the repo's walkthroughs, in this tab so Back returns.
+const toList = el('a', { className: 'icon-button mark', href: '#', title: 'All walkthroughs' }, icon('mark'));
+toList.onclick = async event => {
+  event.preventDefault();
+  const answer = await post(PAGE, 'list', {});
+  if (answer) location.assign(((await answer.json()) as { url: string }).url);
+};
 header.append(
-  attrs(el('span', { className: 'mark' }, icon('mark')), { 'aria-hidden': 'true' }),
+  attrs(toList, { 'aria-label': 'All walkthroughs' }),
   attrs(el('button', { type: 'button', className: 'icon-button steps-button', onclick: toggleDrawer }, icon('sidebar')), {
     'aria-label': 'Steps and files',
     'aria-expanded': 'false',
