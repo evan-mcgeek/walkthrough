@@ -1,5 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
-import { expect, open, test } from './walkthrough';
+import type { Repo } from '../test/helpers';
+import { expect, open, record, test } from './walkthrough';
 
 const twoDaysAgo = () => new Date(Date.now() - 2 * 86_400_000).toISOString();
 
@@ -158,6 +159,118 @@ test.describe('at 390', () => {
     expect((words?.y ?? 0) >= (scene?.y ?? 0) + (scene?.height ?? 0)).toBe(true);
     expect((files?.y ?? 0) > (text?.y ?? 0) + (text?.height ?? 0)).toBe(true);
     expect((await page.locator('.changed-files .fold-head').boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(await page.locator('#main').evaluate(main => main.scrollWidth - main.clientWidth)).toBe(0);
+  });
+});
+
+const TWO_STEPS = [
+  { title: 'Login', explanation: 'Adds login.', files: ['login.ts'] },
+  { title: 'App', explanation: 'Wires login in.', files: ['app.ts'] },
+];
+
+/** The walkthrough in two steps, opened from the Opening with Start review. */
+async function startReview(page: Page, repo: Repo, url: string): Promise<void> {
+  await open(page, url);
+  record(repo, TWO_STEPS);
+  await page.getByRole('button', { name: 'Start review' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
+}
+
+test.describe('step 1, a pull request', () => {
+  test.use({ args: ['--pr', '212', '--title', 'Due dates for tasks'] });
+
+  test('the description is a closed row above the title that opens to what the Opening showed, and holds while you move', async ({ page, repo, url }) => {
+    expect(repo.record({ author: 'ryo-t', at: twoDaysAgo(), body: LONG }, 'description').status).toBe(0);
+    await open(page, url);
+    await expect(page.locator('.description-box code[data-coloured]')).toBeAttached();
+    const shown = await page.locator('.description-box .box-body').innerHTML();
+    record(repo, TWO_STEPS);
+    await page.getByRole('button', { name: 'Start review' }).click();
+    const title = page.getByRole('heading', { level: 1, name: 'Login' });
+    await expect(title).toBeVisible();
+
+    const row = page.locator('.description-row');
+    const head = row.getByRole('button', { name: /^Description/ });
+    await expect(head).toHaveText(/^Description\s*RT\s*ryo-t\s*2 days ago$/);
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect(row.locator('.fold-body')).toHaveJSProperty('inert', true);
+    expect(await foldedHeight(row)).toBe(0);
+    const [box, heading] = await Promise.all([row.boundingBox(), title.boundingBox()]);
+    expect(Math.round((heading?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0))).toBe(24);
+    expect((await head.boundingBox())?.height).toBe(40);
+    // The row's header is no heading; the author's own headings sit in its body.
+    expect(await page.locator('#main :is(h1, h2, h3, h4, h5, h6, [role="heading"]):not(.fold-body *)').first().evaluate(heading => heading.textContent)).toBe('Login');
+    // After the Opening it is the one place the description shows.
+    await expect(page.getByText('Description', { exact: true })).toHaveCount(1);
+
+    await head.press('Enter');
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(head).toBeFocused();
+    await expect(head).toHaveCSS('outline-style', 'solid');
+    await expect.poll(() => foldedHeight(row)).toBeGreaterThan(300);
+    await expect.poll(() => row.locator('.box-body').innerHTML()).toBe(shown);
+    await expect(row.locator('.commit-list')).toHaveCount(0);
+
+    await page.locator('.step-row', { hasText: 'App' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'App' })).toBeVisible();
+    await expect(page.locator('.description-row')).toHaveCount(0);
+    await expect(page.getByText('Description', { exact: true })).toHaveCount(0);
+
+    await page.locator('.step-row', { hasText: 'Login' }).click();
+    await expect(title).toBeVisible();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await head.click();
+    await expect(head).toHaveAttribute('aria-expanded', 'false');
+    await expect.poll(() => foldedHeight(row)).toBe(0);
+  });
+
+  test('an empty description opens to "No description provided." and the commits', async ({ page, repo, url }) => {
+    expect(repo.record({ author: 'ryo-t', at: twoDaysAgo(), body: '' }, 'description').status).toBe(0);
+    await startReview(page, repo, url);
+    const row = page.locator('.description-row');
+    await row.getByRole('button', { name: /^Description/ }).click();
+    await expect(row.locator('.description-empty')).toHaveText('No description provided.');
+    await expect(row.locator('.fold-inner .box-head')).toHaveText(/^Commits\s*1$/);
+    await expect(row.locator('.commit-list li')).toHaveText([/^Add login\s*[0-9a-f]{7}$/]);
+  });
+});
+
+test('on your own branch step 1 starts with the commits, folded, and J and K pass over them', async ({ page, repo, url }) => {
+  await startReview(page, repo, url);
+  const row = page.locator('.description-row');
+  const head = row.getByRole('button', { name: /^Commits/ });
+  await expect(head).toHaveText(/^Commits\s*1$/);
+  await expect(head).toHaveAttribute('aria-expanded', 'false');
+  await head.click();
+  await expect(row.locator('.commit-list li')).toHaveText([/^Add login\s*[0-9a-f]{7}$/]);
+  await expect(row.locator('.box-body')).toHaveCount(0);
+
+  await page.keyboard.press('j');
+  await expect(page.locator('.file.on')).toHaveAttribute('data-file', 'login.ts');
+  await page.keyboard.press('j');
+  await expect(page.getByRole('heading', { level: 1, name: 'App' })).toBeVisible();
+  await expect(page.locator('.file.on')).toHaveAttribute('data-file', 'app.ts');
+  await page.keyboard.press('k');
+  await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
+  await expect(page.locator('.file.on')).toHaveAttribute('data-file', 'login.ts');
+  await page.keyboard.press('k');
+  await expect(page.locator('.file.on')).toHaveAttribute('data-file', 'login.ts');
+  await expect(head).not.toBeFocused();
+});
+
+test.describe('step 1 at 390', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, args: ['--pr', '212', '--title', 'Due dates for tasks'] });
+
+  test('the row is a 44px target and opens without scrolling sideways', async ({ page, repo, url }) => {
+    expect(repo.record({ author: 'ryo-t', at: twoDaysAgo(), body: LONG }, 'description').status).toBe(0);
+    await startReview(page, repo, url);
+    const row = page.locator('.description-row');
+    const head = row.getByRole('button', { name: /^Description/ });
+    expect((await head.boundingBox())?.height).toBeGreaterThanOrEqual(44);
+    await head.tap();
+    await expect(head).toHaveAttribute('aria-expanded', 'true');
+    await expect(row.locator('.description-body h2').first()).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     expect(await page.locator('#main').evaluate(main => main.scrollWidth - main.clientWidth)).toBe(0);
   });
