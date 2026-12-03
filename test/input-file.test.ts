@@ -48,6 +48,20 @@ describe('recording from a file', () => {
     expect(fs.readdirSync(inbox)).toEqual([]);
   });
 
+  test('a refused file stays in the inbox to be fixed, and is used up once it records', () => {
+    repo = makeRepo();
+    const inbox = inboxOf(repo.run('start'));
+    const file = path.join(inbox, 'steps.json');
+    fs.writeFileSync(file, JSON.stringify([{ ...ONE_STEP[0], files: ['login.ts'] }]));
+
+    expect(repo.run('steps', '--file', file).stderr).toContain('no step has app.ts');
+    expect(fs.existsSync(file)).toBe(true);
+
+    fs.writeFileSync(file, JSON.stringify(ONE_STEP));
+    expect(repo.run('steps', '--file', file).stdout).toContain('Recorded 1 step');
+    expect(fs.existsSync(file)).toBe(false);
+  });
+
   test('a file outside an inbox is read and kept', () => {
     repo = makeRepo();
     repo.run('start');

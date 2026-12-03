@@ -49,7 +49,7 @@ export const GUIDE = `walkthrough start [--target <branch> | --base <rev> --head
 
 Recording from files
   steps, comment, threads, criteria, description and policy save read the file --file names, or standard input without it; say takes its text on the command line or from --file.
-  Write each file with your file tool into the inbox start printed, then pass its path; the command removes it once read.
+  Write each file with your file tool into the inbox start printed, then pass its path; the command removes it once it records, and leaves a refused one to fix and pass again.
   Lines are numbered as in the file at the head, and must be in the step's diff; leave "lines" out of a comment or thread on the whole file.
   Text is Markdown, shown without raw HTML or images.
 
@@ -65,6 +65,7 @@ walkthrough steps --file <file>
   Download it into the inbox first; it must be a PNG, JPEG, GIF or WebP image of at most 5 MB. Recording copies it and removes the inbox file.
   Recorded again, a step that keeps its id keeps its screenshot unless given a new one, or "screenshot": null to remove it.
   A step keeps its id while it keeps most of its files, so the person's Viewed marks and comments follow it.
+  On a large change it can take minutes, as it searches the repo for copied code; wait for it.
 ${JSON.stringify(steps, null, 2)}
 
 walkthrough open

@@ -6,7 +6,7 @@ import { changedFiles, diffOf } from './change';
 import { withCopies } from './copies';
 import { fieldsOf, filled, parseList } from './input';
 import { inInbox } from './paths';
-import { shownLines } from './lines';
+import { shownIn, shownLines } from './lines';
 import type { Look, Step, Walkthrough } from './walkthrough';
 
 export type StepInput = Pick<Step, 'title' | 'explanation' | 'files' | 'folded' | 'look'> & {
@@ -147,7 +147,12 @@ export async function buildSteps(cwd: string, dir: string, walkthrough: Walkthro
     }),
   );
   const astray = steps.flatMap((step, at) =>
-    step.look.filter(one => !lookShown(step, one)).map(one => `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff`),
+    step.look
+      .filter(one => !lookShown(step, one))
+      .map(one => {
+        const shown = step.files.includes(one.file) ? shownLines(step, one.file) : null;
+        return `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shown)}`;
+      }),
   );
   if (astray.length) throw new Error(`the steps were not recorded:\n  ${astray.join('\n  ')}`);
   for (const shot of shots)
