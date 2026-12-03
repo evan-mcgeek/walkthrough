@@ -27,6 +27,11 @@ const criteria = [
   { text: 'Date picker works on phones', status: 'not-checked', reason: 'Needs the running app.' },
   { text: 'Optional due date on create and edit', status: 'met', file: 'src/api/tasks.ts', lines: [19, 22] },
 ];
+const description = {
+  author: 'ryo-t',
+  at: '2026-11-21T14:05:00Z',
+  body: '## Why\n\nTasks need a due date so the list can show what is overdue.\n\n- [x] Create and edit\n- [ ] Date picker on phones',
+};
 
 export const GUIDE = `walkthrough start [--target <branch> | --base <rev> --head <rev> --label <text>] [--pr <number> [--title <text>] [--yours]]
   Starts or resumes a walkthrough and serves its page without opening it; nothing is checked out.
@@ -43,7 +48,7 @@ export const GUIDE = `walkthrough start [--target <branch> | --base <rev> --head
   or "in the submitted review" or "sent to the agent" in place of "pending", from what it saved.
 
 Recording from files
-  steps, comment, threads, criteria and policy save read the file --file names, or standard input without it; say takes its text on the command line or from --file.
+  steps, comment, threads, criteria, description and policy save read the file --file names, or standard input without it; say takes its text on the command line or from --file.
   Write each file with your file tool into the inbox start printed, then pass its path; the command removes it once read.
   Lines are numbered as in the file at the head, and must be in the step's diff; leave "lines" out of a comment or thread on the whole file.
   Text is Markdown, shown without raw HTML or images.
@@ -86,6 +91,13 @@ walkthrough criteria --file <file>
   partly and not-met need comment, the id walkthrough comment printed for your comment that closes the gap, and missing: what is missing, in 12 words, never the fix.
   met needs the file and lines that meet it, in a step's diff; the page opens them as a Look at pointer does. not-checked needs reason: why, in 8 words.
 ${JSON.stringify(criteria, null, 2)}
+
+walkthrough description --file <file>
+  Records a pull request's description, replacing the one before: "author" is the handle of who opened it, "at" when they opened it,
+  "body" their Markdown exactly as they wrote it, never rewritten, cut or summarised, and "" when they wrote none.
+  Record it before walkthrough open, as the page opens on it. Your own change has no description:
+  the page shows its commits from base to head, from git, as it does under an empty one.
+${JSON.stringify(description, null, 2)}
 
 walkthrough listen
   Waits for the person, then prints one JSON line per thing they sent and exits. Only these wake it:

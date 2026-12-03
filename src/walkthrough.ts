@@ -42,6 +42,8 @@ export type Walkthrough = ({ kind: 'branch'; branch: string } | { kind: 'range';
   /** Set for a pull request: the review goes out with Submit review, else to the agent. */
   /** `yours` when the person opened it: its author can only comment, so the page offers no review type. */
   pr?: { number: string; title: string; yours?: true };
+  /** A pull request's description as its author wrote it, when they opened it; its body is empty when they wrote none. */
+  description?: Said;
   base: string;
   head: string;
   /** Empty until the session records its steps. */
