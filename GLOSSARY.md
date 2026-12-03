@@ -41,7 +41,8 @@ A file the agent marked as not worth reading line by line, such as a generated o
 _Avoid_: Mechanical file, files to skim
 
 **Opening**:
-What the page shows until the session runs `walkthrough ready`: the AI at its desk, "AI reviewing" in the header and the changed files; then the whole walkthrough appears at once.
+What the page shows until you start the walkthrough: the AI at its desk, "AI reviewing" in the header, the change's description or commits, and the changed files.
+On `walkthrough ready` the step list fills in where you read and the status offers Start review; the walkthrough shows once you start it.
 _Avoid_: Being checked, loading screen
 
 ### Comments and threads
