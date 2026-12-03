@@ -13,7 +13,7 @@ import { plural } from './words';
 import { makeInbox, stateDir } from './paths';
 import { readInput } from './input';
 import { buildSteps, carrySteps, parseSteps } from './steps';
-import { parseComments, parseCriteria, parseThreads } from './record';
+import { parseComments, parseCriteria, parseDescription, parseThreads } from './record';
 import { aiComments, aiResolve, answer, forgetStoppedListener, handedAsk, listen, logOf, markPosted, reviewComments, walkthroughView, type WalkthroughView } from './review';
 import {
   markOpened,
@@ -199,6 +199,16 @@ async function criteria(args: string[]): Promise<void> {
   console.log(`Recorded ${String(recorded.length)} ${recorded.length === 1 ? 'criterion' : 'criteria'}.`);
 }
 
+async function description(args: string[]): Promise<void> {
+  const { dir, values } = located(args, FILE_OPTION);
+  const recorded = parseDescription(readInput(values.file));
+  await updateWalkthrough(dir, walkthrough => {
+    if (!walkthrough.pr) throw new Error('only a pull request has a description; your own change shows its commits');
+    walkthrough.description = recorded;
+  });
+  console.log(recorded.body.trim() ? `Recorded the description by ${recorded.author}.` : `Recorded an empty description by ${recorded.author}; the page shows the commits.`);
+}
+
 function comments(args: string[]): void {
   const { dir, values } = current(args, { options: { all: { type: 'boolean' } } });
   for (const line of reviewComments(dir, values.all)) console.log(JSON.stringify(line));
@@ -264,6 +274,7 @@ const COMMANDS: Record<string, (args: string[]) => Promise<void> | void> = {
   comment: commentCommand,
   threads,
   criteria,
+  description,
   comments,
   resolve: resolveCommand,
   posted,
@@ -313,7 +324,7 @@ try {
     throw new Error(
       'usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n' +
         '  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n' +
-        '    | comment --file <file> | threads --file <file> | criteria --file <file> | listen | say --answer <id> (<text> | --file <file>)\n' +
+        '    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say --answer <id> (<text> | --file <file>)\n' +
         '    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n' +
         '    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n' +
         '  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch',

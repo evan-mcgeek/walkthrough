@@ -2,7 +2,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { changesBetween, commitOf, type FileStat, fileStats } from './change';
+import { changesBetween, type Commit, commitOf, commitsOf, type FileStat, fileStats } from './change';
 import { parseDiff } from './diff';
 import { locked, readJson, writeJson } from './json-files';
 import { anchorOf, type Code, codeAt, type Lines, type Place, placeIn, stepOfFile } from './lines';
@@ -81,6 +81,8 @@ export type WalkthroughView = WithoutThreads<Walkthrough> & {
   sessionGone: boolean;
   /** Every changed file with its line counts, while the walkthrough is not ready. */
   changedFiles: FileStat[];
+  /** The change's commits from base to head, oldest first: what stands in for a description your own change has none of, or a pull request's empty one. */
+  commits: Commit[];
   threads: ThreadView[];
   /** Files marked Viewed while their diff is unchanged. */
   viewed: string[];
@@ -336,6 +338,7 @@ export function walkthroughView(dir: string): WalkthroughView | null {
     ready,
     sessionGone: !ready && listenerGone(dir),
     changedFiles: ready ? [] : fileStats(process.cwd(), walkthrough.base, walkthrough.head),
+    commits: commitsOf(process.cwd(), walkthrough.base, walkthrough.head),
     threads,
     viewed: Object.entries(current).flatMap(([file, mark]) => (marks.includes(mark) ? [file] : [])),
     changed: Object.entries(current).flatMap(([file, mark]) =>

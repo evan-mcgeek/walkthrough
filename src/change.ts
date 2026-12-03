@@ -173,6 +173,23 @@ export function changesBetween(cwd: string, from: string, to: string): { commits
   return { commits: Number(git(cwd, 'rev-list', '--count', `${from}..${to}`).trim()), files };
 }
 
+/** A commit by its subject line and short SHA. */
+export type Commit = { sha: string; subject: string };
+
+/** The commits from `base` to `head`, oldest first; none once either is gone. */
+export function commitsOf(cwd: string, base: string, head: string): Commit[] {
+  let log: string;
+  try {
+    log = git(cwd, 'log', '--no-show-signature', '--reverse', '--format=%H%x00%s', `${base}..${head}`);
+  } catch {
+    return [];
+  }
+  return log.split('\n').flatMap(line => {
+    const [sha = '', subject = ''] = line.split('\0');
+    return sha ? [{ sha: sha.slice(0, 7), subject }] : [];
+  });
+}
+
 export function fileAt(cwd: string, rev: string, file: string): Buffer | null {
   const result = spawnSync('git', ['cat-file', 'blob', `${rev}:${file}`], { cwd, maxBuffer: 256 * 1024 * 1024 });
   return result.status === 0 ? result.stdout : null;
