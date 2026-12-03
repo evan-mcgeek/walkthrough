@@ -199,6 +199,8 @@ test.describe('step 1, a pull request', () => {
     const [box, heading] = await Promise.all([row.boundingBox(), title.boundingBox()]);
     expect(Math.round((heading?.y ?? 0) - (box?.y ?? 0) - (box?.height ?? 0))).toBe(24);
     expect((await head.boundingBox())?.height).toBe(40);
+    // The row's header is no heading; the author's own headings sit in its body.
+    expect(await page.locator('#main :is(h1, h2, h3, h4, h5, h6, [role="heading"]):not(.fold-body *)').first().evaluate(heading => heading.textContent)).toBe('Login');
     // After the Opening it is the one place the description shows.
     await expect(page.getByText('Description', { exact: true })).toHaveCount(1);
 
