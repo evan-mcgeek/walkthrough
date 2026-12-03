@@ -104,6 +104,15 @@ The pull request that ships or drops an item updates this file.
 - Rules for one repo, kept beside your review policy, win over it there: `/walkthrough:init for this repo`.
 - Before a review you can give the reviewers extra context, as text or links; the default is none.
 
+### 0.1.13 (2026-12-03): what the change is for, while the review gets ready
+
+- While the review gets ready, a pull request's page shows its description as the author wrote it, and your own branch shows its commits.
+- When the review is ready it waits for you to press Start review, instead of taking away what you were reading.
+- After the opening, the description stays folded at the top of step 1.
+- Deleting a comment offers Undo until you move on.
+- The W mark in the header opens the list of the repo's walkthroughs.
+- A file the CLI refuses stays in the inbox to be fixed, and a refused range names the lines the step's diff shows.
+
 ## Now
 
 - Nothing in progress.
