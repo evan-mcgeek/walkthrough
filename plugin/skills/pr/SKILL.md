@@ -148,8 +148,9 @@ Keep listening until the walkthrough stops.
      How to post comes from the policy; when something could not go out, tell the person in the chat, and run `walkthrough posted` only once the review is out.
      Then, when the policy asks you to learn from the review, read `walkthrough comments --all`: a comment of yours with "deleted" was deleted, and one with "wrote" was reworded from what you wrote; save a policy change the person agrees to with `walkthrough policy save --file <file>`, writing the whole policy from `walkthrough policy show`.
      When the comments they reworded differ mostly in tone rather than content, and the policy has no line about their voice and no "Never offer the voice plugin.", suggest `/walkthrough:init`'s voice offer in one line instead of a policy line.
-   - Stopped: tell the person in one line and do not listen again.
+   - Stopped: tell the person in one line, saying nothing went out when no submit came first, and do not listen again.
 3. Start listening again right after handling what woke you, every time, before you end your turn.
+   Before telling the person the page is waiting for them, check that your listen still runs; one that ended leaves their asks unanswered.
 4. Exit code 3 means another `walkthrough listen` took over; do not listen again from this session.
 
 Answer only an ask; never reply to anything else on the page.

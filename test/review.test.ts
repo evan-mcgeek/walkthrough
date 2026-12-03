@@ -225,9 +225,9 @@ describe('the review', () => {
     expect(refused({ text: 'Logs in', status: 'partly', comment: 'f00dcafe', missing: 'Anyone gets in.' })).toContain('comment must be the id');
     expect(refused({ text: 'Logs in', status: 'partly', comment: id })).toContain('criterion 1 is partly: it needs missing');
     expect(refused({ text: 'Logs in', status: 'met', file: 'login.ts' })).toContain('criterion 1 is met: it needs the file and lines');
-    expect(refused({ text: 'Logs in', status: 'met', file: 'login.ts', lines: [5, 5] })).toContain("lines 5-5 of login.ts are not in a step's diff");
+    expect(refused({ text: 'Logs in', status: 'met', file: 'login.ts', lines: [5, 5] })).toContain("lines 5-5 of login.ts are not in a step's diff; its diff shows lines 1\n");
     expect(refused({ text: 'Logs in', status: 'not-checked' })).toContain('criterion 1 is not-checked: it needs a reason');
-    expect(repo.record([{ file: 'login.ts', lines: [5, 5], body: 'x' }], 'comment').stderr).toContain('lines 5-5 of login.ts are not in its diff');
+    expect(repo.record([{ file: 'login.ts', lines: [5, 5], body: 'x' }], 'comment').stderr).toContain('lines 5-5 of login.ts are not in its diff; its diff shows lines 1\n');
     expect(await viewAt(page)).toMatchObject({ criteria });
   });
 });

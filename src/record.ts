@@ -1,6 +1,6 @@
 // What the session records besides its steps: its own comments, colleagues' threads and the acceptance criteria; this checks shape only.
 import { fieldsOf, filled, parseList } from './input';
-import { isLines, type Place, placeIn } from './lines';
+import { isLines, type Place, placeIn, shownIn, shownLines } from './lines';
 import { withoutPrefix } from './review';
 import { lookShown } from './steps';
 import { type Criterion, CRITERION_STATUSES, type Said, type Thread, type Walkthrough } from './walkthrough';
@@ -70,7 +70,7 @@ export function parseCriteria(text: string, walkthrough: Walkthrough, aiComments
       if (!filled(file) || !isLines(lines)) throw new Error(`${name} is met: it needs the file and lines that meet it`);
       const step = walkthrough.steps.find(one => one.files.includes(file));
       if (!step || !lookShown(step, { file, start: lines[0], end: lines[1] }))
-        throw new Error(`${name}: lines ${String(lines[0])}-${String(lines[1])} of ${file} are not in a step's diff`);
+        throw new Error(`${name}: lines ${String(lines[0])}-${String(lines[1])} of ${file} are not in a step's diff${step ? shownIn(shownLines(step, file)) : ''}`);
       return { ...checked, file, lines };
     }
     if (!filled(reason)) throw new Error(`${name} is not-checked: it needs a reason`);

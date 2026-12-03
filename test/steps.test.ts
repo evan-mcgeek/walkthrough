@@ -54,7 +54,7 @@ describe('walkthrough steps', () => {
 
     const [login, app] = loginSteps;
     expect(repo.record([login]).stderr).toContain('no step has app.ts');
-    expect(repo.record([{ ...login, look: [{ ...LOOK, end: 3 }] }, app]).stderr).toContain('points to lines 1-3 of login.ts, which are not in its diff');
+    expect(repo.record([{ ...login, look: [{ ...LOOK, end: 3 }] }, app]).stderr).toContain('points to lines 1-3 of login.ts, which are not in its diff; its diff shows lines 1\n');
     expect(repo.record([{ ...login, look: [{ ...LOOK, label: 'one two three four five' }] }, app]).stderr).toContain('a label of 1 to 4 words');
     expect((await shownAt(repo.url())).steps.map(step => step.title)).toEqual(['Login check', 'App version']);
   });

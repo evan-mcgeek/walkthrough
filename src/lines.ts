@@ -29,6 +29,18 @@ export function shownLines(step: Step, file: string): Map<number, string> | null
   return new Map(lines.flatMap(line => (line.newNumber === undefined ? [] : [[line.newNumber, line.content.slice(1)]])));
 }
 
+/** The lines a diff shows, as "; its diff shows lines 17-23, 38-45", so a refused range names the ones to pick from. */
+export function shownIn(shown: Map<number, string> | null): string {
+  const runs: [number, number][] = [];
+  for (const line of [...(shown?.keys() ?? [])].sort((one, other) => one - other)) {
+    const last = runs.at(-1);
+    if (last && line === last[1] + 1) last[1] = line;
+    else runs.push([line, line]);
+  }
+  if (!runs.length) return '';
+  return `; its diff shows lines ${runs.map(([first, last]) => (first === last ? String(first) : `${String(first)}-${String(last)}`)).join(', ')}`;
+}
+
 const codeOf = (shown: Map<number, string>, [first, last]: Lines): Code => [...shown].filter(([number]) => number >= first && number <= last);
 const hashOf = (shown: Map<number, string>, lines: Lines) =>
   crypto
@@ -70,6 +82,6 @@ export function placeIn(walkthrough: Walkthrough | null, { file, lines }: Record
   const shown = found && shownLines(found, file);
   if (!shown) throw new Error(`no step changes ${file}`);
   const [first, last] = lines;
-  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file} are not in its diff`);
+  if (!shown.has(first) || !shown.has(last)) throw new Error(`lines ${String(first)}-${String(last)} of ${file} are not in its diff${shownIn(shown)}`);
   return { file, lines: [first, last], linesHash: hashOf(shown, [first, last]), code: codeOf(shown, [first, last]) };
 }

@@ -2,12 +2,18 @@
 import fs from 'node:fs';
 import { inInbox } from './paths';
 
-// A file in an inbox is used up, so the session's next write there is a new file.
+const read: string[] = [];
+
 export function readInput(file: string | undefined): string {
   if (file === undefined) return fs.readFileSync(0, 'utf8');
   const text = fs.readFileSync(file, 'utf8');
-  if (inInbox(file)) fs.rmSync(file);
+  if (inInbox(file)) read.push(file);
   return text;
+}
+
+/** Once a command succeeds, the inbox files it read are used up, so the session's next write there is a new file; a refused one stays to be fixed. */
+export function useUpInput(): void {
+  for (const file of read.splice(0)) fs.rmSync(file, { force: true });
 }
 
 export const filled = (value: unknown): value is string => typeof value === 'string' && value.trim() !== '';

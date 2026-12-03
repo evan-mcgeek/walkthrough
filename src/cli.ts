@@ -11,7 +11,7 @@ import { GUIDE } from './guide';
 import { policyCommand } from './policy';
 import { plural } from './words';
 import { makeInbox, stateDir } from './paths';
-import { readInput } from './input';
+import { readInput, useUpInput } from './input';
 import { buildSteps, carrySteps, parseSteps } from './steps';
 import { parseComments, parseCriteria, parseThreads } from './record';
 import { aiComments, aiResolve, answer, forgetStoppedListener, handedAsk, listen, logOf, markPosted, reviewComments, walkthroughView, type WalkthroughView } from './review';
@@ -319,6 +319,7 @@ try {
         '  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch',
     );
   await command(rest);
+  useUpInput();
 } catch (error) {
   console.error(`walkthrough: ${(error as Error).message}`);
   process.exitCode = 1;
