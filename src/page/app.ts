@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { animate, duration, FADE_IN, fadeAway, fadeOut, flash, grow, reduced, settle, tick } from './motion';
 import { moving, shownMoves } from './moves';
 import { Opening, openingNav } from './opening';
-import { ago, allFiles, baseName, commentCount, PAGE, pendingComments, phone, plural, state, stepOfFile, threadStep } from './state';
+import { ago, allFiles, baseName, commentCount, PAGE, pendingComments, phone, plural, state, stepOfFile, threads, threadStep } from './state';
 import { changes, ChangesSwitch, shownFiles, shownSince } from './since';
 import { StepPane } from './step';
 import { type Reveal, SummaryPane } from './summary';
@@ -139,7 +139,7 @@ function reveal({ thread: id, edit, file, lines }: Reveal): void {
     if (!found?.pane?.look(look.start, look.end, main, found.smooth)) changes.look(look);
     return;
   }
-  const thread = state.view.threads.find(one => one.id === id);
+  const thread = threads().find(one => one.id === id);
   const stepId = thread ? threadStep(thread) : file === undefined ? undefined : stepOfFile(file)?.id;
   if (stepId === undefined) return;
   const name = thread?.file ?? file ?? '';
@@ -653,6 +653,8 @@ nav.after(edge);
 
 /** Redraws what changed, keeping the line being read where it is; `own` for what the person did, which shows in place. */
 function render(own: boolean, navigated = false): void {
+  // A pane swap makes every deletion final: the line with Undo goes with the pane.
+  if (navigated) state.undoable.clear();
   followSince();
   const at = current();
   drawHeader(at.kind === 'summary');

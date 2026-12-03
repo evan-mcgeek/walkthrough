@@ -83,6 +83,24 @@ export function shrink(element: HTMLElement, done: () => void): void {
   });
 }
 
+/** Fades an element out and keeps it hidden, for something about to take its place; cancel the animation to show it again. */
+export const fadeAside = (element: Element) => animate(element, 'fade-aside', [{ opacity: 1 }, { opacity: 0 }], { ms: 'fast', curve: 'ease-in', fill: 'forwards' });
+
+/** Puts `next` in the place of `old`: it fades in while the height follows by fold, or only fades under reduced motion. */
+export function swapIn(old: HTMLElement, next: HTMLElement): void {
+  const from = old.offsetHeight;
+  old.replaceWith(next);
+  animate(next, 'swap-in', FADE_IN, { ms: 'base', curve: 'linear' });
+  const to = next.offsetHeight;
+  if (reduced() || !from || from === to) return;
+  next.classList.add('growing');
+  const fold = animate(next, 'swap-fold', [{ height: `${String(from)}px` }, { height: `${String(to)}px` }], { ms: to > from ? 'slow' : 'base', curve: 'ease-out' });
+  const done = () => {
+    next.classList.remove('growing');
+  };
+  fold.finished.then(done, done);
+}
+
 /**
  * Scroll and mark's scroll: `scroller` eases to `top` in 320ms, after a cut to one screen away when it is farther;
  * at once under reduced motion. It stops where it is when the person scrolls meanwhile.

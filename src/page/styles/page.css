@@ -1735,6 +1735,42 @@ tr.flash td,
   margin: -4px 0 -4px auto;
 }
 
+/* What a deleted comment leaves in its place: the bin, "Comment deleted." and Undo. */
+.comment-deleted {
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s2) var(--s3);
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+:is(.comment-deleted, .deleted-row) > .icon {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
+}
+
+.undo {
+  margin: -2px 0;
+  padding: 2px var(--s1);
+  border: 0;
+  border-radius: var(--r-xs);
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-weight: 600;
+}
+
+.undo:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.undo:focus-visible {
+  outline-offset: 1px;
+}
+
 .pending-tag {
   padding: 0 6px;
   border: 1px solid color-mix(in srgb, var(--amber) 45%, transparent);
@@ -2204,6 +2240,18 @@ tr.flash td,
 
 .going-row span.where {
   color: var(--muted);
+}
+
+.deleted-row {
+  align-items: center;
+  min-height: 41px;
+  padding: 0;
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.deleted-row > .icon {
+  margin: 0 3px;
 }
 
 .resolved-row .row-text {
@@ -2794,6 +2842,19 @@ tr.flash td,
   .going-row .comment-actions {
     grid-column: 3;
     grid-row: 1 / span 2;
+  }
+
+  .going-row.deleted-row {
+    display: flex;
+  }
+
+  .deleted-row .where {
+    width: auto;
+  }
+
+  .undo {
+    margin: -12px -8px -12px 0;
+    padding: 12px var(--s2);
   }
 
   .review-side {

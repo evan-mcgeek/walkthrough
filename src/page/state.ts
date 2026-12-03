@@ -17,6 +17,8 @@ export const state = {
   sends: 0,
   /** Set when the page shows what the server never took, so the next poll fetches the view whole. */
   stale: false,
+  /** Comments deleted on the pane shown, which keep their line with Undo until the pane swaps. */
+  undoable: new Set<string>(),
 };
 
 export const phone = matchMedia('(max-width: 760px)');
@@ -41,23 +43,31 @@ export async function send(route: string, body: Record<string, unknown>): Promis
   return true;
 }
 
+/** The threads as the page shows them: a deleted comment only while it offers Undo, and no thread left with none. */
+export const threads = (): ThreadView[] =>
+  state.view.threads.flatMap(thread => {
+    const comments = thread.comments.filter(one => !one.deleted || state.undoable.has(one.id));
+    return comments.length === thread.comments.length ? [thread] : comments.length ? [{ ...thread, comments }] : [];
+  });
+export const live = (thread: ThreadView) => thread.comments.filter(one => !one.deleted);
+
 export const allFiles = () => state.view.steps.flatMap(step => step.files);
 export const stepOfFile = (file: string): Step | undefined => state.view.steps.find(step => step.files.includes(file));
 export const pendingComments = () =>
-  state.view.threads.flatMap(thread => thread.comments.filter(one => one.pending).map(comment => ({ thread, comment })));
+  threads().flatMap(thread => thread.comments.filter(one => one.pending).map(comment => ({ thread, comment })));
 export const sentComments = (review: string) =>
-  state.view.threads.flatMap(thread => thread.comments.filter(one => one.review === review).map(comment => ({ thread, comment })));
-export const threadsIn = (step: string, file: string) => state.view.threads.filter(one => one.step === step && one.file === file);
+  threads().flatMap(thread => thread.comments.filter(one => one.review === review).map(comment => ({ thread, comment })));
+export const threadsIn = (step: string, file: string) => threads().filter(one => one.step === step && one.file === file);
 /** Threads whose lines changed, shown at the top of their file in the step that now changes it. */
-export const outdatedIn = (step: string, file: string) => state.view.threads.filter(one => one.step === null && one.fileStep === step && one.file === file);
-export const commentCount = (step: string, file: string) => [...threadsIn(step, file), ...outdatedIn(step, file)].reduce((sum, one) => sum + one.comments.length, 0);
+export const outdatedIn = (step: string, file: string) => threads().filter(one => one.step === null && one.fileStep === step && one.file === file);
+export const commentCount = (step: string, file: string) => [...threadsIn(step, file), ...outdatedIn(step, file)].reduce((sum, one) => sum + live(one).length, 0);
 /** The step a thread shows in, at its lines or at the top of its file; none once its file left the change. */
 export const threadStep = (thread: ThreadView) => thread.step ?? thread.fileStep;
-export const unresolved = () => state.view.threads.filter(one => one.colleague && !one.resolved && threadStep(one) !== undefined);
+export const unresolved = () => threads().filter(one => one.colleague && !one.resolved && threadStep(one) !== undefined);
 export const notViewed = () => allFiles().filter(file => !state.view.viewed.includes(file));
 
-/** Who started a thread, which its gutter mark and stripe tick show. */
-export const threadBy = (thread: ThreadView) => thread.comments[0]?.by ?? 'you';
+/** Who started a thread, which its gutter mark and stripe tick show; none once all its comments are deleted. */
+export const threadBy = (thread: ThreadView) => live(thread)[0]?.by;
 
 export const plural = (count: number, one: string, many = `${one}s`) => `${String(count)} ${count === 1 ? one : many}`;
 export const linesLabel = ([first, last]: [number, number]) => (first === last ? String(first) : `${String(first)}–${String(last)}`);
