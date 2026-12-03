@@ -8,22 +8,22 @@ import { renderDescription } from './markdown';
 import { ago } from './state';
 import { avatar } from './threads';
 
-/** The boxes folded while the page is open. */
-const folded = new Set<string>();
+/** Whether each box someone folded or opened is open, while the page is open. */
+const opened = new Map<string, boolean>();
 
-/** A bordered box whose header row, the whole of it a button, folds its content in place; `id` keeps the fold while the page is open. */
-export function foldBox(id: string, label: Node[], content: HTMLElement, className = ''): HTMLElement {
+/** A bordered box whose header row, the whole of it a button, folds its content in place; `id` keeps the fold while the page is open; `closed` is how it starts. */
+export function foldBox(id: string, label: Node[], content: HTMLElement, className = '', closed = false): HTMLElement {
   const head = el('button', { type: 'button', className: 'box-head fold-head' }, icon('chevron-right'), ...label);
   const body = el('div', { className: 'fold-body' }, el('div', { className: 'fold-inner' }, content));
   const box = el('section', { className: `headed-box ${className}`.trim() }, el('h2', { className: 'fold-title' }, head), body);
   const show = () => {
-    const closed = folded.has(id);
-    box.classList.toggle('closed', closed);
-    head.setAttribute('aria-expanded', String(!closed));
-    body.inert = closed;
+    const shut = !(opened.get(id) ?? !closed);
+    box.classList.toggle('closed', shut);
+    head.setAttribute('aria-expanded', String(!shut));
+    body.inert = shut;
   };
   head.onclick = () => {
-    if (!folded.delete(id)) folded.add(id);
+    opened.set(id, box.classList.contains('closed'));
     show();
   };
   show();
@@ -63,3 +63,18 @@ export const commitList = (commits: Commit[]): HTMLElement =>
 export const commitsLabel = (commits: Commit[]): Node[] => [el('span', { className: 'box-label' }, 'Commits'), el('span', { className: 'counter' }, String(commits.length))];
 
 export const commitsBox = (commits: Commit[]): HTMLElement => foldBox('commits', commitsLabel(commits), commitList(commits), 'commits-box');
+
+/** Once the walkthrough shows, the description's one place: a row at the top of step 1 that opens to what the Opening showed. */
+export function descriptionRow(description: Said | undefined, commits: Commit[]): HTMLElement | null {
+  if (description) {
+    const empty = !description.body.trim() && commits.length > 0;
+    const body = el(
+      'div',
+      {},
+      el('div', { className: 'box-body' }, descriptionBody(description.body)),
+      ...(empty ? [el('div', { className: 'box-head' }, ...commitsLabel(commits)), commitList(commits)] : []),
+    );
+    return foldBox('step description', descriptionHead(description), body, 'description-row', true);
+  }
+  return commits.length ? foldBox('step description', commitsLabel(commits), commitList(commits), 'description-row', true) : null;
+}

@@ -861,6 +861,14 @@ textarea {
   margin-bottom: var(--s4);
 }
 
+.description-row {
+  margin-bottom: var(--s5);
+}
+
+.description-row .box-body + .box-head {
+  border-top: 1px solid var(--rule);
+}
+
 .step-title {
   margin: 0 0 var(--s2);
   font: 650 20px/1.25 var(--font-ui);
