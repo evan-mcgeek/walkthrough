@@ -153,6 +153,7 @@ export function serve(dir: string, list = false): void {
           typeof code === 'string' && (typeof language === 'string' || typeof file === 'string')
             ? { status: 200, body: (await tokensFor(code, typeof language === 'string' ? { language } : { file: String(file) })) ?? PLAIN }
             : { status: 400 },
+        '/list': async () => ({ status: 200, body: { url: await ensureServer(path.dirname(dir), true) } }),
         '/stop': stop,
       };
   let seen = Date.now();
