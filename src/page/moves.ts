@@ -1,5 +1,5 @@
 // Moved and copied code, drawn into diff2html's table: moved lines once where they arrive, copied lines under where they come from.
-import type { Copy } from '../copies';
+import type { Copy } from '../walkthrough';
 import { parseDiff } from '../diff';
 import { findMoves, type Move } from '../moves';
 import { el } from './dom';

@@ -1,5 +1,5 @@
 import MarkdownIt from 'markdown-it';
-import type { Code } from '../lines';
+import type { Code } from '../walkthrough';
 import { imagePath } from '../preview';
 
 function renderer(html = false) {

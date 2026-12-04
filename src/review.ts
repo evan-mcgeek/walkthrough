@@ -5,9 +5,9 @@ import path from 'node:path';
 import { changesBetween, type Commit, commitOf, commitsOf, type FileStat, fileStats } from './change';
 import { parseDiff } from './diff';
 import { locked, readJson, writeJson } from './json-files';
-import { anchorOf, type Code, codeAt, type Lines, type Place, placeIn, stepOfFile } from './lines';
+import { anchorOf, codeAt, type Place, placeIn, stepOfFile } from './lines';
 import { alive, psStart } from './processes';
-import { branchOfDir, readWalkthrough, type Step, type Walkthrough } from './walkthrough';
+import { branchOfDir, type Code, type Lines, readWalkthrough, type Step, type Walkthrough } from './walkthrough';
 
 export const REVIEW_TYPES = ['comment', 'approve', 'request-changes'] as const;
 export type ReviewType = (typeof REVIEW_TYPES)[number];

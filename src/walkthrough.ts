@@ -1,11 +1,16 @@
 // A walkthrough's saved state: one folder per walkthrough under the state folder, written only by this CLI.
 import path from 'node:path';
 import type { Change, Source } from './change';
-import type { Copy } from './copies';
-import type { Code, Lines } from './lines';
+import type { Move } from './moves';
 import { locked, readJson, readSavedJson, writeJson } from './json-files';
 import { stateDir } from './paths';
 
+/** The first and last line, numbered as in the file at the head. */
+export type Lines = [number, number];
+/** The lines of a place the diff shows, each as its number and text. */
+export type Code = [number, string][];
+/** Copied code: `from` is numbered as at the head; `inDiff` says whether the change's diff shows those lines. */
+export type Copy = Move & { inDiff: boolean };
 /** One of the lines the AI points the person to first: `start` to `end` of `file`, named in a few words. */
 export type Look = { file: string; start: number; end: number; label: string };
 export type Step = {
