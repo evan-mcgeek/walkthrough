@@ -143,6 +143,8 @@ test.describe('a pull request', () => {
     await hide(false);
     expect(await drift()).toEqual(['running']);
 
+    // The screen's fade-in plays once and may still run on a slow machine; only the loops must stop under reduced motion.
+    await end.evaluate(box => Promise.all(box.getAnimations({ subtree: true }).filter(one => one.effect?.getComputedTiming().iterations !== Infinity).map(one => one.finished)));
     await page.emulateMedia({ reducedMotion: 'reduce' });
     expect(await end.evaluate(box => box.getAnimations({ subtree: true }).length)).toBe(0);
 

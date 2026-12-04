@@ -113,6 +113,12 @@ The pull request that ships or drops an item updates this file.
 - The W mark in the header opens the list of the repo's walkthroughs.
 - A file the CLI refuses stays in the inbox to be fixed, and a refused range names the lines the step's diff shows.
 
+### 0.1.14 (2026-12-04): a tidier page underneath
+
+- Nothing changes on the page; the code behind it is simpler, so later changes are safer.
+- The page keeps where you are (preparing, ready, reviewing) in one place, and the step list is its own part.
+- A development tool's dependency with a Windows-only security advisory is updated.
+
 ## Now
 
 - Nothing in progress.
