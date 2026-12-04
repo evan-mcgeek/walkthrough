@@ -149,10 +149,7 @@ export async function buildSteps(cwd: string, dir: string, walkthrough: Walkthro
   const astray = steps.flatMap((step, at) =>
     step.look
       .filter(one => !lookShown(step, one))
-      .map(one => {
-        const shown = step.files.includes(one.file) ? shownLines(step, one.file) : null;
-        return `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shown)}`;
-      }),
+      .map(one => `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shownLines(step, one.file))}`),
   );
   if (astray.length) throw new Error(`the steps were not recorded:\n  ${astray.join('\n  ')}`);
   for (const shot of shots)

@@ -2,12 +2,8 @@
 import crypto from 'node:crypto';
 import { parseDiff } from './diff';
 import { filled } from './input';
-import type { Step, Walkthrough } from './walkthrough';
+import type { Code, Lines, Step, Walkthrough } from './walkthrough';
 
-/** The first and last line, numbered as in the file at the head. */
-export type Lines = [number, number];
-/** The lines of a place the diff shows, each as its number and text. */
-export type Code = [number, string][];
 /** A file's lines, or with no lines the whole file; `linesHash` fingerprints the lines as they were when placed, so a place whose lines change is detached; `code` is those lines then. */
 export type Place = { file: string } | { file: string; lines: Lines; linesHash: string; code?: Code };
 

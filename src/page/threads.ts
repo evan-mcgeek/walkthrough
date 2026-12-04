@@ -1,5 +1,5 @@
 // One comment component for everyone, threads of them, and the composer they are written in.
-import type { Code } from '../lines';
+import type { Code } from '../walkthrough';
 import type { CommentView, ThreadView } from '../review';
 import { attrs, el } from './dom';
 import { colourLines } from './highlight';
@@ -103,28 +103,31 @@ export function deletedLine(onUndo: () => void, where?: HTMLElement): (Element |
   ];
 }
 
-/**
- * Delete or Undo on `row`: it fades out, the server takes the change, the redraw puts the other line in its place and the focus moves to `then`.
- * A deleted comment offers Undo while the pane shows.
- */
+/** Delete or Undo on `row`: it fades out, the server takes the change, the redraw puts the other line in its place and the focus moves to `then`. */
 export async function deleteOrUndo(row: HTMLElement, id: string, deleting: boolean, then: () => HTMLElement | null | undefined): Promise<void> {
   row.inert = true;
   const fading = fadeAside(row);
   await fading.finished.catch(() => {});
   if (deleting) state.undoable.add(id);
   const done = await send('comment', { comment: id, ...(deleting ? { delete: true } : { restore: true }) });
-  if (done && !deleting) state.undoable.delete(id);
-  if (done) then()?.focus();
-  else {
-    if (deleting) state.undoable.delete(id);
-    fading.cancel();
-    row.inert = false;
+  if (done) {
+    if (!deleting) state.undoable.delete(id);
+    then()?.focus();
+    return;
   }
+  if (deleting) state.undoable.delete(id);
+  fading.cancel();
+  row.inert = false;
 }
+
+/** A table row across the diff, under the line it follows. */
+export const threadRow = (content: HTMLElement) => el('tr', { className: 'thread-row' }, el('td', { colSpan: 2 }, el('div', { className: 'thread-cell' }, content)));
 
 /** A thread under its line, or at the top of its file once outdated; it keeps its own state, such as an open reply, across the page's redraws. */
 export class ThreadBox {
-  readonly box = el('div', { className: 'thread' });
+  private readonly box = el('div', { className: 'thread' });
+  /** What the file places: a row under the thread's line when `anchored`, else the box itself. */
+  readonly row: HTMLElement;
   private readonly list = el('div', { className: 'thread-comments' });
   private readonly foot = el('div', { className: 'thread-foot' });
   private readonly outdated = el('div', { className: 'outdated', hidden: true });
@@ -150,10 +153,12 @@ export class ThreadBox {
   private replying = false;
   private thread: ThreadView;
 
-  constructor(thread: ThreadView) {
+  constructor(thread: ThreadView, anchored: boolean) {
     this.thread = thread;
     this.box.dataset['thread'] = thread.id;
     this.box.append(this.body);
+    this.row = anchored ? threadRow(this.box) : this.box;
+    this.row.dataset['thread'] = thread.id;
     this.showButton.onclick = () => {
       this.show(!this.showResolved);
     };
@@ -261,6 +266,11 @@ export class ThreadBox {
     this.editing = id;
     this.update(this.thread);
     this.box.querySelector<HTMLElement>(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
+  }
+
+  /** Marks every comment as just arrived, for a thread that appears in view. */
+  arrive(): void {
+    for (const one of this.box.querySelectorAll('.comment')) one.classList.add('arrive');
   }
 
   private deletedRow(id: string): HTMLElement {

@@ -62,27 +62,6 @@ export function grow(element: HTMLElement): void {
   opening.finished.then(done, done);
 }
 
-/** Fades an element, then closes its height, then runs `done`. */
-export function shrink(element: HTMLElement, done: () => void): void {
-  const fade = duration('fast');
-  if (reduced()) {
-    fadeOut(element, 'base', done);
-    return;
-  }
-  const { paddingTop, paddingBottom } = getComputedStyle(element);
-  element.classList.add('growing');
-  animate(element, 'shrink-fade', [{ opacity: 1 }, { opacity: 0 }], { ms: 'fast', curve: 'linear', fill: 'forwards' });
-  const closing = animate(element, 'shrink', [{ height: `${String(element.offsetHeight)}px`, paddingTop, paddingBottom }, { height: '0px', paddingTop: '0px', paddingBottom: '0px' }], {
-    ms: 'slow',
-    curve: 'ease-out',
-    delay: fade,
-    fill: 'forwards',
-  });
-  closing.finished.then(done, () => {
-    element.classList.remove('growing');
-  });
-}
-
 /** Fades an element out and keeps it hidden, for something about to take its place; cancel the animation to show it again. */
 export const fadeAside = (element: Element) => animate(element, 'fade-aside', [{ opacity: 1 }, { opacity: 0 }], { ms: 'fast', curve: 'ease-in', fill: 'forwards' });
 

@@ -1,5 +1,5 @@
 // The view the page shows, what it sends, and what the modules that draw it share.
-import type { Code } from '../lines';
+import type { Code } from '../walkthrough';
 import type { CommentView, ThreadView, WalkthroughView } from '../review';
 import type { Step } from '../walkthrough';
 import { type PageName, post } from './dom';

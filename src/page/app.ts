@@ -8,10 +8,11 @@ import { type FilePane, goTo, pick, setViewed } from './files';
 import { icon } from './icons';
 import { animate, duration, FADE_IN, fadeAway, fadeOut, flash, grow, reduced, settle, tick } from './motion';
 import { moving, shownMoves } from './moves';
-import { Opening, openingNav } from './opening';
-import { ago, allFiles, baseName, commentCount, PAGE, pendingComments, phone, plural, state, stepOfFile, threads, threadStep } from './state';
+import { Opening } from './opening';
+import { ago, allFiles, PAGE, phone, plural, state, stepOfFile, threads, threadStep } from './state';
 import { changes, ChangesSwitch, shownFiles, shownSince } from './since';
 import { StepPane } from './step';
+import { stepAddress, StepList } from './steplist';
 import { type Reveal, SummaryPane } from './summary';
 
 const header = region('header');
@@ -38,14 +39,36 @@ const summary = new SummaryPane(
     endSession();
   },
 );
+const stepList = new StepList(
+  nav,
+  address => {
+    go(address);
+  },
+  target => {
+    reveal(target);
+  },
+  // The first as the page draws them: the band above the diff, then down the lines.
+  (step, file) => paneOf(step).fileNamed(file)?.firstThread(),
+);
 /** What arrived where it would have moved the page, folded until the pill opens it. */
 let arrived: HTMLElement[] = [];
 /** Shown until you start the walkthrough. */
 let opening: Opening | null = null;
-/** Ready arrives where you read; the walkthrough shows once you start it. */
-let started = false;
 
-const stepAddress = (id: string) => `step-${id}`;
+/** Where the page is: the Opening while the session prepares, or after it went before it was ready; the Opening ready until you start; then the walkthrough. */
+type Phase = 'preparing' | 'gone' | 'ready' | 'reviewing';
+let phase: Phase = 'preparing';
+const started = () => phase === 'reviewing';
+const stepsShown = () => phase === 'ready' || phase === 'reviewing';
+
+/** The phase the view the server sent leaves the page in: a walkthrough made again is ready again where you read; `first` opens a ready one on its step. */
+function follow(first = false): void {
+  const { ready, sessionGone } = state.view;
+  if (!ready) phase = sessionGone ? 'gone' : 'preparing';
+  else if (first) phase = 'reviewing';
+  else if (!stepsShown()) phase = 'ready';
+}
+
 const firstAddress = () => (state.view.steps[0] ? stepAddress(state.view.steps[0].id) : '');
 
 type At = { kind: 'summary' } | { kind: 'step'; pane: StepPane } | { kind: 'opening' };
@@ -53,7 +76,7 @@ type At = { kind: 'summary' } | { kind: 'step'; pane: StepPane } | { kind: 'open
 /** The step or Summary the address names; a step gone falls back to the first. */
 function current(): At {
   const address = decodeURIComponent(location.hash.slice(1));
-  if (!state.view.ready || !started) return { kind: 'opening' };
+  if (!started()) return { kind: 'opening' };
   if (address === 'summary') return { kind: 'summary' };
   const step = state.view.steps.find(one => stepAddress(one.id) === address) ?? state.view.steps[0];
   return step ? { kind: 'step', pane: paneOf(step.id) } : { kind: 'opening' };
@@ -75,7 +98,7 @@ function paneOf(id: string): StepPane {
 }
 
 function go(address: string): void {
-  started = true;
+  if (phase === 'ready') phase = 'reviewing';
   pick(null);
   if (decodeURIComponent(location.hash.slice(1)) !== address) history.pushState(null, '', `#${address}`);
   showDrawer(false);
@@ -92,7 +115,7 @@ function moved(): void {
   onFile = null;
   const to = current();
   // Moving to a step opens it, even one its chevron folded.
-  if (to.kind === 'step' && stepFolds.get(to.pane.step.id) === false) stepFolds.delete(to.pane.step.id);
+  if (to.kind === 'step') stepList.opened(to.pane.step.id);
   for (const one of arrived) one.classList.remove('arriving');
   arrived = [];
   const old = content.firstElementChild;
@@ -203,7 +226,7 @@ function drawPill(): void {
   arrived = arrived.filter(one => one.isConnected && one.classList.contains('arriving'));
   const count = arrived.reduce((sum, one) => sum + Math.max(1, one.querySelectorAll('.comment').length), 0);
   // Ready while the status is out of view, the pill says so; silently, as the status already said it to screen readers.
-  const ready = !!opening && !opening.statusShown && state.view.ready && current().kind === 'opening';
+  const ready = phase === 'ready' && !!opening && !opening.statusShown;
   if (count || ready) {
     settle(pill);
     pill.hidden = false;
@@ -223,7 +246,7 @@ function drawPill(): void {
 }
 
 pill.onclick = () => {
-  if (dock.classList.contains('ready')) {
+  if (phase === 'ready') {
     start();
     return;
   }
@@ -294,6 +317,7 @@ header.append(
 );
 let drawnLabel = '';
 let shownViewed: number | undefined;
+const FAVICONS: Record<Phase, string> = { preparing: 'reading', gone: 'asleep', ready: 'turn', reviewing: 'awake' };
 let headerDrawn = false;
 
 function drawHeader(onSummary: boolean): void {
@@ -309,12 +333,11 @@ function drawHeader(onSummary: boolean): void {
     changeLabel = fresh;
   }
   // The tab says what the session is doing, so it reads from the tab strip; static heads, since background tabs barely animate.
-  const reviewing = !view.ready && !view.sessionGone && !ending;
+  const reviewing = phase === 'preparing' && !ending;
   const title = `${reviewing ? 'Reviewing · ' : ''}${view.pr ? `#${view.pr.number} ${view.pr.title}` : name} · Walkthrough`;
   if (document.title !== title) document.title = title;
-  const asleep = ending?.kind === 'lost' || view.sessionGone;
   const ended = ending?.kind === 'ended' ? (view.submitted ? 'done' : 'ended') : null;
-  const favicon = `favicon-${asleep ? 'asleep' : (ended ?? (view.ready ? (started ? 'awake' : 'turn') : 'reading'))}.svg`;
+  const favicon = `favicon-${ending?.kind === 'lost' || phase === 'gone' ? 'asleep' : (ended ?? FAVICONS[phase])}.svg`;
   const icon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (icon && icon.getAttribute('href') !== favicon) icon.setAttribute('href', favicon);
   const files = allFiles().length;
@@ -326,7 +349,7 @@ function drawHeader(onSummary: boolean): void {
     if (shownViewed !== undefined) tick(viewedNumber);
     shownViewed = viewed;
   }
-  const ready = view.ready;
+  const ready = stepsShown();
   // Ready, the header shows files viewed; Finish review and the changes switch wait until you start.
   if (filesViewed.hidden && ready && headerDrawn) animate(filesViewed, 'header-in', FADE_IN, { ms: 'base', curve: 'linear' });
   headerDrawn = true;
@@ -334,15 +357,15 @@ function drawHeader(onSummary: boolean): void {
   filesChanged.hidden = ready;
   const changed = view.changedFiles.length;
   if (!ready) filesChanged.replaceChildren(el('span', {}, plural(changed, 'file'), el('span', { className: 'long' }, ' changed')));
-  finish.hidden = onSummary || !ready || !started;
+  finish.hidden = onSummary || !started();
   changesSwitch.update();
-  changesSwitch.box.hidden = onSummary || !ready || !started || !view.since;
+  changesSwitch.box.hidden = onSummary || !started() || !view.since;
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   // At phone width the switch is the first row of the step.
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
   else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.after(changesSwitch.box);
-  drawBehind(view.behind && !view.sessionGone && !ending);
-  if (!ready && !view.sessionGone) {
+  drawBehind(view.behind && phase !== 'gone' && !ending);
+  if (phase === 'preparing') {
     settle(reviewingNow);
     if (!reviewingNow.isConnected) filesChanged.after(reviewingNow);
   } else if (reviewingNow.isConnected)
@@ -510,141 +533,6 @@ function hideEnd(): void {
   content.querySelector<HTMLElement>('.step-title')?.focus({ preventScroll: true });
 }
 
-// The step list is drawn again only when the steps change; Viewed, counts, folds and the current row change in place.
-let drawnNav = '';
-type NavFile = { file: string; row: HTMLElement; mark: HTMLElement; count: HTMLElement; shown: number };
-type NavStep = { id: string; item: HTMLElement; row: HTMLElement; toggle: HTMLElement; meta: HTMLElement; files: NavFile[] };
-let navSteps: NavStep[] = [];
-/** Steps folded or opened by their chevron, kept while the page is open; the others are open only while you are on them. */
-const stepFolds = new Map<string, boolean>();
-const pendingCount = el('span', { className: 'file-count' });
-const summaryRow = navLink('summary', 'step-row summary-row', icon('summary'), el('span', { className: 'step-name' }, 'Summary'), pendingCount);
-summaryRow.dataset['key'] = 'summary';
-let shownPending: number | undefined;
-
-function navLink(address: string, className: string, ...children: (Node | string)[]): HTMLAnchorElement {
-  const row = el('a', { className, href: `#${address}` }, ...children);
-  row.onclick = event => {
-    event.preventDefault();
-    go(address);
-  };
-  return row;
-}
-
-
-/** A file's row: its Viewed checkbox, its name going to the file and its comment count going to the first comment. */
-function navFile(step: string, file: string, id: string): NavFile {
-  const mark = attrs(el('button', { type: 'button', className: 'viewed-mark', title: 'Viewed' }, icon('ring'), icon('met')), {
-    role: 'checkbox',
-    'aria-label': 'Viewed',
-    'aria-describedby': id,
-  });
-  mark.dataset['key'] = `mark:${file}`;
-  mark.onclick = () => {
-    setViewed(file, !state.view.viewed.includes(file));
-  };
-  const name = el('a', { className: 'file-name', id, href: `#${stepAddress(step)}`, title: file }, baseName(file));
-  name.dataset['key'] = `file:${file}`;
-  name.onclick = event => {
-    event.preventDefault();
-    reveal({ file });
-  };
-  const count = el('a', { className: 'file-count', href: `#${stepAddress(step)}`, hidden: true }, icon('message'), '');
-  count.dataset['key'] = `count:${file}`;
-  count.onclick = event => {
-    event.preventDefault();
-    // The first as the page draws them: the band above the diff, then down the lines.
-    const first = paneOf(step).fileNamed(file)?.firstThread();
-    if (first) reveal({ thread: first });
-  };
-  const row = el('div', { className: 'file-row' }, mark, name, count);
-  row.dataset['file'] = file;
-  return { file, row, mark, count, shown: -1 };
-}
-
-function buildNav(): void {
-  const focused = document.activeElement instanceof HTMLElement && nav.contains(document.activeElement) ? document.activeElement.dataset['key'] : undefined;
-  const scrolled = nav.scrollTop;
-  navSteps = state.view.steps.map((step, index) => {
-    const row = navLink(stepAddress(step.id), 'step-row', el('span', { className: 'step-number' }, String(index + 1)), el('span', { className: 'step-name', title: step.title }, step.title));
-    row.dataset['key'] = `step:${step.id}`;
-    row.classList.toggle('quiet', shownFiles(step).length === 0);
-    const files = shownFiles(step).map((file, at) => navFile(step.id, file, `nav-file-${String(index)}-${String(at)}`));
-    const list = el('ul', { className: 'file-list', id: `nav-files-${String(index)}` }, ...files.map(one => el('li', {}, one.row)));
-    const toggle = attrs(el('button', { type: 'button', className: 'icon-button step-toggle' }, icon('chevron-right')), { 'aria-controls': list.id });
-    toggle.dataset['key'] = `fold:${step.id}`;
-    toggle.onclick = () => {
-      stepFolds.set(step.id, !navSteps.find(one => one.id === step.id)?.item.classList.contains('open'));
-      drawNav(current());
-    };
-    const meta = el('p', { className: 'step-meta' });
-    const item = el('li', { className: 'step-item' }, el('div', { className: 'step-line' }, toggle, row), meta, el('div', { className: 'step-files' }, list));
-    return { id: step.id, item, row, toggle, meta, files };
-  });
-  nav.replaceChildren(el('ol', { className: 'steps' }, ...navSteps.map(({ item }) => item)), el('div', { className: 'summary-dock' }, summaryRow));
-  nav.scrollTop = scrolled;
-  if (focused !== undefined) nav.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
-}
-
-function drawNav(at: At): void {
-  const { view } = state;
-  if (!view.ready) {
-    const key = view.sessionGone ? 'gone' : 'opening';
-    if (key !== drawnNav) nav.replaceChildren(...openingNav());
-    drawnNav = key;
-    shownPending = undefined;
-    return;
-  }
-  const key = JSON.stringify(view.steps.map(step => [step.id, step.title, step.files, shownFiles(step)]));
-  if (key !== drawnNav) {
-    // Ready, the steps fill in where the placeholders were.
-    if (drawnNav === 'opening') animate(nav, 'nav-in', FADE_IN, { ms: 'base', curve: 'linear' });
-    drawnNav = key;
-    buildNav();
-  }
-  const here = at.kind === 'step' ? at.pane.step.id : at.kind;
-  for (const { id, item, row, toggle, meta, files } of navSteps) {
-    if (here === id) row.setAttribute('aria-current', 'page');
-    else row.removeAttribute('aria-current');
-    const open = stepFolds.get(id) ?? here === id;
-    item.classList.toggle('open', open);
-    const fold = open ? 'Hide files' : 'Show files';
-    attrs(toggle, { 'aria-expanded': String(open), 'aria-label': fold, title: fold });
-    const list = item.querySelector<HTMLElement>('.step-files');
-    if (list) list.inert = !open;
-    let viewed = 0;
-    let comments = 0;
-    for (const one of files) {
-      const seen = view.viewed.includes(one.file);
-      if (seen) viewed++;
-      one.row.classList.toggle('viewed', seen);
-      one.mark.setAttribute('aria-checked', String(seen));
-      const count = commentCount(id, one.file);
-      comments += count;
-      if (count === one.shown) continue;
-      one.count.hidden = count === 0;
-      one.count.title = `${plural(count, 'comment')}: go to the first`;
-      one.count.setAttribute('aria-label', `${plural(count, 'comment')} on ${baseName(one.file)}: go to the first`);
-      one.count.lastChild?.replaceWith(String(count));
-      if (one.shown > 0 && count > 0) tick(one.count);
-      one.shown = count;
-    }
-    meta.hidden = open || files.length === 0;
-    meta.replaceChildren(
-      el('span', {}, viewed ? `${String(viewed)} of ${String(files.length)} viewed` : plural(files.length, 'file')),
-      ...(comments ? [attrs(el('span', { className: 'file-count', title: plural(comments, 'comment') }, icon('message'), String(comments)), { role: 'img', 'aria-label': plural(comments, 'comment') })] : []),
-    );
-  }
-  if (here === 'summary') summaryRow.setAttribute('aria-current', 'page');
-  else summaryRow.removeAttribute('aria-current');
-  const pending = pendingComments().length;
-  if (pending !== shownPending) {
-    pendingCount.textContent = String(pending);
-    if (shownPending !== undefined) tick(pendingCount);
-    shownPending = pending;
-  }
-}
-
 // The step list's right edge resizes it while the page is open; at phone width the list is a drawer and the edge is hidden.
 const WIDTH = { least: 200, most: 400, start: 248, key: 16 } as const;
 const frame = nav.parentElement ?? document.body;
@@ -690,14 +578,13 @@ nav.after(edge);
 
 /** Redraws what changed, keeping the line being read where it is; `own` for what the person did, which shows in place. */
 function render(own: boolean, navigated = false): void {
-  // A walkthrough made again is ready again where you read.
-  if (!state.view.ready) started = false;
+  follow();
   // A pane swap makes every deletion final: the line with Undo goes with the pane.
   if (navigated) state.undoable.clear();
   followSince();
   const at = current();
   drawHeader(at.kind === 'summary');
-  drawNav(at);
+  stepList.draw(stepsShown() ? null : phase, at.kind === 'step' ? at.pane.step.id : at.kind);
   document.body.dataset['view'] = at.kind;
   const anchor = navigated ? null : readingAnchor();
   if (at.kind === 'opening') {
@@ -795,7 +682,7 @@ let onFile: string | null = null;
 
 function drawOnFile(): void {
   for (const box of content.querySelectorAll<HTMLElement>('.file')) box.classList.toggle('on', box.dataset['file'] === onFile);
-  for (const { files } of navSteps) for (const one of files) one.row.classList.toggle('on', one.file === onFile);
+  stepList.markOn(onFile);
 }
 
 /** The first file of the step shown that reaches below the top of the pane. */
@@ -872,7 +759,7 @@ document.addEventListener('keydown', event => {
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
   const keys: Record<string, () => void> = {
     j: () => {
-      if (current().kind === 'opening') start();
+      if (phase === 'ready') start();
       else moveFile(1);
     },
     k: () => {
@@ -884,11 +771,11 @@ document.addEventListener('keydown', event => {
     },
   };
   const key = event.shiftKey || !Object.hasOwn(keys, event.key) ? undefined : keys[event.key];
-  if (key && state.view.ready && !ending && !menu) {
+  if (key && stepsShown() && !ending && !menu) {
     event.preventDefault();
     key();
   }
-  if (pendingKey === 'g' && event.key === 's' && state.view.ready && started && !ending) go('summary');
+  if (pendingKey === 'g' && event.key === 's' && started() && !ending) go('summary');
   pendingKey = event.key === 'g' ? 'g' : '';
 });
 
@@ -939,8 +826,7 @@ while (!first)
   );
 tag = first.headers.get('etag') ?? '';
 state.view = (await first.json()) as WalkthroughView;
-// A page opened on a ready walkthrough opens on its step, as before ready arrived while reading.
-started = state.view.ready;
+follow(true);
 if (!location.hash && firstAddress()) history.replaceState(null, '', `#${firstAddress()}`);
 render(true, true);
 const poller = setInterval(poll, POLL_MS);

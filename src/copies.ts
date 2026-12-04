@@ -3,11 +3,8 @@ import { spawn } from 'node:child_process';
 import { LineType } from 'diff2html/lib-esm/types';
 import { parseDiff } from './diff';
 import { shownLines } from './lines';
-import { enough, findMoves, type Line, type Move, runsOf } from './moves';
-import type { Step } from './walkthrough';
-
-/** `from` is numbered as at the head; `inDiff` says whether the change's diff shows those lines. */
-export type Copy = Move & { inDiff: boolean };
+import { enough, findMoves, type Line, runsOf } from './moves';
+import type { Copy, Step } from './walkthrough';
 
 const MAX_ADDED = 5000;
 
