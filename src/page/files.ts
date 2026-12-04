@@ -12,7 +12,7 @@ import { renderMarkdown } from './markdown';
 import { flash, grow, scrollPane } from './motion';
 import { drawMoves } from './moves';
 import { commentCount, outdatedIn, plural, send, state, threadBy, threads, threadsIn } from './state';
-import { composer, ThreadBox } from './threads';
+import { composer, ThreadBox, threadRow } from './threads';
 
 /** Lines picked for a new comment, or a file with none for a comment on the whole file; one composer at a time on the page. */
 export let picked: { step: string; file: string; start?: number; end?: number } | null = null;
@@ -346,14 +346,12 @@ export class FilePane {
         else for (const one of fresh) one.classList.add('arrive');
         continue;
       }
-      const box = new ThreadBox(thread);
-      const row = anchor ? threadRow(box.box) : box.box;
-      row.dataset['thread'] = thread.id;
-      if (anchor) this.placeAfter(anchor, row);
-      else holder.append(row);
-      this.threads.set(thread.id, { row, box });
-      if (held) arrived.push(hold(row));
-      else if (this.drawn) for (const one of box.box.querySelectorAll('.comment')) one.classList.add('arrive');
+      const box = new ThreadBox(thread, !!anchor);
+      if (anchor) this.placeAfter(anchor, box.row);
+      else holder.append(box.row);
+      this.threads.set(thread.id, { row: box.row, box });
+      if (held) arrived.push(hold(box.row));
+      else if (this.drawn) box.arrive();
     }
     this.drawn = true;
     banded.forEach((thread, at) => {
@@ -490,7 +488,6 @@ export class FilePane {
 }
 
 /** A row under a diff line holding a thread or the composer; the cell is what opens and closes. */
-const threadRow = (content: HTMLElement) => el('tr', { className: 'thread-row' }, el('td', { colSpan: 2 }, el('div', { className: 'thread-cell' }, content)));
 
 /** A row or comment that arrived where it would move the page: folded until the pill opens it. */
 function hold(element: HTMLElement): HTMLElement {
