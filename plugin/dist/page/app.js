@@ -9893,16 +9893,20 @@ async function deleteOrUndo(row, id, deleting, then) {
   });
   if (deleting) state.undoable.add(id);
   const done = await send2("comment", { comment: id, ...deleting ? { delete: true } : { restore: true } });
-  if (done && !deleting) state.undoable.delete(id);
-  if (done) then()?.focus();
-  else {
-    if (deleting) state.undoable.delete(id);
-    fading.cancel();
-    row.inert = false;
+  if (done) {
+    if (!deleting) state.undoable.delete(id);
+    then()?.focus();
+    return;
   }
+  if (deleting) state.undoable.delete(id);
+  fading.cancel();
+  row.inert = false;
 }
+var threadRow = (content2) => el("tr", { className: "thread-row" }, el("td", { colSpan: 2 }, el("div", { className: "thread-cell" }, content2)));
 var ThreadBox = class {
   box = el("div", { className: "thread" });
+  /** What the file places: a row under the thread's line when `anchored`, else the box itself. */
+  row;
   list = el("div", { className: "thread-comments" });
   foot = el("div", { className: "thread-foot" });
   outdated = el("div", { className: "outdated", hidden: true });
@@ -9927,10 +9931,12 @@ var ThreadBox = class {
   editing = null;
   replying = false;
   thread;
-  constructor(thread) {
+  constructor(thread, anchored) {
     this.thread = thread;
     this.box.dataset["thread"] = thread.id;
     this.box.append(this.body);
+    this.row = anchored ? threadRow(this.box) : this.box;
+    this.row.dataset["thread"] = thread.id;
     this.showButton.onclick = () => {
       this.show(!this.showResolved);
     };
@@ -10029,6 +10035,10 @@ var ThreadBox = class {
     this.editing = id;
     this.update(this.thread);
     this.box.querySelector(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
+  }
+  /** Marks every comment as just arrived, for a thread that appears in view. */
+  arrive() {
+    for (const one of this.box.querySelectorAll(".comment")) one.classList.add("arrive");
   }
   deletedRow(id) {
     const row = el("div", { className: "comment comment-deleted" });
@@ -10420,14 +10430,12 @@ var FilePane = class {
         else for (const one of fresh) one.classList.add("arrive");
         continue;
       }
-      const box2 = new ThreadBox(thread);
-      const row = anchor ? threadRow(box2.box) : box2.box;
-      row.dataset["thread"] = thread.id;
-      if (anchor) this.placeAfter(anchor, row);
-      else holder.append(row);
-      this.threads.set(thread.id, { row, box: box2 });
-      if (held) arrived2.push(hold(row));
-      else if (this.drawn) for (const one of box2.box.querySelectorAll(".comment")) one.classList.add("arrive");
+      const box2 = new ThreadBox(thread, !!anchor);
+      if (anchor) this.placeAfter(anchor, box2.row);
+      else holder.append(box2.row);
+      this.threads.set(thread.id, { row: box2.row, box: box2 });
+      if (held) arrived2.push(hold(box2.row));
+      else if (this.drawn) box2.arrive();
     }
     this.drawn = true;
     banded.forEach((thread, at) => {
@@ -10554,7 +10562,6 @@ var FilePane = class {
     colourCode(box2);
   }
 };
-var threadRow = (content2) => el("tr", { className: "thread-row" }, el("td", { colSpan: 2 }, el("div", { className: "thread-cell" }, content2)));
 function hold(element) {
   element.classList.add("arriving");
   return element;
@@ -10930,6 +10937,160 @@ function nothingNew() {
   );
 }
 
+// src/page/steplist.ts
+var stepAddress = (id) => `step-${id}`;
+var StepList = class {
+  /** `firstThread` is the first thread of a file in its step, as the page draws them. */
+  constructor(nav2, go2, reveal2, firstThread) {
+    this.nav = nav2;
+    this.go = go2;
+    this.reveal = reveal2;
+    this.firstThread = firstThread;
+    this.summaryRow = this.link("summary", "step-row summary-row", icon("summary"), el("span", { className: "step-name" }, "Summary"), this.pendingCount);
+    this.summaryRow.dataset["key"] = "summary";
+  }
+  nav;
+  go;
+  reveal;
+  firstThread;
+  drawn = "";
+  steps = [];
+  /** Steps folded or opened by their chevron, kept while the page is open; the others are open only while you are on them. */
+  folds = /* @__PURE__ */ new Map();
+  pendingCount = el("span", { className: "file-count" });
+  summaryRow;
+  shownPending;
+  /** The step or Summary you are on, or the Opening's phase while the steps are not shown. */
+  here = "";
+  waiting = null;
+  /** `waiting` names the Opening's phase while the steps are not shown yet; `here` is the step id, or the Summary, you are on. */
+  draw(waiting, here) {
+    this.waiting = waiting;
+    this.here = here;
+    if (waiting !== null) {
+      if (waiting !== this.drawn) this.nav.replaceChildren(...openingNav());
+      this.drawn = waiting;
+      this.shownPending = void 0;
+      return;
+    }
+    const { view } = state;
+    const key2 = JSON.stringify(view.steps.map((step) => [step.id, step.title, step.files, shownFiles(step)]));
+    if (key2 !== this.drawn) {
+      if (this.drawn === "preparing") animate(this.nav, "nav-in", FADE_IN, { ms: "base", curve: "linear" });
+      this.drawn = key2;
+      this.build();
+    }
+    for (const { id, item, row, toggle, meta, files } of this.steps) {
+      if (here === id) row.setAttribute("aria-current", "page");
+      else row.removeAttribute("aria-current");
+      const open = this.folds.get(id) ?? here === id;
+      item.classList.toggle("open", open);
+      const fold = open ? "Hide files" : "Show files";
+      attrs(toggle, { "aria-expanded": String(open), "aria-label": fold, title: fold });
+      const list2 = item.querySelector(".step-files");
+      if (list2) list2.inert = !open;
+      let viewed = 0;
+      let comments = 0;
+      for (const one of files) {
+        const seen = view.viewed.includes(one.file);
+        if (seen) viewed++;
+        one.row.classList.toggle("viewed", seen);
+        one.mark.setAttribute("aria-checked", String(seen));
+        const count = commentCount(id, one.file);
+        comments += count;
+        if (count === one.shown) continue;
+        one.count.hidden = count === 0;
+        one.count.title = `${plural(count, "comment")}: go to the first`;
+        one.count.setAttribute("aria-label", `${plural(count, "comment")} on ${baseName(one.file)}: go to the first`);
+        one.count.lastChild?.replaceWith(String(count));
+        if (one.shown > 0 && count > 0) tick(one.count);
+        one.shown = count;
+      }
+      meta.hidden = open || files.length === 0;
+      meta.replaceChildren(
+        el("span", {}, viewed ? `${String(viewed)} of ${String(files.length)} viewed` : plural(files.length, "file")),
+        ...comments ? [attrs(el("span", { className: "file-count", title: plural(comments, "comment") }, icon("message"), String(comments)), { role: "img", "aria-label": plural(comments, "comment") })] : []
+      );
+    }
+    if (here === "summary") this.summaryRow.setAttribute("aria-current", "page");
+    else this.summaryRow.removeAttribute("aria-current");
+    const pending = pendingComments().length;
+    if (pending !== this.shownPending) {
+      this.pendingCount.textContent = String(pending);
+      if (this.shownPending !== void 0) tick(this.pendingCount);
+      this.shownPending = pending;
+    }
+  }
+  /** Moving to a step opens it, even one its chevron folded. */
+  opened(id) {
+    if (this.folds.get(id) === false) this.folds.delete(id);
+  }
+  /** Puts the focus ring on the row of the file J, K and V act on. */
+  markOn(file) {
+    for (const { files } of this.steps) for (const one of files) one.row.classList.toggle("on", one.file === file);
+  }
+  link(address, className, ...children) {
+    const row = el("a", { className, href: `#${address}` }, ...children);
+    row.onclick = (event) => {
+      event.preventDefault();
+      this.go(address);
+    };
+    return row;
+  }
+  /** A file's row: its Viewed checkbox, its name going to the file and its comment count going to the first comment. */
+  file(step, file, id) {
+    const mark = attrs(el("button", { type: "button", className: "viewed-mark", title: "Viewed" }, icon("ring"), icon("met")), {
+      role: "checkbox",
+      "aria-label": "Viewed",
+      "aria-describedby": id
+    });
+    mark.dataset["key"] = `mark:${file}`;
+    mark.onclick = () => {
+      setViewed(file, !state.view.viewed.includes(file));
+    };
+    const name = el("a", { className: "file-name", id, href: `#${stepAddress(step)}`, title: file }, baseName(file));
+    name.dataset["key"] = `file:${file}`;
+    name.onclick = (event) => {
+      event.preventDefault();
+      this.reveal({ file });
+    };
+    const count = el("a", { className: "file-count", href: `#${stepAddress(step)}`, hidden: true }, icon("message"), "");
+    count.dataset["key"] = `count:${file}`;
+    count.onclick = (event) => {
+      event.preventDefault();
+      const first2 = this.firstThread(step, file);
+      if (first2) this.reveal({ thread: first2 });
+    };
+    const row = el("div", { className: "file-row" }, mark, name, count);
+    row.dataset["file"] = file;
+    return { file, row, mark, count, shown: -1 };
+  }
+  build() {
+    const { nav: nav2 } = this;
+    const focused = document.activeElement instanceof HTMLElement && nav2.contains(document.activeElement) ? document.activeElement.dataset["key"] : void 0;
+    const scrolled = nav2.scrollTop;
+    this.steps = state.view.steps.map((step, index) => {
+      const row = this.link(stepAddress(step.id), "step-row", el("span", { className: "step-number" }, String(index + 1)), el("span", { className: "step-name", title: step.title }, step.title));
+      row.dataset["key"] = `step:${step.id}`;
+      row.classList.toggle("quiet", shownFiles(step).length === 0);
+      const files = shownFiles(step).map((file, at) => this.file(step.id, file, `nav-file-${String(index)}-${String(at)}`));
+      const list2 = el("ul", { className: "file-list", id: `nav-files-${String(index)}` }, ...files.map((one) => el("li", {}, one.row)));
+      const toggle = attrs(el("button", { type: "button", className: "icon-button step-toggle" }, icon("chevron-right")), { "aria-controls": list2.id });
+      toggle.dataset["key"] = `fold:${step.id}`;
+      toggle.onclick = () => {
+        this.folds.set(step.id, !this.steps.find((one) => one.id === step.id)?.item.classList.contains("open"));
+        this.draw(this.waiting, this.here);
+      };
+      const meta = el("p", { className: "step-meta" });
+      const item = el("li", { className: "step-item" }, el("div", { className: "step-line" }, toggle, row), meta, el("div", { className: "step-files" }, list2));
+      return { id: step.id, item, row, toggle, meta, files };
+    });
+    nav2.replaceChildren(el("ol", { className: "steps" }, ...this.steps.map(({ item }) => item)), el("div", { className: "summary-dock" }, this.summaryRow));
+    nav2.scrollTop = scrolled;
+    if (focused !== void 0) nav2.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+  }
+};
+
 // src/page/summary.ts
 var TYPES2 = Object.entries(TYPE_NAMES);
 var CRITERIA = {
@@ -11030,7 +11191,6 @@ var SummaryPane = class {
   }
   /** A deleted comment's row: its file and line, muted and not a link, then "Comment deleted." and Undo. */
   deletedRow(thread, id) {
-    const where = placeOf(thread);
     const item = el("li", { className: "going-row deleted-row" });
     item.dataset["comment"] = id;
     item.append(
@@ -11038,7 +11198,7 @@ var SummaryPane = class {
         () => {
           this.deleteOrUndo(item, id, false);
         },
-        el("span", { className: "where", title: thread.file }, where)
+        el("span", { className: "where", title: thread.file }, placeOf(thread))
       )
     );
     return item;
@@ -11170,7 +11330,7 @@ var SummaryPane = class {
         )
       ];
     const thread = comment === void 0 ? void 0 : threads().find((one) => one.comments.some((said) => said.id === comment && !said.deleted));
-    const where = thread ? `${baseName(thread.file)}${thread.lines ? `:${linesLabel(thread.lines)}` : ""}` : "";
+    const where = thread ? placeOf(thread) : "";
     const title = thread ? `${thread.file}${thread.lines ? ` ${linesWord(thread.lines)}` : ""}: go to the comment` : "";
     const link2 = !thread ? [] : threadStep(thread) === void 0 ? [el("span", { className: "where", title }, where)] : [el("a", { className: "where", href: "#", title, onclick: (event) => {
       event.preventDefault();
@@ -11255,14 +11415,32 @@ var summary = new SummaryPane(
     endSession();
   }
 );
+var stepList = new StepList(
+  nav,
+  (address) => {
+    go(address);
+  },
+  (target) => {
+    reveal(target);
+  },
+  // The first as the page draws them: the band above the diff, then down the lines.
+  (step, file) => paneOf(step).fileNamed(file)?.firstThread()
+);
 var arrived = [];
 var opening = null;
-var started = false;
-var stepAddress = (id) => `step-${id}`;
+var phase = "preparing";
+var started = () => phase === "reviewing";
+var stepsShown = () => phase === "ready" || phase === "reviewing";
+function follow(first2 = false) {
+  const { ready, sessionGone } = state.view;
+  if (!ready) phase = sessionGone ? "gone" : "preparing";
+  else if (first2) phase = "reviewing";
+  else if (!stepsShown()) phase = "ready";
+}
 var firstAddress = () => state.view.steps[0] ? stepAddress(state.view.steps[0].id) : "";
 function current() {
   const address = decodeURIComponent(location.hash.slice(1));
-  if (!state.view.ready || !started) return { kind: "opening" };
+  if (!started()) return { kind: "opening" };
   if (address === "summary") return { kind: "summary" };
   const step = state.view.steps.find((one) => stepAddress(one.id) === address) ?? state.view.steps[0];
   return step ? { kind: "step", pane: paneOf(step.id) } : { kind: "opening" };
@@ -11281,7 +11459,7 @@ function paneOf(id) {
   return pane;
 }
 function go(address) {
-  started = true;
+  if (phase === "ready") phase = "reviewing";
   pick(null);
   if (decodeURIComponent(location.hash.slice(1)) !== address) history.pushState(null, "", `#${address}`);
   showDrawer(false);
@@ -11293,7 +11471,7 @@ function start() {
 function moved() {
   onFile = null;
   const to = current();
-  if (to.kind === "step" && stepFolds.get(to.pane.step.id) === false) stepFolds.delete(to.pane.step.id);
+  if (to.kind === "step") stepList.opened(to.pane.step.id);
   for (const one of arrived) one.classList.remove("arriving");
   arrived = [];
   const old = content.firstElementChild;
@@ -11390,7 +11568,7 @@ function readingAnchor() {
 function drawPill() {
   arrived = arrived.filter((one) => one.isConnected && one.classList.contains("arriving"));
   const count = arrived.reduce((sum, one) => sum + Math.max(1, one.querySelectorAll(".comment").length), 0);
-  const ready = !!opening && !opening.statusShown && state.view.ready && current().kind === "opening";
+  const ready = phase === "ready" && !!opening && !opening.statusShown;
   if (count || ready) {
     settle(pill);
     pill.hidden = false;
@@ -11409,7 +11587,7 @@ function drawPill() {
     );
 }
 pill.onclick = () => {
-  if (dock.classList.contains("ready")) {
+  if (phase === "ready") {
     start();
     return;
   }
@@ -11476,6 +11654,7 @@ header.append(
 );
 var drawnLabel = "";
 var shownViewed;
+var FAVICONS = { preparing: "reading", gone: "asleep", ready: "turn", reviewing: "awake" };
 var headerDrawn = false;
 function drawHeader(onSummary) {
   const { view } = state;
@@ -11487,12 +11666,11 @@ function drawHeader(onSummary) {
     changeLabel.replaceWith(fresh);
     changeLabel = fresh;
   }
-  const reviewing = !view.ready && !view.sessionGone && !ending;
+  const reviewing = phase === "preparing" && !ending;
   const title = `${reviewing ? "Reviewing \xB7 " : ""}${view.pr ? `#${view.pr.number} ${view.pr.title}` : name} \xB7 Walkthrough`;
   if (document.title !== title) document.title = title;
-  const asleep = ending?.kind === "lost" || view.sessionGone;
   const ended = ending?.kind === "ended" ? view.submitted ? "done" : "ended" : null;
-  const favicon = `favicon-${asleep ? "asleep" : ended ?? (view.ready ? started ? "awake" : "turn" : "reading")}.svg`;
+  const favicon = `favicon-${ending?.kind === "lost" || phase === "gone" ? "asleep" : ended ?? FAVICONS[phase]}.svg`;
   const icon2 = document.querySelector('link[rel="icon"]');
   if (icon2 && icon2.getAttribute("href") !== favicon) icon2.setAttribute("href", favicon);
   const files = allFiles().length;
@@ -11504,21 +11682,21 @@ function drawHeader(onSummary) {
     if (shownViewed !== void 0) tick(viewedNumber);
     shownViewed = viewed;
   }
-  const ready = view.ready;
+  const ready = stepsShown();
   if (filesViewed.hidden && ready && headerDrawn) animate(filesViewed, "header-in", FADE_IN, { ms: "base", curve: "linear" });
   headerDrawn = true;
   filesViewed.hidden = !ready;
   filesChanged.hidden = ready;
   const changed = view.changedFiles.length;
   if (!ready) filesChanged.replaceChildren(el("span", {}, plural(changed, "file"), el("span", { className: "long" }, " changed")));
-  finish.hidden = onSummary || !ready || !started;
+  finish.hidden = onSummary || !started();
   changesSwitch.update();
-  changesSwitch.box.hidden = onSummary || !ready || !started || !view.since;
+  changesSwitch.box.hidden = onSummary || !started() || !view.since;
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
   else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.after(changesSwitch.box);
-  drawBehind(view.behind && !view.sessionGone && !ending);
-  if (!ready && !view.sessionGone) {
+  drawBehind(view.behind && phase !== "gone" && !ending);
+  if (phase === "preparing") {
     settle(reviewingNow);
     if (!reviewingNow.isConnected) filesChanged.after(reviewingNow);
   } else if (reviewingNow.isConnected)
@@ -11664,128 +11842,6 @@ function hideEnd() {
   nav.scrollTop = navTop;
   content.querySelector(".step-title")?.focus({ preventScroll: true });
 }
-var drawnNav = "";
-var navSteps = [];
-var stepFolds = /* @__PURE__ */ new Map();
-var pendingCount = el("span", { className: "file-count" });
-var summaryRow = navLink("summary", "step-row summary-row", icon("summary"), el("span", { className: "step-name" }, "Summary"), pendingCount);
-summaryRow.dataset["key"] = "summary";
-var shownPending;
-function navLink(address, className, ...children) {
-  const row = el("a", { className, href: `#${address}` }, ...children);
-  row.onclick = (event) => {
-    event.preventDefault();
-    go(address);
-  };
-  return row;
-}
-function navFile(step, file, id) {
-  const mark = attrs(el("button", { type: "button", className: "viewed-mark", title: "Viewed" }, icon("ring"), icon("met")), {
-    role: "checkbox",
-    "aria-label": "Viewed",
-    "aria-describedby": id
-  });
-  mark.dataset["key"] = `mark:${file}`;
-  mark.onclick = () => {
-    setViewed(file, !state.view.viewed.includes(file));
-  };
-  const name = el("a", { className: "file-name", id, href: `#${stepAddress(step)}`, title: file }, baseName(file));
-  name.dataset["key"] = `file:${file}`;
-  name.onclick = (event) => {
-    event.preventDefault();
-    reveal({ file });
-  };
-  const count = el("a", { className: "file-count", href: `#${stepAddress(step)}`, hidden: true }, icon("message"), "");
-  count.dataset["key"] = `count:${file}`;
-  count.onclick = (event) => {
-    event.preventDefault();
-    const first2 = paneOf(step).fileNamed(file)?.firstThread();
-    if (first2) reveal({ thread: first2 });
-  };
-  const row = el("div", { className: "file-row" }, mark, name, count);
-  row.dataset["file"] = file;
-  return { file, row, mark, count, shown: -1 };
-}
-function buildNav() {
-  const focused = document.activeElement instanceof HTMLElement && nav.contains(document.activeElement) ? document.activeElement.dataset["key"] : void 0;
-  const scrolled = nav.scrollTop;
-  navSteps = state.view.steps.map((step, index) => {
-    const row = navLink(stepAddress(step.id), "step-row", el("span", { className: "step-number" }, String(index + 1)), el("span", { className: "step-name", title: step.title }, step.title));
-    row.dataset["key"] = `step:${step.id}`;
-    row.classList.toggle("quiet", shownFiles(step).length === 0);
-    const files = shownFiles(step).map((file, at) => navFile(step.id, file, `nav-file-${String(index)}-${String(at)}`));
-    const list2 = el("ul", { className: "file-list", id: `nav-files-${String(index)}` }, ...files.map((one) => el("li", {}, one.row)));
-    const toggle = attrs(el("button", { type: "button", className: "icon-button step-toggle" }, icon("chevron-right")), { "aria-controls": list2.id });
-    toggle.dataset["key"] = `fold:${step.id}`;
-    toggle.onclick = () => {
-      stepFolds.set(step.id, !navSteps.find((one) => one.id === step.id)?.item.classList.contains("open"));
-      drawNav(current());
-    };
-    const meta = el("p", { className: "step-meta" });
-    const item = el("li", { className: "step-item" }, el("div", { className: "step-line" }, toggle, row), meta, el("div", { className: "step-files" }, list2));
-    return { id: step.id, item, row, toggle, meta, files };
-  });
-  nav.replaceChildren(el("ol", { className: "steps" }, ...navSteps.map(({ item }) => item)), el("div", { className: "summary-dock" }, summaryRow));
-  nav.scrollTop = scrolled;
-  if (focused !== void 0) nav.querySelector(`[data-key="${CSS.escape(focused)}"]`)?.focus();
-}
-function drawNav(at) {
-  const { view } = state;
-  if (!view.ready) {
-    const key3 = view.sessionGone ? "gone" : "opening";
-    if (key3 !== drawnNav) nav.replaceChildren(...openingNav());
-    drawnNav = key3;
-    shownPending = void 0;
-    return;
-  }
-  const key2 = JSON.stringify(view.steps.map((step) => [step.id, step.title, step.files, shownFiles(step)]));
-  if (key2 !== drawnNav) {
-    if (drawnNav === "opening") animate(nav, "nav-in", FADE_IN, { ms: "base", curve: "linear" });
-    drawnNav = key2;
-    buildNav();
-  }
-  const here = at.kind === "step" ? at.pane.step.id : at.kind;
-  for (const { id, item, row, toggle, meta, files } of navSteps) {
-    if (here === id) row.setAttribute("aria-current", "page");
-    else row.removeAttribute("aria-current");
-    const open = stepFolds.get(id) ?? here === id;
-    item.classList.toggle("open", open);
-    const fold = open ? "Hide files" : "Show files";
-    attrs(toggle, { "aria-expanded": String(open), "aria-label": fold, title: fold });
-    const list2 = item.querySelector(".step-files");
-    if (list2) list2.inert = !open;
-    let viewed = 0;
-    let comments = 0;
-    for (const one of files) {
-      const seen = view.viewed.includes(one.file);
-      if (seen) viewed++;
-      one.row.classList.toggle("viewed", seen);
-      one.mark.setAttribute("aria-checked", String(seen));
-      const count = commentCount(id, one.file);
-      comments += count;
-      if (count === one.shown) continue;
-      one.count.hidden = count === 0;
-      one.count.title = `${plural(count, "comment")}: go to the first`;
-      one.count.setAttribute("aria-label", `${plural(count, "comment")} on ${baseName(one.file)}: go to the first`);
-      one.count.lastChild?.replaceWith(String(count));
-      if (one.shown > 0 && count > 0) tick(one.count);
-      one.shown = count;
-    }
-    meta.hidden = open || files.length === 0;
-    meta.replaceChildren(
-      el("span", {}, viewed ? `${String(viewed)} of ${String(files.length)} viewed` : plural(files.length, "file")),
-      ...comments ? [attrs(el("span", { className: "file-count", title: plural(comments, "comment") }, icon("message"), String(comments)), { role: "img", "aria-label": plural(comments, "comment") })] : []
-    );
-  }
-  if (here === "summary") summaryRow.setAttribute("aria-current", "page");
-  else summaryRow.removeAttribute("aria-current");
-  const pending = pendingComments().length;
-  if (pending !== shownPending) {
-    pendingCount.textContent = String(pending);
-    if (shownPending !== void 0) tick(pendingCount);
-    shownPending = pending;
-  }
-}
 var WIDTH = { least: 200, most: 400, start: 248, key: 16 };
 var frame = nav.parentElement ?? document.body;
 var stepListWidth = WIDTH.start;
@@ -11826,12 +11882,12 @@ edge.onkeydown = (event) => {
 resizeStepList(WIDTH.start);
 nav.after(edge);
 function render(own, navigated = false) {
-  if (!state.view.ready) started = false;
+  follow();
   if (navigated) state.undoable.clear();
   followSince();
   const at = current();
   drawHeader(at.kind === "summary");
-  drawNav(at);
+  stepList.draw(stepsShown() ? null : phase, at.kind === "step" ? at.pane.step.id : at.kind);
   document.body.dataset["view"] = at.kind;
   const anchor = navigated ? null : readingAnchor();
   if (at.kind === "opening") {
@@ -11915,7 +11971,7 @@ moving.copied = ({ from: { file, line: line2 }, count }) => {
 var onFile = null;
 function drawOnFile() {
   for (const box2 of content.querySelectorAll(".file")) box2.classList.toggle("on", box2.dataset["file"] === onFile);
-  for (const { files } of navSteps) for (const one of files) one.row.classList.toggle("on", one.file === onFile);
+  stepList.markOn(onFile);
 }
 function fileAtTop() {
   const top = main.getBoundingClientRect().top;
@@ -11973,7 +12029,7 @@ document.addEventListener("keydown", (event) => {
   if (typing || event.altKey || event.ctrlKey || event.metaKey) return;
   const keys = {
     j: () => {
-      if (current().kind === "opening") start();
+      if (phase === "ready") start();
       else moveFile(1);
     },
     k: () => {
@@ -11985,11 +12041,11 @@ document.addEventListener("keydown", (event) => {
     }
   };
   const key2 = event.shiftKey || !Object.hasOwn(keys, event.key) ? void 0 : keys[event.key];
-  if (key2 && state.view.ready && !ending && !menu) {
+  if (key2 && stepsShown() && !ending && !menu) {
     event.preventDefault();
     key2();
   }
-  if (pendingKey === "g" && event.key === "s" && state.view.ready && started && !ending) go("summary");
+  if (pendingKey === "g" && event.key === "s" && started() && !ending) go("summary");
   pendingKey = event.key === "g" ? "g" : "";
 });
 var POLL_MS = 1500;
@@ -12031,7 +12087,7 @@ while (!first)
   );
 tag = first.headers.get("etag") ?? "";
 state.view = await first.json();
-started = state.view.ready;
+follow(true);
 if (!location.hash && firstAddress()) history.replaceState(null, "", `#${firstAddress()}`);
 render(true, true);
 var poller = setInterval(poll, POLL_MS);

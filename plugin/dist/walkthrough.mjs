@@ -7377,8 +7377,8 @@ async function unresolve(dir, { thread }) {
 async function aiResolve(dir, id) {
   const found = threadOf(dir, id);
   const first = found?.comments[0];
-  const undone = logOf(dir).findLast((event) => (event.kind === "delete" || event.kind === "restore") && event.comment === id);
-  if (undone?.kind === "delete") throw new Error(`the comment ${id} was deleted`);
+  const last = logOf(dir).findLast((event) => (event.kind === "delete" || event.kind === "restore") && event.comment === id);
+  if (last?.kind === "delete") throw new Error(`the comment ${id} was deleted`);
   if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
   if (first.by !== "ai") throw new Error(`the comment ${id} is not yours`);
   if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);
@@ -14106,10 +14106,7 @@ async function buildSteps(cwd, dir, walkthrough, inputs) {
     })
   );
   const astray = steps3.flatMap(
-    (step, at) => step.look.filter((one) => !lookShown(step, one)).map((one) => {
-      const shown = step.files.includes(one.file) ? shownLines(step, one.file) : null;
-      return `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shown)}`;
-    })
+    (step, at) => step.look.filter((one) => !lookShown(step, one)).map((one) => `step ${String(at + 1)} points to lines ${String(one.start)}-${String(one.end)} of ${one.file}, which are not in its diff${shownIn(shownLines(step, one.file))}`)
   );
   if (astray.length) throw new Error(`the steps were not recorded:
   ${astray.join("\n  ")}`);
