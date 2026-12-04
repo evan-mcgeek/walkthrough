@@ -103,23 +103,21 @@ export function deletedLine(onUndo: () => void, where?: HTMLElement): (Element |
   ];
 }
 
-/**
- * Delete or Undo on `row`: it fades out, the server takes the change, the redraw puts the other line in its place and the focus moves to `then`.
- * A deleted comment offers Undo while the pane shows.
- */
+/** Delete or Undo on `row`: it fades out, the server takes the change, the redraw puts the other line in its place and the focus moves to `then`. */
 export async function deleteOrUndo(row: HTMLElement, id: string, deleting: boolean, then: () => HTMLElement | null | undefined): Promise<void> {
   row.inert = true;
   const fading = fadeAside(row);
   await fading.finished.catch(() => {});
   if (deleting) state.undoable.add(id);
   const done = await send('comment', { comment: id, ...(deleting ? { delete: true } : { restore: true }) });
-  if (done && !deleting) state.undoable.delete(id);
-  if (done) then()?.focus();
-  else {
-    if (deleting) state.undoable.delete(id);
-    fading.cancel();
-    row.inert = false;
+  if (done) {
+    if (!deleting) state.undoable.delete(id);
+    then()?.focus();
+    return;
   }
+  if (deleting) state.undoable.delete(id);
+  fading.cancel();
+  row.inert = false;
 }
 
 /** A thread under its line, or at the top of its file once outdated; it keeps its own state, such as an open reply, across the page's redraws. */

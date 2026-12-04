@@ -119,7 +119,6 @@ export class SummaryPane {
 
   /** A deleted comment's row: its file and line, muted and not a link, then "Comment deleted." and Undo. */
   private deletedRow(thread: ThreadView, id: string): HTMLElement {
-    const where = placeOf(thread);
     const item = el('li', { className: 'going-row deleted-row' });
     item.dataset['comment'] = id;
     item.append(
@@ -127,7 +126,7 @@ export class SummaryPane {
         () => {
           this.deleteOrUndo(item, id, false);
         },
-        el('span', { className: 'where', title: thread.file }, where),
+        el('span', { className: 'where', title: thread.file }, placeOf(thread)),
       ),
     );
     return item;
@@ -256,7 +255,7 @@ export class SummaryPane {
       ];
     // A deleted comment takes its link with it.
     const thread = comment === undefined ? undefined : threads().find(one => one.comments.some(said => said.id === comment && !said.deleted));
-    const where = thread ? `${baseName(thread.file)}${thread.lines ? `:${linesLabel(thread.lines)}` : ''}` : '';
+    const where = thread ? placeOf(thread) : '';
     const title = thread ? `${thread.file}${thread.lines ? ` ${linesWord(thread.lines)}` : ''}: go to the comment` : '';
     const link = !thread
       ? []

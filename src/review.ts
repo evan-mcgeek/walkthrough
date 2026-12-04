@@ -444,8 +444,8 @@ export async function unresolve(dir: string, { thread }: Record<string, unknown>
 export async function aiResolve(dir: string, id: string): Promise<void> {
   const found = threadOf(dir, id);
   const first = found?.comments[0];
-  const undone = logOf(dir).findLast(event => (event.kind === 'delete' || event.kind === 'restore') && event.comment === id);
-  if (undone?.kind === 'delete') throw new Error(`the comment ${id} was deleted`);
+  const last = logOf(dir).findLast(event => (event.kind === 'delete' || event.kind === 'restore') && event.comment === id);
+  if (last?.kind === 'delete') throw new Error(`the comment ${id} was deleted`);
   if (!found || !first) throw new Error(`no thread starts with the comment ${id}; pass the id of your comment that started it`);
   if (first.by !== 'ai') throw new Error(`the comment ${id} is not yours`);
   if (first.pending) throw new Error(`the comment ${id} is still pending: it has not gone out with a review`);
