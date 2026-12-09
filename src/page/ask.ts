@@ -198,7 +198,8 @@ class Conversation {
   private drawAnswer(exchange: Exchange): void {
     const action = exchange.answer?.action;
     const target = action?.kind === 'delete' ? commentOf(action.comment) : undefined;
-    const done = !!action && (action.kind === 'delete' ? !!target?.deleted : !!exchange.added && !!commentOf(exchange.added) && !commentOf(exchange.added)?.deleted);
+    const added = exchange.added === undefined ? undefined : commentOf(exchange.added);
+    const done = action?.kind === 'delete' ? !!target?.deleted : !!added && !added.deleted;
     // Only the latest answer's action can be pressed, and not once the review is sent; one pressed stays with Undo while the conversation is open.
     const pressable =
       !!action && exchange === this.exchanges.at(-1) && exchange.id === state.view.asking?.id && !state.view.submitted && (action.kind !== 'delete' || !!target?.pending);
@@ -313,7 +314,7 @@ class Conversation {
     this.place();
     this.inView();
     const added = exchange.added && document.querySelector(`.content [data-comment="${CSS.escape(exchange.added)}"]`);
-    if (added && !('comment' in action)) flash([added]);
+    if (added) flash([added]);
     this.list.querySelector<HTMLElement>('.ask-done .undo')?.focus();
   }
 
