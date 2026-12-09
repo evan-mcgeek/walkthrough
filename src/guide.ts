@@ -102,10 +102,10 @@ ${JSON.stringify(description, null, 2)}
 
 walkthrough listen
   Waits for the person, then prints one JSON line per thing they sent and exits. Only these wake it:
-    {"kind": "ask", "id": string, "text": string, "file": path, "lines": [first, last], "thread": [{"by": "you" | "ai" | handle, "body": string}, ...], "conversation": [{"by": "you" | "ai", "body": string}, ...]}
-      Ask AI, on picked lines, on a whole file ("subject": "file" in place of "lines") or in a thread; "thread" is what the thread said before.
-      With "conversation", it was asked in Ask AI's conversation, which the page holds and never keeps: "conversation" is what was asked and answered
-      in it before, oldest first, and [] for its first question. Answer with say --answer.
+    {"kind": "ask", "id": string, "text": string, "file": path, "lines": [first, last], "thread": [{"id": string, "by": "you" | "ai" | handle, "body": string}, ...], "conversation": [{"by": "you" | "ai", "body": string}, ...]}
+      Ask AI, on picked lines, on a whole file ("subject": "file" in place of "lines") or in a thread, whose comments "thread" holds ([] with none).
+      It is asked in Ask AI's conversation, which the page holds and nothing keeps: "conversation" is what was asked and answered in it before,
+      oldest first, and [] for its first question. Answer with say --answer.
     {"kind": "submit", "id": string, "type": "comment" | "approve" | "request-changes", "summary": string}
       Submit review or Send to agent; "summary" is the person's note to the agent on their own change; "type" only on a pull request, as your own change has none.
       Read what goes out with walkthrough comments, act on it, then run walkthrough posted.
@@ -114,13 +114,13 @@ walkthrough listen
   Exit code 3: another walkthrough listen took over.
   Until ready, the page says the session stopped once a listen ran and none has run for 15 seconds, so start it again at once.
 
-walkthrough say --answer <ask id> (<text> | --file <file>) [--add <comment>]
-  Answers an ask in two sentences, the first answering directly. An ask with "conversation" is answered in that conversation, which nothing keeps;
-  one without is answered as a reply in its thread. Answers stay on the page and never go out.
-  --add, only on an ask with "conversation", proposes one comment the person can add with one press, written without the [AI] prefix:
-  give it only when your answer finds something to fix, worded as an instruction to the agent that fixes it, in a sentence or two.
-  It is added as your comment where they asked, in their thread or on their lines (on the person's own change, an item on the fix list), and goes out as your comments do.
-  Once the person sent the review, propose nothing.
+walkthrough say --answer <ask id> (<text> | --file <file>) [--add <comment> | --delete <comment id>]
+  Answers an ask in its conversation, in two sentences, the first answering directly; the answer stays there and never goes out.
+  An answer carries at most one action, which the person presses or not, and only when it changes something:
+  --add <comment> proposes one comment, written without the [AI] prefix, added as yours where they asked: a reply in their thread,
+  or a new comment on their lines; on the person's own change an item on the fix list, worded as an instruction to the agent that fixes it.
+  --delete <comment id> proposes deleting your own pending comment in the thread they asked in, when the answer agrees it was wrong.
+  Never propose rewriting a comment: a better wording is a reply or a new comment. Once the person sent the review, carry no action.
 
 walkthrough comments [--all]
   Prints what goes out, one JSON line each: the review submitted and not yet posted, or else what is pending.
