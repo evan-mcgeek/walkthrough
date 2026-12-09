@@ -103,7 +103,8 @@ class Conversation {
     return started && threads().some(one => one.id === started && one.comments.some(comment => !comment.deleted)) ? { thread: started } : this.asked;
   }
 
-  private anchor(): { element: HTMLElement; right: number } | null {
+  /** What the popover hangs under, the right edge it aligns to, and the lines it is on, which the sheet keeps in view. */
+  private anchor(): { element: HTMLElement; right: number; lines?: HTMLElement } | null {
     const pane = [...document.querySelectorAll<HTMLElement>('.content > :not([inert])')].at(0);
     if (!pane) return null;
     const asked = this.target();
@@ -118,12 +119,13 @@ class Conversation {
       const element = band ?? file.querySelector<HTMLElement>('.file-header');
       return element?.offsetParent ? { element, right: file.getBoundingClientRect().right - 16 } : null;
     }
-    let row = file.querySelector<HTMLElement>(`tr[data-line="${String(asked.lines[1])}"]`);
-    if (!row?.offsetParent) return null;
+    const lines = file.querySelector<HTMLElement>(`tr[data-line="${String(asked.lines[1])}"]`);
+    if (!lines?.offsetParent) return null;
+    let row = lines;
     const box = row.getBoundingClientRect();
     // Under the threads that already hang from the line, right-aligned where a thread's box ends.
     while (row.nextElementSibling instanceof HTMLElement && row.nextElementSibling.classList.contains('thread-row')) row = row.nextElementSibling;
-    return { element: row, right: Math.min(box.left + 60 + 760, box.right - 16) };
+    return { element: row, right: Math.min(box.left + 60 + 760, box.right - 16), lines };
   }
 
   /** Puts the popover under what it is on; false once that is gone. At phone width the sheet stays at the bottom. */
@@ -227,15 +229,14 @@ class Conversation {
     this.inView();
   }
 
-  /** Scrolls the pane, never past the popover's top, so all of it shows as it grows; the sheet is always in view. */
+  /** Scrolls the pane, never past the popover's top, so all of it shows as it grows; at phone width the sheet stays put and its lines move up above it. */
   private inView(): void {
     const main = document.getElementById('main');
-    if (!main) return;
+    const found = phone.matches ? this.anchor() : null;
+    if (!main || (phone.matches && !found)) return;
     const frame = main.getBoundingClientRect();
     const box = this.box.getBoundingClientRect();
-    // At phone width the sheet stays put and the lines it is on move up above it.
-    const under = phone.matches ? this.anchor()?.element.getBoundingClientRect() : box;
-    if (!under) return;
+    const under = found ? (found.lines ?? found.element).getBoundingClientRect() : box;
     const bottom = phone.matches ? box.top - 8 : frame.bottom - 16;
     const by = Math.min(under.bottom - bottom, under.top - frame.top - 16);
     if (by > 0) scrollPane(main, main.scrollTop + by);
