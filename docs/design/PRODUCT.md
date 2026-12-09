@@ -38,18 +38,18 @@ A GitHub reviewer needs no help page, legend or hint. Every review concept is Gi
 
 - **Steps:** the AI's steps in reading order, each with its files. A step has its number and title, "Look at:" with one or two links to the lines that matter most, and one or two sentences of explanation (more behind More).
 - **Files:** GitHub's file header: path, +/−, comment count, Viewed, collapse. Viewed folds the file and counts toward "N / M files viewed". Generated or copied files arrive folded with one line saying why.
-- **Comments and threads:** one component for every comment: yours, the AI's (`[AI]`), and colleagues' threads. A pending comment (yours or the AI's) has Edit and Delete; Delete leaves "Comment deleted." and Undo in its place until you move on. A thread has Reply and, for colleagues' threads, Resolve. "Ask AI" sits in a thread and on picked lines; the question and the AI's answer stay on the page as a reply in that thread and never go out with the review. Deleting an AI comment is how you dismiss it.
-- **The AI speaks in threads only.** It comments on lines and answers when asked. It never replies to a comment that was not a question to it, and the human's comments never wake it.
+- **Comments and threads:** one component for every comment: yours, the AI's (`[AI]`), and colleagues' threads. A pending comment (yours or the AI's; in self-review an item on the fix list, tagged "To fix") has Edit and Delete; Delete leaves "Comment deleted." and Undo in its place until you move on. A thread has Reply and, for colleagues' threads, Resolve. "Ask AI" sits in a thread and on picked lines and opens a conversation on those lines; nothing from it is kept unless you press its one action: Reply or Add comment (in self-review, Add to fix list), or Delete comment when the AI agrees its own comment was wrong (decisions 50, 51). Deleting an AI comment is how you dismiss it.
+- **The AI speaks in comments and in Ask AI only.** It comments on lines and answers in Ask AI's conversation when asked. It never replies to a comment that was not a question to it, and the human's comments never wake it.
 - **Comments arriving while you read** never move what you are reading: a new comment above or inside the view waits behind a "1 new comment above" pill and opens in place when you choose.
 - **The Summary** is GitHub's "Finish your review" made visible: every pending comment that will go out, one line each with Edit, Delete and a link to its line; unresolved threads and files not yet viewed as counts that link to them; the acceptance criteria as the AI assessed them (read-only); then the summary box, Comment / Approve / Request changes, and Submit review. After submitting, one line says what went and where.
-- **Your own change:** the same page; the Summary has the summary box and "Send to agent" with no review type, and your comments go back to the agent to fix.
+- **Self-review (your own change, `/walkthrough`):** the same steps and diffs, without GitHub's review words: the header says "Self-review", every comment is an item tagged "To fix", the Summary is the "Fix list" with a note and "Send to agent", and Ask AI opens a conversation of its own: when an answer finds something to fix, the AI proposes the item and you add it to the fix list; closing keeps nothing (VISION.md; decisions 46 to 49).
 - **The human decides:** nothing reaches GitHub or the author until the human submits.
 - **Fixed controls:** the page's controls, labels and colours are the same for everyone. No language, code host, tracker or workflow rules live in the code (ADR 0005); the person's review policy holds them.
 - Built as plain HTML and CSS with a framework-free TypeScript page; strict CSP; diffs by diff2html restyled through classes.
 
 ## Not in the tool
 
-Approving or flagging steps, decided counts, a progress bar of decisions, a separate verdict, "still open" and "decided" states, findings with Accept or Reject, a chat or messages page, session status words, replies to comments that did not ask the AI, buttons or tones invented by the session, swipe decks, accent pickers, help sheets and legends.
+Approving or flagging steps, decided counts, a progress bar of decisions, a separate verdict, "still open" and "decided" states, in PR review findings with Accept or Reject and a chat on the page, a messages page, session status words, replies to comments that did not ask the AI, buttons or tones invented by the session, swipe decks, accent pickers, help sheets and legends.
 
 ## Brand Personality
 

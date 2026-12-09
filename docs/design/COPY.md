@@ -59,9 +59,9 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | Suggested change | header row of a suggestion block in a comment; tag on its Summary row | **GH**; decision 21; no Apply or Commit button |
 | You | your name on your comments | |
 | AI | the AI's name | |
-| `[AI]` | prefix of the AI's pending comments (not its Ask AI answers) | |
+| `[AI]` | prefix of the AI's pending comments, and of every comment or reply it drafted from Ask AI (VISION.md principle 6) | |
 | `<handle>` | a colleague | from the code host |
-| Pending | tag on a pending comment | **GH** |
+| Pending | tag on a pending comment | **GH**; PR review only (self-review: "To fix", decision 46) |
 | `<time>` (now, 2 days ago) | comment header | **GH** |
 | Edit | icon button | **GH** |
 | Delete | icon button | **GH** |
@@ -69,8 +69,8 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | Undo | text button after it | decision 41; Button, 3; focus lands on it |
 | Reply… | thread reply field placeholder | **GH** |
 | Resolve | colleagues' threads | **GH** ("Resolve conversation") |
-| Ask AI | in a thread and in the composer | |
-| Ask AI: `<question>` | your question in the thread | stays on the page; never goes out |
+| Ask AI | in a thread's foot and in the composer; opens the conversation in both modes (decision 50) | |
+| Ask AI: `<question>` | retired (decision 50): questions and answers no longer go into threads | |
 | Answering… | beside the spinner while the AI writes its reply | |
 | AI is answering | dots, accessible name | |
 | Leave a comment | composer placeholder, on lines and on a file | **GH** |
@@ -83,8 +83,8 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 
 | String | Where | Note |
 |---|---|---|
-| Summary | title and step-list row | |
-| Going out | heading over pending comments | |
+| Summary | title and step-list row | PR review (self-review: "Fix list") |
+| Going out | heading over pending comments | PR review (self-review: "To fix") |
 | Sent | same heading after submitting | |
 | N unresolved thread(s) | count link | **GH** |
 | N files not viewed | count link | **GH** ("viewed") |
@@ -94,19 +94,19 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | `<file>:<line>` · `<file>` · `<file>:<start>–<end>` | link under a criterion: to the AI comment (partly or not met; `<file>` alone for a comment on the whole file), or to the lines that meet it (met) | decision 35; mono accent, as the Summary's other links; tooltip "`<path>` line N: go to the comment" or "`<path>` lines N–M: go to the lines" (Tooltip, 12) |
 | `<what is missing>` | after the link, under a partly or not met criterion | decision 35; written by the session; 12 words; the gap, never the fix (the fix is the comment's) |
 | `<why not checked>` | under a not checked criterion | decision 35; written by the session; 8 words, e.g. "Needs the running app." |
-| Finish your review | review box title | **GH** |
+| Finish your review | review box title | **GH**; PR review only |
 | Comment / Approve / Request changes | review type | **GH**; none on a pull request you opened: its author can only comment, so it goes out as a Comment |
 | Submit review | pull request | **GH** |
-| Send to agent | your own change | no review type on your own change; disabled with no comments (decision 11) |
-| Add a comment to send it. | under a disabled Send to agent | |
-| No comments. Add one on a line. | Going out, when empty | |
+| Send to agent | self-review, the fix list's button | no review type; disabled with nothing to fix (decisions 11, 47); no **GH** word |
+| Add a comment to send the list. | under a disabled Send to agent | decision 47 (was "Add a comment to send it."); Hint, 8 |
+| No comments. Add one on a line. | Going out, when empty | PR review (self-review: "Nothing to fix. Comment on a line.") |
 | Changed since last view | file header, after new commits touch a file you marked Viewed | GitHub’s words |
 | Review submitted | after submitting | no code host named (decision 6) |
 | `<type>`, with N comments, on #N. | after submitting | |
 | View review | after submitting, and on the farewell | opens the posted review |
 | End session | quiet button after submitting or sending; also in the menu | no confirm |
-| Sent to the agent | own change, after sending | |
-| N comments. The agent is fixing them; follow along there. | own change, after sending (Summary box) | with one comment: "1 comment. The agent is fixing it; follow along there." |
+| Sent to the agent | self-review, after sending: the fix list's heading (with N) and its box | decision 47 |
+| N items. The agent is fixing them now. | self-review, after sending (fix list box) | decision 47 (was "N comments. The agent is fixing them; follow along there."); one item: "1 item. The agent is fixing it now." |
 
 ## Opening
 
@@ -142,9 +142,9 @@ Every string the page shows. GitHub's word wherever GitHub has one (marked **GH*
 | `<type>`, with N comments, on #N. | under it | |
 | View review | button in that box | |
 | Nothing was posted. | outcome box, pull request, not submitted | |
-| Your N comments and Viewed marks are kept for next time. | under it | with no comments: "Your Viewed marks are kept for next time." |
+| Your N comments and Viewed marks are kept for next time. | under it | PR review; with no comments: "Your Viewed marks are kept for next time."; self-review: "Your fix list and Viewed marks are kept for next time." (decision 47) |
 | Sent to the agent | outcome box, your own change, sent | |
-| N comments. The agent picks them up in your conversation. | under it (farewell) | with one comment: "1 comment. The agent picks it up in your conversation." |
+| N items. The agent is fixing them in your conversation. | under it (farewell) | decision 47 (was "N comments. The agent picks them up in your conversation."); one item: "1 item. The agent is fixing it in your conversation." |
 | Nothing was sent to the agent. | outcome box, your own change, not sent | |
 | Pick it up again | section heading | |
 | Run this in your agent: | before the command | |
@@ -219,7 +219,6 @@ Strings the built page already shows, added here so the list is complete. Cap as
 
 | String | Where | Cap | Note |
 |---|---|---|---|
-| All walkthroughs | the header's mark, a link to the list; accessible name and tooltip | Button, 3 | as GitHub's mark goes home |
 | Menu | the header's … button and its menu, accessible name | Button, 3 | |
 | Changes | the changes switch's menu, accessible name | Button, 3 | |
 | Finish | the header's Finish review at 390 | Button, 3 | **GH** |
@@ -242,6 +241,56 @@ Strings the built page already shows, added here so the list is complete. Cap as
 | N / M files viewed | the list's Viewed column | Chip, 4 | **GH** |
 | `<time ago>` | the list's Last activity column | as the reader's locale writes it | |
 | The list could not do that (N). | alert on the list page, when its server refuses with no reason | Notice, 12 | as "The walkthrough could not do that (N)." |
+
+## Self-review (decisions 46 to 49)
+
+VISION.md: self-review has no GitHub flow, so GitHub's review words do not apply. "GH word" says whether GitHub has one.
+
+| String | Where | Cap | GH word | Note |
+|---|---|---|---|---|
+| Self-review | header label after the branch, every screen, 1440 and 390 | Tag, 2 | none (nearest: "Draft") | decision 46 |
+| Comments go to your agent | header, after the label, 1440 only | Notice, 12 | none | decision 46 |
+| To fix | tag on every comment in self-review, yours and the AI's; heading of the fix list (with N) | Tag, 2 | replaces **GH** "Pending" | decision 46 |
+| Fix list | step list's last row, the fix list's title, the header button (1440 and 390) | Button, 3 | replaces "Summary" and **GH** "Finish your review" | decision 46 |
+| Go to the fix list (G S) | tooltip of the header button | Tooltip, 12 | none | decision 46 |
+| N to fix · Nothing to fix | tooltip of the step list row's count | Tooltip, 12 | none | decision 46 |
+| Note to the agent | label over the fix list's textarea | Switch label, 3 (heading) | replaces **GH** "Finish your review" | decision 47 |
+| Leave a note | its placeholder | Hint, 8 | after **GH** "Leave a comment" | decision 47 |
+| Send to agent | the fix list's button | Button, 3 | none | kept (decision 47) |
+| Add a comment to send the list. | under a disabled Send to agent | Hint, 8 | none | decision 47 |
+| Nothing to fix. Comment on a line. | empty fix list | Empty state, 8 | none | decision 47 |
+| Sent to the agent | heading after sending (with N), box title, farewell | Notice, 12 | none | decision 47 |
+| N items. The agent is fixing them now. | the fix list's box after sending | Notice, 12 | none | decision 47; "1 item. The agent is fixing it now." |
+| N items. The agent is fixing them in your conversation. | farewell, sent | Notice, 12 | none | decision 47 |
+| Your fix list and Viewed marks are kept for next time. | farewell, nothing sent | Notice, 12 | none | decision 47 |
+| Ask AI | the conversation's title, and the button that opens it | Button, 3 | none | the existing button (decision 48) |
+| `<file>:<line>` | after the title: the lines it is about, a link | | | mono accent |
+| Ask a question | the first question's placeholder; accessible name "Question" | Hint, 8 | none | decision 48 |
+| Ask a follow-up | the follow-up field's placeholder; accessible name "Follow-up question" | Hint, 8 | none | decision 48 |
+| Ask | sends a question | Button, 3 | none | decision 48 |
+| Answering… | beside the spinner while the AI writes | | | existing |
+| Add to fix list | on the item the AI proposes under an answer | Button, 3 (one over: the list's name is two words; GitHub's "Add suggestion to batch" is four) | none (nearest: "Add suggestion to batch") | decision 49 |
+| Added to the fix list. | in place of that button once added; a polite live region | Notice, 12 | none | decision 49 |
+| Undo | after it | Button, 3 | none | decision 41's word |
+| Close | the conversation's × button, accessible name; tooltip "Close (Esc)" | Button, 3 | **GH** | decision 49; keeps nothing that was not added |
+| The AI couldn’t answer. | in place of an answer | Notice, 12 | none | decision 48 |
+| Try again | after it | Button, 3 | none | decision 48 |
+| Ask AI about `<file>` line N | the conversation's accessible name | Tooltip, 12 | none | decision 48 |
+
+Removed from self-review (PR review keeps them): Pending, Going out, Sent (heading), Summary, Finish your review, Finish review, Finish (390), Comment, Approve, Request changes, Submit review, "Ask AI: `<question>`" rows, "1 unresolved thread" count, "Accept", "Ignore" (decision 48, replaced by decision 49), "Add a comment to send it.", "N comments. The agent is fixing them; follow along there.", "N comments. The agent picks them up in your conversation.", "Your N comments and Viewed marks are kept for next time.".
+
+## Ask AI in PR review (decisions 50, 51)
+
+The conversation's own strings (Ask AI, the lines, Ask a question, Ask a follow-up, Ask, Close, Answering…, The AI couldn’t answer., Try again, Undo) are in Self-review above and are the same here.
+
+| String | Where | Cap | GH word | Note |
+|---|---|---|---|---|
+| Reply | the action on an answer asked from a thread | Button, 3 | **GH** | adds a pending reply, `[AI]` |
+| Added as a pending reply. | in place of Reply once pressed | Notice, 12 | none | with Undo |
+| Add comment | the action on an answer asked from picked lines | Button, 3 | **GH** | adds a pending comment, `[AI]` |
+| Added as a pending comment. | in place of Add comment once pressed | Notice, 12 | none | with Undo |
+| Delete comment | the action when the AI agrees its own comment was wrong (both modes) | Button, 3 | **GH** ("Delete") | the card shows the comment it removes |
+| Comment deleted. | in place of Delete comment once pressed, and in the thread (decision 41) | Notice, 12 | none | with Undo |
 
 ## Strings to remove from the existing page
 
