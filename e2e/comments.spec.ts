@@ -8,7 +8,7 @@ test('you add, edit and delete a comment on lines, and edit or delete the AI’s
 
   const ai = page.locator('.comment-ai');
   await expect(ai).toContainText('[AI] The version should come from the package.');
-  await expect(ai.getByText('Pending')).toBeVisible();
+  await expect(ai.getByText('To fix')).toBeVisible();
   await expect(page.locator('.gutter-mark.ai')).toHaveCount(1);
 
   await page.locator('.file[data-file="login.ts"]').getByRole('button', { name: 'Comment on line 1' }).click();
@@ -16,7 +16,7 @@ test('you add, edit and delete a comment on lines, and edit or delete the AI’s
   await page.getByRole('button', { name: 'Add comment' }).click();
   const mine = page.locator('.comment-you');
   await expect(mine).toContainText('Everyone gets in.');
-  await expect(mine.getByText('Pending')).toBeVisible();
+  await expect(mine.getByText('To fix')).toBeVisible();
   await expect(page.locator('.gutter-mark.you')).toHaveCount(1);
 
   await mine.getByRole('button', { name: 'Edit' }).click();
@@ -46,7 +46,7 @@ test('the AI and you comment on a whole file in the band above its diff, oldest 
   const band = file.locator('.file-threads');
   const ai = band.locator('.comment-ai');
   await expect(ai).toContainText('[AI] Nothing tests a wrong password.');
-  await expect(ai.getByText('Pending')).toBeVisible();
+  await expect(ai.getByText('To fix')).toBeVisible();
 
   const button = file.getByRole('button', { name: 'Comment on this file' });
   await expect(button).toHaveAttribute('aria-pressed', 'false');
@@ -66,7 +66,7 @@ test('the AI and you comment on a whole file in the band above its diff, oldest 
   await expect(threads.nth(0)).toContainText('Nothing tests a wrong password.');
   const thread = threads.nth(1);
   await expect(thread.locator('.comment-you')).toContainText('Name it for what it does.');
-  await expect(thread.getByText('Pending')).toBeVisible();
+  await expect(thread.getByText('To fix')).toBeVisible();
   await expect(file.locator('.thread-row')).toHaveCount(0);
   await expect(file.locator('.file-comments')).toHaveText('2');
   await expect(page.locator('.file-row[data-file="login.ts"] .file-count')).toHaveText('2');
@@ -77,7 +77,7 @@ test('the AI and you comment on a whole file in the band above its diff, oldest 
   await thread.locator('.composer').getByRole('button', { name: 'Ask AI' }).click();
   await expect(thread.locator('.answering')).toBeVisible();
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   const link = page.locator('.going-row').filter({ hasText: 'Name it for what it does.' }).getByRole('link', { name: 'login.ts', exact: true });
   await expect(link).toHaveAttribute('title', 'login.ts: go to the comment');
   await link.click();
@@ -101,6 +101,6 @@ test('the AI’s suggestion shows as a suggested change on its lines, tagged on 
   await expect(ai.locator('textarea')).toHaveValue(body);
   await ai.getByRole('button', { name: 'Cancel' }).click();
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await expect(page.locator('.going-row .row-text')).toHaveText('Suggested change[AI] Check the password.');
 });

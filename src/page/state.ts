@@ -23,6 +23,15 @@ export const state = {
 
 export const phone = matchMedia('(max-width: 760px)');
 
+/** The walkthrough's mode, from the session: self-review with no pull request, PR review with one, yours included. */
+export const selfReview = () => !state.view.pr;
+
+/** The words that differ by mode: self-review has no review on a code host, so none of GitHub's review words. */
+export const words = () =>
+  selfReview()
+    ? { pending: 'To fix', summary: 'Fix list', finish: 'Fix list', finishShort: 'Fix list', goTo: 'Go to the fix list (G S)', goingOut: 'To fix' }
+    : { pending: 'Pending', summary: 'Summary', finish: 'Finish review', finishShort: 'Finish', goTo: 'Go to the Summary (G S)', goingOut: 'Going out' };
+
 /** What the page sent last, so each send reaches the server after the one before it. */
 let sending: Promise<unknown> = Promise.resolve();
 

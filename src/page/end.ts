@@ -3,7 +3,7 @@ import type { ReviewType } from '../review';
 import { attrs, el } from './dom';
 import { byeScene } from './desk';
 import { icon } from './icons';
-import { pendingComments, plural, state } from './state';
+import { pendingComments, plural, selfReview, state } from './state';
 
 const COPIED_MS = 2000;
 export const TYPE_NAMES: Record<ReviewType, string> = { comment: 'Comment', approve: 'Approve', 'request-changes': 'Request changes' };
@@ -26,7 +26,7 @@ export const viewReview = (): HTMLElement[] => {
 
 /** The command that starts this walkthrough again, or reviews its new commits, with Copy command. */
 export function commandBox(update = false): HTMLElement {
-  const skill = update ? '/walkthrough:update' : state.view.pr ? '/walkthrough:pr' : '/walkthrough';
+  const skill = update ? '/walkthrough:update' : selfReview() ? '/walkthrough' : '/walkthrough:pr';
   const command = state.view.pr ? `${skill} ${state.view.pr.number}` : skill;
   const word = el('span', {}, 'Copy command');
   const copy = attrs(el('button', { type: 'button', className: 'btn small' }, icon('copy'), word), { 'aria-live': 'polite' });
@@ -47,7 +47,8 @@ export type Ending = 'ended' | 'lost';
 
 /** The screen for `ending`; Try again calls `retry`, and `stop` lets the robot go. */
 export function endScreen(ending: Ending, retry: () => void): { box: HTMLElement; stop: () => void } {
-  const { pr, submitted } = state.view;
+  const { submitted } = state.view;
+  const self = selfReview();
   const lost = ending === 'lost';
   const robot = byeScene(lost ? 'asleep' : submitted ? 'happy' : 'plain');
   const pending = pendingComments().length;
@@ -57,10 +58,10 @@ export function endScreen(ending: Ending, retry: () => void): { box: HTMLElement
         el('button', { type: 'button', className: 'btn small primary', onclick: retry }, 'Try again'),
       ])
     : submitted
-      ? pr
+      ? !self
         ? box(true, 'Review submitted', sentLine(), viewReview())
         : box(true, 'Sent to the agent', `${sentLine()} The agent picks ${them()} up in your conversation.`, [])
-      : box(false, pr ? 'Nothing was posted.' : 'Nothing was sent to the agent.', kept, []);
+      : box(false, self ? 'Nothing was sent to the agent.' : 'Nothing was posted.', kept, []);
   const page = el(
     'div',
     { className: 'end' },

@@ -11,6 +11,11 @@ test.describe('a pull request', () => {
     await open(page, url);
     await expect(page.locator('.change-label')).toHaveText('#212 Due dates for tasks');
     await expect(page).toHaveTitle('#212 Due dates for tasks · Walkthrough');
+    // PR review keeps GitHub's words.
+    await expect(page.locator('.mode-label')).toHaveCount(0);
+    await expect(page.locator('.comment-ai .pending-tag')).toHaveText('Pending');
+    await expect(page.locator('.summary-row')).toHaveText('Summary1');
+    await expect(page.getByRole('link', { name: 'Finish review' })).toHaveAttribute('title', 'Go to the Summary (G S)');
     const listener = repo.background('listen');
 
     await page.getByRole('link', { name: 'Finish review' }).click();
@@ -81,7 +86,7 @@ test('acceptance criteria go gaps first, each with what shows it: the comment an
     'criteria',
   );
   await open(page, url);
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
 
   const rows = page.locator('.criterion');
   await expect(rows).toHaveText([
@@ -98,12 +103,12 @@ test('acceptance criteria go gaps first, each with what shows it: the comment an
   // Opens the lines that meet it and flashes them, as Look at does.
   await met.click();
   await expect(page.locator('.file[data-file="app.ts"] tr[data-line="1"]')).toHaveClass(/flash/);
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await rows.nth(0).getByRole('link', { name: 'login.ts:1' }).click();
   await expect(page.locator(`.thread[data-thread="${onLine}"]`)).toBeInViewport();
 
   // A deleted comment takes its link with it; what is missing stays.
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await page.locator('.going-row').filter({ hasText: 'Check the user' }).getByRole('button', { name: 'Delete' }).click();
   await expect(rows.nth(0)).toHaveText('Only users log inAnyone gets in.Not met');
 

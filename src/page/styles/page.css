@@ -289,6 +289,33 @@ textarea {
   font-feature-settings: 'liga' 0, 'calt' 0;
 }
 
+/* Self-review says so beside the branch, and where its comments go. */
+.mode-label {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 22px;
+  padding: 0 var(--s2);
+  border: 1px solid var(--control-edge);
+  border-radius: var(--r-pill);
+  color: var(--ink-secondary);
+  font: 600 12px/1 var(--font-ui);
+  white-space: nowrap;
+}
+
+.change-label + .mode-label {
+  margin-inline-start: calc(var(--s2) - var(--s3));
+}
+
+.mode-note {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font: 400 12.5px/1.4 var(--font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .pr-number {
   color: var(--ink-secondary);
   font-weight: 400;
@@ -2574,6 +2601,10 @@ tr.flash td,
   .change-label,
   .files-viewed .bar {
     display: none !important;
+  }
+
+  .change-label + .mode-label {
+    margin-inline-start: 0;
   }
 
   .app-header :is(.btn, .icon-button),

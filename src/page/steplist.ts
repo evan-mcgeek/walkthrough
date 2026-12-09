@@ -4,7 +4,7 @@ import { setViewed } from './files';
 import { icon } from './icons';
 import { animate, FADE_IN, tick } from './motion';
 import { openingNav } from './opening';
-import { baseName, commentCount, pendingComments, plural, state } from './state';
+import { baseName, commentCount, pendingComments, plural, selfReview, state, words } from './state';
 import { shownFiles } from './since';
 import type { Reveal } from './summary';
 
@@ -20,6 +20,7 @@ export class StepList {
   /** Steps folded or opened by their chevron, kept while the page is open; the others are open only while you are on them. */
   private readonly folds = new Map<string, boolean>();
   private readonly pendingCount = el('span', { className: 'file-count' });
+  private readonly summaryName = el('span', { className: 'step-name' });
   private readonly summaryRow: HTMLAnchorElement;
   private shownPending: number | undefined;
   /** The step or Summary you are on, or the Opening's phase while the steps are not shown. */
@@ -33,7 +34,7 @@ export class StepList {
     private readonly reveal: (target: Reveal) => void,
     private readonly firstThread: (step: string, file: string) => string | undefined,
   ) {
-    this.summaryRow = this.link('summary', 'step-row summary-row', icon('summary'), el('span', { className: 'step-name' }, 'Summary'), this.pendingCount);
+    this.summaryRow = this.link('summary', 'step-row summary-row', icon('summary'), this.summaryName, this.pendingCount);
     this.summaryRow.dataset['key'] = 'summary';
   }
 
@@ -90,8 +91,10 @@ export class StepList {
     if (here === 'summary') this.summaryRow.setAttribute('aria-current', 'page');
     else this.summaryRow.removeAttribute('aria-current');
     const pending = pendingComments().length;
+    if (this.summaryName.textContent !== words().summary) this.summaryName.textContent = words().summary;
     if (pending !== this.shownPending) {
       this.pendingCount.textContent = String(pending);
+      if (selfReview()) this.pendingCount.title = pending ? `${String(pending)} to fix` : 'Nothing to fix';
       if (this.shownPending !== undefined) tick(this.pendingCount);
       this.shownPending = pending;
     }

@@ -46,7 +46,7 @@ test('Delete in a step leaves "Comment deleted." and Undo in place; counts follo
 
   await deleted.getByRole('button', { name: 'Undo' }).click();
   await expect(ai).toContainText('[AI] Everyone gets in.');
-  await expect(ai.getByText('Pending')).toBeVisible();
+  await expect(ai.getByText('To fix')).toBeVisible();
   await expect(ai.getByRole('button', { name: 'Delete' })).toBeFocused();
   await expect(file.locator('.comment-deleted')).toHaveCount(0);
   await expect(file.locator('.gutter-mark.ai')).toHaveCount(1);

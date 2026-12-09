@@ -7,7 +7,7 @@ import { drawFiles, type FilePane, type Shows } from './files';
 import { icon } from './icons';
 import { animate, reduced, settle } from './motion';
 import { changes } from './since';
-import { linesLabel, markdown, state } from './state';
+import { linesLabel, markdown, state, words } from './state';
 
 export class StepPane {
   readonly box = el('section', { className: 'step' });
@@ -107,7 +107,7 @@ export class StepPane {
       );
     this.foot.replaceChildren(
       ...(before ? [link(before.title, `step-${before.id}`, 'previous')] : [el('span')]),
-      after ? link(after.title, `step-${after.id}`, 'next') : link('Summary', 'summary', 'next'),
+      after ? link(after.title, `step-${after.id}`, 'next') : link(words().summary, 'summary', 'next'),
     );
   }
 }

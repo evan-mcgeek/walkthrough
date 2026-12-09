@@ -122,7 +122,7 @@ test('a step in the step list starts the walkthrough; Your turn plays once and h
   await page.locator('.step-row', { hasText: 'Login' }).click();
 
   await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Finish review' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Fix list' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-awake.svg');

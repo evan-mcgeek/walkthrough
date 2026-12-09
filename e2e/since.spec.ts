@@ -96,7 +96,7 @@ test('the behind line shows within a poll of a commit on the branch, on the Open
   await page.getByRole('button', { name: 'Start review' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
   await expect(behind).toBeVisible();
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await expect(behind).toBeVisible();
 });
 
