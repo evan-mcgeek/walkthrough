@@ -130,7 +130,11 @@ Keep listening until the walkthrough stops.
    Never run it in the foreground: it blocks until the person acts on the page.
 2. When it exits you are woken with its output, one JSON line per thing the person sent, in the shapes `walkthrough guide` prints.
    - An ask: the person asked you about their picked lines or in a thread, which comes with what the thread said before.
-     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer is a reply in that thread, stays on the page and never goes out.
+     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer stays on the page and never goes out.
+     An ask with "conversation" comes from Ask AI's conversation, which holds what was asked and answered there before; your answer shows there, and nothing in it is kept.
+     When that answer finds something to fix, end it with one proposed comment, `--add '<comment>'`: an instruction to the agent that fixes it, in a sentence or two, without the `[AI] ` mark.
+     The person can add it with one press, as your comment where they asked; an answer that finds nothing to fix proposes nothing.
+     An ask without "conversation" is answered as a reply in its thread, and proposes nothing.
      Pass short text in single quotes, writing a single quote in it as `'\''`; for longer text, write it to a file in the inbox and pass `--file <file>` in place of the text.
    - A submit: the person finished their review, with its summary (in self-review, their note to the agent), and on a pull request its type.
      Read what goes out with `walkthrough comments`: their comments as they are now, yours with the `[AI] ` mark at the start, their replies and the threads they resolved.
