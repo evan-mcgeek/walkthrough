@@ -109,7 +109,7 @@ describe('where a walkthrough is kept', () => {
     expect((await shownAt(rangePage)).steps.map(step => step.title)).toEqual(['Login']);
     expect((await shownAt(branchPage)).steps.map(step => step.title)).toEqual([]);
 
-    expect((await post(rangePage, '/ask', { file: 'app.ts', lines: [1, 1], text: 'Why?' })).status).toBe(200);
+    expect((await post(rangePage, '/ask', { file: 'app.ts', lines: [1, 1], text: 'Why?', conversation: [] })).status).toBe(200);
     expect((await repo.background('listen', ...LOGIN).ended).stdout).toContain('"text":"Why?"');
     expect((await shownAt(branchPage)).threads).toEqual([]);
 
