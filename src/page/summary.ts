@@ -318,9 +318,9 @@ export class SummaryPane {
 
   private done(): HTMLElement {
     const end = el('button', { type: 'button', className: 'btn small ghost', onclick: this.end }, 'End session');
-    const lines = !selfReview()
-      ? [el('strong', {}, 'Review submitted'), el('p', {}, sentLine()), el('p', { className: 'outcome-actions' }, ...viewReview(), end)]
-      : [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el('p', { className: 'outcome-actions' }, end)];
+    const lines = selfReview()
+      ? [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el('p', { className: 'outcome-actions' }, end)]
+      : [el('strong', {}, 'Review submitted'), el('p', {}, sentLine()), el('p', { className: 'outcome-actions' }, ...viewReview(), end)];
     return attrs(el('div', { className: 'review-box done' }, icon('met'), el('div', {}, ...lines)), { role: 'status' });
   }
 }

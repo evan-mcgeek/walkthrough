@@ -58,9 +58,9 @@ export function endScreen(ending: Ending, retry: () => void): { box: HTMLElement
         el('button', { type: 'button', className: 'btn small primary', onclick: retry }, 'Try again'),
       ])
     : submitted
-      ? !self
-        ? box(true, 'Review submitted', sentLine(), viewReview())
-        : box(true, 'Sent to the agent', `${sentLine()} The agent picks ${them()} up in your conversation.`, [])
+      ? self
+        ? box(true, 'Sent to the agent', `${sentLine()} The agent picks ${them()} up in your conversation.`, [])
+        : box(true, 'Review submitted', sentLine(), viewReview())
       : box(false, self ? 'Nothing was sent to the agent.' : 'Nothing was posted.', kept, []);
   const page = el(
     'div',
