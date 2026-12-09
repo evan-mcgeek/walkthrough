@@ -12,7 +12,7 @@ import { renderMarkdown } from './markdown';
 import { flash, grow, scrollPane } from './motion';
 import { drawMoves } from './moves';
 import { askingLines, converse } from './ask';
-import { commentCount, outdatedIn, plural, selfReview, send, state, threadBy, threads, threadsIn } from './state';
+import { commentCount, outdatedIn, plural, send, state, threadBy, threads, threadsIn } from './state';
 import { composer, ThreadBox, threadRow } from './threads';
 
 /** Lines picked for a new comment, or a file with none for a comment on the whole file; one composer at a time on the page. */
@@ -417,15 +417,10 @@ export class FilePane {
         if (done) pick(null);
         return done;
       },
-      onAsk: async text => {
-        if (selfReview()) {
-          converse(where, this.step.id, text);
-          state.render(true);
-          return true;
-        }
-        const done = await send('ask', { ...where, text });
-        if (done) pick(null);
-        return done;
+      onAsk: text => {
+        converse(where, this.step.id, text);
+        state.render(true);
+        return Promise.resolve(true);
       },
       onCancel: () => {
         pick(null);

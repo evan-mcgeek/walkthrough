@@ -1,16 +1,27 @@
-// Ask AI in self-review: a conversation of its own on the lines, which the page holds; nothing in it is kept unless its proposal is added.
-import type { Answer, Said } from '../review';
+// Ask AI: a conversation of its own on the lines, which the page holds; nothing in it is kept unless its one action is pressed.
+import type { Action, Answer, CommentView, Said } from '../review';
 import { attrs, el } from './dom';
 import { icon } from './icons';
 import { animate, FADE_IN, fadeAway, flash, scrollPane } from './motion';
 import { baseName, linesLabel, markdown, phone, send, state, threads, words } from './state';
-import { avatar } from './threads';
+import { avatar, commentBody } from './threads';
 
 /** What the conversation is on: a thread, or picked lines, or a whole file with none. */
 export type Asked = { thread: string } | { file: string; lines?: [number, number] };
 
-/** A question and what came back: `id` once the server took it, then the answer, or `failed`. */
+/** A question and what came back: `id` once the server took it, then the answer, or `failed`; `added` is the comment its action added. */
 type Exchange = { question: string; id?: string; answer?: Answer; failed?: true; added?: string; rows: { question: HTMLElement; answer: HTMLElement }; drawn?: string };
+
+/** Each action's button and the line that takes its place once pressed. */
+const ACTIONS: Record<Action['kind'], { button: string; done: string }> = {
+  reply: { button: 'Reply', done: 'Added as a pending reply.' },
+  comment: { button: 'Add comment', done: 'Added as a pending comment.' },
+  fix: { button: 'Add to fix list', done: 'Added to the fix list.' },
+  delete: { button: 'Delete comment', done: 'Comment deleted.' },
+};
+
+/** The comment as the view has it, deleted ones included. */
+const commentOf = (id: string): CommentView | undefined => state.view.threads.flatMap(thread => thread.comments).find(one => one.id === id);
 
 /** Set by the page: `look` goes to the lines the conversation is on; `ended` lets go of the lines it was asked on. */
 export const asking: { look: (where: { thread?: string; file?: string; lines?: [number, number] }) => void; ended: () => void } = { look: () => {}, ended: () => {} };
@@ -185,16 +196,19 @@ class Conversation {
   }
 
   private drawAnswer(exchange: Exchange): void {
-    const latest = exchange === this.exchanges.at(-1);
-    // Only the latest answer's proposal can be added; one added stays with Undo while the conversation is open.
-    const addable = latest && !!exchange.answer?.add && exchange.id === state.view.asking?.id && !state.view.submitted;
-    const key = JSON.stringify([exchange.answer, exchange.failed, exchange.id !== undefined, exchange.added, addable]);
+    const action = exchange.answer?.action;
+    const target = action?.kind === 'delete' ? commentOf(action.comment) : undefined;
+    const done = !!action && (action.kind === 'delete' ? !!target?.deleted : !!exchange.added && !!commentOf(exchange.added) && !commentOf(exchange.added)?.deleted);
+    // Only the latest answer's action can be pressed, and not once the review is sent; one pressed stays with Undo while the conversation is open.
+    const pressable =
+      !!action && exchange === this.exchanges.at(-1) && exchange.id === state.view.asking?.id && !state.view.submitted && (action.kind !== 'delete' || !!target?.pending);
+    const key = JSON.stringify([exchange.answer, exchange.failed, exchange.id !== undefined, done, pressable, target?.body, words().pending]);
     if (exchange.drawn === key) return;
     exchange.drawn = key;
     const row = exchange.rows.answer;
     if (exchange.answer) {
-      const proposal = exchange.answer.add !== undefined && (exchange.added || addable) ? [this.proposal(exchange, exchange.answer.add)] : [];
-      row.replaceChildren(avatar({ by: 'ai' }), el('div', { className: 'ask-main' }, markdown(exchange.answer.text, 'comment-text'), ...proposal));
+      const card = action && (done || pressable) ? [this.card(exchange, action, done)] : [];
+      row.replaceChildren(avatar({ by: 'ai' }), el('div', { className: 'ask-main' }, markdown(exchange.answer.text, 'comment-text'), ...card));
       if (row.dataset['answered'] !== 'true') {
         row.dataset['answered'] = 'true';
         animate(row, 'answer-in', FADE_IN, { ms: 'base', curve: 'linear' });
@@ -249,9 +263,10 @@ class Conversation {
     this.drawFoot();
   }
 
-  /** The item as it will stand on the fix list, with its one action, or once added the done line and Undo. */
-  private proposal(exchange: Exchange, text: string): HTMLElement {
+  /** The action drawn as what it changes: the comment it adds, or the AI's comment it deletes, as it stands; once pressed, the done line and Undo. */
+  private card(exchange: Exchange, action: Action, done: boolean): HTMLElement {
     const where = this.where();
+    const deleting = action.kind === 'delete';
     const head = el(
       'div',
       { className: 'comment-head' },
@@ -261,40 +276,58 @@ class Conversation {
       el('span', { className: 'spacer' }),
       el('span', { className: 'ask-card-lines' }, where.lines ? `${baseName(where.file)}:${linesLabel(where.lines)}` : baseName(where.file)),
     );
-    const body = markdown(text, 'comment-text');
-    (body.querySelector('p') ?? body).prepend(el('span', { className: 'ai-tag' }, '[AI]'), ' ');
-    const { add, added } = words();
-    let action: HTMLElement;
-    if (exchange.added) {
+    const body = commentBody({ by: 'ai', pending: true, body: deleting ? (commentOf(action.comment)?.body ?? '') : action.text });
+    const { button, done: line } = ACTIONS[action.kind];
+    let foot: HTMLElement;
+    if (done) {
       const undo = el('button', { type: 'button', className: 'undo' }, 'Undo');
-      undo.onclick = async () => {
-        const id = exchange.added;
-        if (!id || !(await send('comment', { comment: id, delete: true }))) return;
-        delete exchange.added;
-        this.update();
-        this.list.querySelector<HTMLElement>('.ask-add')?.focus();
-      };
-      action = el('div', { className: 'ask-done' }, icon('met'), attrs(el('span', {}, added), { role: 'status' }), undo);
+      undo.onclick = () => void this.undo(exchange, action);
+      foot = el('div', { className: `ask-done${deleting ? ' deleted' : ''}` }, icon(deleting ? 'trash' : 'met'), attrs(el('span', {}, line), { role: 'status' }), undo);
     } else {
-      const button = el('button', { type: 'button', className: 'btn primary small ask-add' }, add);
-      button.onclick = async () => {
-        button.disabled = true;
-        if (!exchange.id || !(await send('ask', { add: exchange.id })) || !state.view.asking?.added) {
-          button.disabled = false;
-          return;
-        }
-        exchange.added = state.view.asking.added;
-        if (!('thread' in this.asked)) this.startedThread ??= exchange.added;
-        this.update();
-        this.place();
-        this.inView();
-        const comment = document.querySelector(`.content [data-comment="${CSS.escape(exchange.added)}"]`);
-        if (comment) flash([comment]);
-        this.list.querySelector<HTMLElement>('.ask-done .undo')?.focus();
-      };
-      action = el('div', { className: 'ask-action' }, button);
+      const press = el('button', { type: 'button', className: `btn small ask-act${deleting ? '' : ' primary'}` }, ...(deleting ? [icon('trash')] : []), button);
+      press.onclick = () => void this.act(exchange, action, press);
+      foot = el('div', { className: 'ask-action' }, press);
     }
-    return el('div', { className: 'ask-card' }, head, body, action);
+    return el('div', { className: 'ask-card' }, head, body, foot);
+  }
+
+  /** Adds the comment where the question was asked, or deletes the AI's own as its Delete would, leaving Undo in the thread too. */
+  private async act(exchange: Exchange, action: Action, press: HTMLButtonElement): Promise<void> {
+    press.disabled = true;
+    if (action.kind === 'delete') {
+      state.undoable.add(action.comment);
+      if (!(await send('comment', { comment: action.comment, delete: true }))) {
+        state.undoable.delete(action.comment);
+        press.disabled = false;
+        return;
+      }
+    } else {
+      if (!exchange.id || !(await send('ask', { add: exchange.id })) || !state.view.asking?.added) {
+        press.disabled = false;
+        return;
+      }
+      exchange.added = state.view.asking.added;
+      if (!('thread' in this.asked)) this.startedThread ??= exchange.added;
+    }
+    this.update();
+    this.place();
+    this.inView();
+    const added = exchange.added && document.querySelector(`.content [data-comment="${CSS.escape(exchange.added)}"]`);
+    if (added && !('comment' in action)) flash([added]);
+    this.list.querySelector<HTMLElement>('.ask-done .undo')?.focus();
+  }
+
+  private async undo(exchange: Exchange, action: Action): Promise<void> {
+    if (action.kind === 'delete') {
+      if (!(await send('comment', { comment: action.comment, restore: true }))) return;
+      state.undoable.delete(action.comment);
+    } else {
+      const id = exchange.added;
+      if (!id || !(await send('comment', { comment: id, delete: true }))) return;
+      delete exchange.added;
+    }
+    this.update();
+    this.list.querySelector<HTMLElement>('.ask-act')?.focus();
   }
 
   private drawFoot(question?: string): void {

@@ -253,16 +253,20 @@ async function listenCommand(args: string[]): Promise<void> {
       );
 }
 
+const SAY = '--answer <ask id> (<text> | --file <file>) [--add <comment> | --delete <comment id>]';
+
 async function sayCommand(args: string[]): Promise<void> {
   const { values, positionals, dir } = current(args, {
-    options: { answer: { type: 'string' }, file: { type: 'string' }, add: { type: 'string' } },
+    options: { answer: { type: 'string' }, file: { type: 'string' }, add: { type: 'string' }, delete: { type: 'string' } },
     allowPositionals: true,
   });
   if (values.file !== undefined && positionals.length > 0) throw new Error('say takes its text or a --file, not both');
+  if (values.add !== undefined && values.delete !== undefined) throw new Error('an answer carries one action: --add or --delete, not both');
   const text = (values.file === undefined ? positionals.join(' ') : readInput(values.file)).trim();
-  if (!text || values.answer === undefined) throw new Error('usage: walkthrough say --answer <ask id> (<text> | --file <file>) [--add <comment>]');
-  await answer(dir, values.answer, { text, ...(values.add !== undefined && { add: values.add.trim() }) });
-  console.log(values.add === undefined ? 'Answered on the page.' : 'Answered on the page, proposing the comment to add.');
+  if (!text || values.answer === undefined) throw new Error(`usage: walkthrough say ${SAY}`);
+  const proposed = values.add !== undefined ? { add: values.add } : values.delete !== undefined ? { delete: values.delete.trim() } : undefined;
+  await answer(dir, values.answer, text, proposed);
+  console.log(values.add !== undefined ? 'Answered on the page, proposing the comment to add.' : values.delete !== undefined ? 'Answered on the page, proposing to delete your comment.' : 'Answered on the page.');
 }
 
 const COMMANDS: Record<string, (args: string[]) => Promise<void> | void> = {
@@ -324,7 +328,7 @@ try {
     throw new Error(
       'usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n' +
         '  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n' +
-        '    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say --answer <id> (<text> | --file <file>) [--add <comment>]\n' +
+        `    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say ${SAY}\n` +
         '    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n' +
         '    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n' +
         '  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch',

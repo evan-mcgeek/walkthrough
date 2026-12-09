@@ -1932,10 +1932,6 @@ tr.flash td,
   color: var(--ink-secondary);
 }
 
-.answering {
-  align-items: center;
-}
-
 .answering-text {
   display: inline-flex;
   align-items: center;
@@ -2189,6 +2185,12 @@ tr.flash td,
   width: 16px;
   height: 16px;
   color: var(--ok);
+}
+
+.ask-done.deleted > .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--muted);
 }
 
 .ask-foot {
