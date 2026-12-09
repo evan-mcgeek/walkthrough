@@ -62,6 +62,7 @@ Nothing is ever checked out, and uncommitted edits are left out with a warning.
 4. You read, mark files Viewed in the file or the step list, comment, edit or delete the AI's comments, reply and resolve.
    For a question, use Ask AI in a thread; the answer stays on the page and never goes out.
 5. The Summary shows every comment that will go out, the threads and files left, and the acceptance criteria as the AI checked them, each gap linked to the comment that closes it.
+   On your own branch the page says "Self-review" from the first screen: every comment is an item "To fix", and the Summary is the fix list.
    On a pull request, pick Comment, Approve or Request changes and submit; on one you opened, it goes out as a comment, as on GitHub.
 
 While the AI finishes its review, the page shows it at its desk:

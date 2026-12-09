@@ -123,7 +123,7 @@ Until you run `walkthrough ready`, the page shows the AI at work and the changed
    A comment about a file as a whole leaves out its lines and sits on the file.
    Write a comment's body without the `[AI]` mark; the page adds it.
    When the policy asks for the person's voice, read their VOICE.md (the project root, then `~/.claude/VOICE.md`) before writing the comments that go out; with none, write as the policy says.
-   Each comment is pending: it goes out with the review unless the person edits or deletes it.
+   Each comment is pending, which the page shows as "To fix" in self-review: it goes out with the review, or with the fix list, unless the person edits or deletes it.
 4. When the policy has you read the threads already on the change, record them with `walkthrough threads --file <file>`.
 5. Record the acceptance criteria as you checked them with `walkthrough criteria --file <file>`, after your comments: one partly or not met links the comment that closes its gap, as the policy says.
 6. Run `walkthrough ready` once every comment, thread and criterion is recorded; it opens the page too if it was never opened.

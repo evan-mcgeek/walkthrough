@@ -16,9 +16,10 @@ One review of one change that a person goes through on the page, kept until it i
 _Avoid_: Review session, tour
 
 **Kind of walkthrough**:
-Whose change a walkthrough is for: the person's own change (`/walkthrough`), which ends in Send to agent, or a pull request someone asked them to review (`/walkthrough:pr`), which ends in Submit review.
+Whose change a walkthrough is for, which the session sets and the page shows as its mode: self-review, the person's own change (`/walkthrough`), which ends in Send to agent, or PR review, any pull request (`/walkthrough:pr`), one they opened included, which ends in Submit review.
+Self-review has no review on a code host, so the page uses none of its review words there: the header says "Self-review", a comment is "To fix" rather than "Pending", and the Summary is the fix list.
 Each kind has its own part of the review policy.
-_Avoid_: Mode, flow
+_Avoid_: flow
 
 **Pull request**:
 A change someone asked the person to review, named by its number or link on the code host.
@@ -50,7 +51,7 @@ _Avoid_: Being checked, loading screen
 **Comment**:
 Words on lines of the change, or on a whole file, from the person, the agent or a colleague, all shown the same way.
 A comment on a whole file sits above the file's diff and stays there while the file is in the change.
-The person's and the agent's new comments are pending until the review is submitted; the agent's carry `[AI]`.
+The person's and the agent's new comments are pending until the review is submitted, tagged "Pending" in PR review and "To fix" in self-review; the agent's carry `[AI]`.
 _Avoid_: Note, finding, draft
 
 **Thread**:
@@ -75,6 +76,7 @@ The person's mark on a file they have read, which folds it; it clears when new c
 
 **Summary**:
 The page's last entry, the code host's "Finish your review" made visible: every pending comment that goes out, the unresolved threads and files not viewed as counts, the acceptance criteria, and the review box.
+In self-review it is the fix list, and the page names it so.
 
 **Review**:
 What the person submits from the Summary: a summary and every pending comment, and on a pull request a type (Comment, Approve or Request changes).
