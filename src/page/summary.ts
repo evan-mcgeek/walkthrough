@@ -71,7 +71,7 @@ export class SummaryPane {
       { className: 'summary-section' },
       el('h2', { className: 'section-head' }, submitted ? words().sent : words().goingOut, counter),
       ...(rows.length ? [list] : []),
-      ...(rows.length || submitted ? [] : [el('p', { className: 'empty' }, words().empty)]),
+      ...(rows.length || submitted ? [] : [el('p', { className: selfReview() ? 'empty empty-row' : 'empty' }, words().empty)]),
       ...(submitted ? [] : this.counts()),
     );
     const left = el('div', { className: 'summary-lists' }, going, ...this.resolved(), ...this.criteria());
