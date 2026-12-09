@@ -11,7 +11,8 @@ import { icon } from './icons';
 import { renderMarkdown } from './markdown';
 import { flash, grow, scrollPane } from './motion';
 import { drawMoves } from './moves';
-import { commentCount, outdatedIn, plural, send, state, threadBy, threads, threadsIn } from './state';
+import { askingLines, converse } from './ask';
+import { commentCount, outdatedIn, plural, selfReview, send, state, threadBy, threads, threadsIn } from './state';
 import { composer, ThreadBox, threadRow } from './threads';
 
 /** Lines picked for a new comment, or a file with none for a comment on the whole file; one composer at a time on the page. */
@@ -396,6 +397,13 @@ export class FilePane {
       this.composerRow.remove();
       this.composerRow = null;
     }
+    // While Ask AI's conversation is on the picked lines, they stay marked and the composer gives way to it.
+    const asked = askingLines();
+    if (mine && asked?.file === this.name && JSON.stringify(asked.lines ?? null) === JSON.stringify(lines)) {
+      this.composerRow?.remove();
+      this.composerRow = null;
+      return;
+    }
     if (!mine || this.composerRow) return;
     const anchor = lines && this.rows.get(lines[1]);
     if (lines && !anchor) return;
@@ -410,6 +418,11 @@ export class FilePane {
         return done;
       },
       onAsk: async text => {
+        if (selfReview()) {
+          converse(where, this.step.id, text);
+          state.render(true);
+          return true;
+        }
         const done = await send('ask', { ...where, text });
         if (done) pick(null);
         return done;

@@ -73,9 +73,11 @@ test('the AI and you comment on a whole file in the band above its diff, oldest 
   expect(repo.run('comments').stdout.trim().split('\n').map(line => JSON.parse(line) as unknown)).toContainEqual(expect.objectContaining({ file: 'login.ts', subject: 'file', body: 'Name it for what it does.' }));
 
   await thread.getByRole('button', { name: 'Ask AI' }).click();
-  await thread.locator('textarea').fill('Is the name clear?');
-  await thread.locator('.composer').getByRole('button', { name: 'Ask AI' }).click();
-  await expect(thread.locator('.answering')).toBeVisible();
+  const asking = page.getByRole('dialog', { name: 'Ask AI about login.ts' });
+  await asking.getByRole('textbox', { name: 'Question' }).fill('Is the name clear?');
+  await asking.getByRole('button', { name: 'Ask', exact: true }).click();
+  await expect(asking.getByText('Answering…')).toBeVisible();
+  await expect(thread.locator('.comment')).toHaveCount(1);
 
   await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   const link = page.locator('.going-row').filter({ hasText: 'Name it for what it does.' }).getByRole('link', { name: 'login.ts', exact: true });

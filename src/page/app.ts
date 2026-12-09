@@ -2,9 +2,10 @@
 import type { WalkthroughView } from '../review';
 import { DEFAULT_VIEWER } from '../viewer';
 import { chooseViewer, loadViewer } from './appearance';
+import { asking, closeConversation, conversationOpen, followConversation } from './ask';
 import { attrs, el, menuKeys, post, postQuietly, region, showAlert, stopReading } from './dom';
 import { commandBox, type Ending, endScreen } from './end';
-import { type FilePane, goTo, pick, setViewed } from './files';
+import { type FilePane, goTo, pick, picked, setViewed } from './files';
 import { icon } from './icons';
 import { animate, duration, FADE_IN, fadeAway, fadeOut, flash, grow, reduced, settle, tick } from './motion';
 import { moving, shownMoves } from './moves';
@@ -497,6 +498,7 @@ function showEnd(kind: Ending): void {
   const fromWalkthrough = !ending;
   ending?.stop();
   closeMenu(false);
+  closeConversation(false);
   showDrawer(false);
   showAlert(null);
   const screen = endScreen(kind, poll);
@@ -612,8 +614,14 @@ function render(own: boolean, navigated = false): void {
   if (anchor?.element.isConnected) main.scrollTop += anchor.element.getBoundingClientRect().top - anchor.top;
   drawPill();
   drawOnFile();
+  followConversation(at.kind === 'step' && !ending ? at.pane.step.id : null);
   for (const time of content.querySelectorAll<HTMLTimeElement>('time.comment-time')) time.textContent = ago(time.dateTime);
 }
+
+asking.look = reveal;
+asking.ended = () => {
+  if (picked) pick(null);
+};
 
 let sinceFor = '';
 
@@ -748,7 +756,11 @@ document.addEventListener('keydown', event => {
         ? () => {
             closeMenu(true);
           }
-        : document.body.classList.contains('drawer-open')
+        : conversationOpen()
+          ? () => {
+              closeConversation(true);
+            }
+          : document.body.classList.contains('drawer-open')
           ? () => {
               toggleDrawer();
               header.querySelector<HTMLElement>('.steps-button')?.focus();

@@ -5,7 +5,8 @@ import { attrs, el } from './dom';
 import { colourLines } from './highlight';
 import { icon } from './icons';
 import { fadeAside, swapIn } from './motion';
-import { ago, goesOut, live, markdown, send, state, suggestionCode, words } from './state';
+import { closeConversation, conversationOn, converse } from './ask';
+import { ago, goesOut, live, markdown, selfReview, send, state, suggestionCode, words } from './state';
 
 const initials = (handle: string) =>
   handle
@@ -331,7 +332,12 @@ export class ThreadBox {
         placeholder: 'Reply…',
         primary: 'Add comment',
         onPrimary: async text => this.closeAfter(await send('comment', { thread: thread.id, text })),
-        onAsk: async text => this.closeAfter(await send('ask', { thread: thread.id, text })),
+        onAsk: async text => {
+          if (!selfReview()) return this.closeAfter(await send('ask', { thread: thread.id, text }));
+          this.closeAfter(true);
+          this.ask(text);
+          return true;
+        },
         onCancel: () => {
           this.replying = false;
           this.drawFoot();
@@ -359,10 +365,23 @@ export class ThreadBox {
     const field = el('button', { type: 'button', className: 'reply-field', onclick: open }, 'Reply…');
     this.foot.replaceChildren(
       field,
-      askButton(open),
+      askButton(() => {
+        if (selfReview()) this.ask();
+        else open();
+      }),
       ...(thread.colleague && !thread.resolved ? [el('button', { type: 'button', className: 'btn small resolve', onclick: () => void flip('resolve') }, 'Resolve')] : []),
       ...(thread.unresolvable ? [el('button', { type: 'button', className: 'btn small unresolve', onclick: () => void flip('unresolve') }, 'Unresolve conversation')] : []),
     );
+  }
+
+  /** In self-review Ask AI is a conversation of its own, on the thread's lines; the thread gets no row from it. */
+  private ask(question = ''): void {
+    if (!question && conversationOn(this.thread.id)) {
+      closeConversation(true);
+      return;
+    }
+    const step = this.thread.step ?? this.thread.fileStep;
+    if (step !== undefined) converse({ thread: this.thread.id }, step, question);
   }
 
   private closeAfter(done: boolean): boolean {
