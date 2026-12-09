@@ -8,11 +8,11 @@ import { pendingComments, plural, selfReview, state } from './state';
 const COPIED_MS = 2000;
 export const TYPE_NAMES: Record<ReviewType, string> = { comment: 'Comment', approve: 'Approve', 'request-changes': 'Request changes' };
 
-/** "Request changes, with 5 comments, on #212.", or on your own change "5 comments." */
+/** "Request changes, with 5 comments, on #212.", or in self-review "5 items." */
 export function sentLine(): string {
   const { pr, submitted } = state.view;
-  const comments = plural(submitted?.comments ?? 0, 'comment');
-  return pr ? `${submitted?.type ? TYPE_NAMES[submitted.type] : ''}, with ${comments}, on #${pr.number}.` : `${comments}.`;
+  const count = submitted?.comments ?? 0;
+  return selfReview() || !pr ? `${plural(count, 'item')}.` : `${submitted?.type ? TYPE_NAMES[submitted.type] : ''}, with ${plural(count, 'comment')}, on #${pr.number}.`;
 }
 
 /** "it" for one comment sent, else "them". */
@@ -52,14 +52,14 @@ export function endScreen(ending: Ending, retry: () => void): { box: HTMLElement
   const lost = ending === 'lost';
   const robot = byeScene(lost ? 'asleep' : submitted ? 'happy' : 'plain');
   const pending = pendingComments().length;
-  const kept = pending ? `Your ${plural(pending, 'comment')} and Viewed marks are kept for next time.` : 'Your Viewed marks are kept for next time.';
+  const kept = self ? 'Your fix list and Viewed marks are kept for next time.' : pending ? `Your ${plural(pending, 'comment')} and Viewed marks are kept for next time.` : 'Your Viewed marks are kept for next time.';
   const outcome = lost
     ? box(false, 'This page lost its session.', 'Nothing is lost; your comments and Viewed marks are saved.', [
         el('button', { type: 'button', className: 'btn small primary', onclick: retry }, 'Try again'),
       ])
     : submitted
       ? self
-        ? box(true, 'Sent to the agent', `${sentLine()} The agent picks ${them()} up in your conversation.`, [])
+        ? box(true, 'Sent to the agent', `${sentLine()} The agent is fixing ${them()} in your conversation.`, [])
         : box(true, 'Review submitted', sentLine(), viewReview())
       : box(false, self ? 'Nothing was sent to the agent.' : 'Nothing was posted.', kept, []);
   const page = el(

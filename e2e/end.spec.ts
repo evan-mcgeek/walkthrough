@@ -174,15 +174,20 @@ test('self-review says so from the first screen to the farewell, never with a Gi
   await expect(page.getByText('Comments go to your agent')).toBeVisible();
   await expect(page.getByRole('heading', { level: 1, name: 'Fix list' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Note to the agent' })).toBeVisible();
+  const note = page.getByRole('textbox', { name: 'Note to the agent' });
+  await expect(note).toHaveAttribute('placeholder', 'Leave a note');
   await expect(page.getByRole('radio')).toHaveCount(0);
+  const heading = page.locator('.summary-section .section-head').first();
+  await expect(heading).toHaveText('To fix0');
+  await expect(page.getByText('Nothing to fix. Comment on a line.')).toBeVisible();
   const send = page.getByRole('button', { name: 'Send to agent' });
   await expect(send).toBeDisabled();
-  await expect(page.getByText('Add a comment to send it.')).toBeVisible();
+  await expect(send).toHaveAccessibleDescription('Add a comment to send the list.');
   expect(await reviewWords(page)).toEqual([]);
 
   record(repo, AI_COMMENT, 'comment');
   await expect(send).toBeEnabled();
-  await expect(page.getByText('Add a comment to send it.')).toBeHidden();
+  await expect(page.getByText('Add a comment to send the list.')).toBeHidden();
   await page.getByRole('link', { name: '1 Login' }).click();
   await expect(page.locator('.comment-ai .pending-tag')).toHaveText('To fix');
   await page.locator('.file[data-file="app.ts"]').getByRole('button', { name: 'Comment on line 1' }).click();
@@ -206,23 +211,33 @@ test('self-review says so from the first screen to the farewell, never with a Gi
   expect(await reviewWords(page)).toEqual([]);
   await page.setViewportSize({ width: 1280, height: 720 });
 
+  // Every item one line, with its link, Edit and Delete, and no count of unresolved threads.
   await fixList.click();
-  await expect(page.getByRole('heading', { name: /^To fix/ })).toBeVisible();
+  await expect(heading).toHaveText('To fix2');
+  const items = page.locator('.going-row');
+  await expect(items).toHaveText(['AIlogin.ts:1[AI] Everyone gets in.', 'Yapp.ts:1Name the app.']);
+  for (const name of ['Edit', 'Delete']) await expect(items.getByRole('button', { name })).toHaveCount(2);
+  await expect(page.locator('.counts')).toHaveText('2 files not viewed');
+  await note.fill('Fix the login first.');
   const listener = repo.background('listen');
   await send.click();
-  await expect(page.getByText('Sent to the agent')).toBeVisible();
-  await expect(page.getByText('2 comments. The agent is fixing them; follow along there.')).toBeVisible();
+  const sent = page.locator('.review-box.done');
+  await expect(sent).toHaveText('Sent to the agent2 items. The agent is fixing them now.End session');
+  await expect(heading).toHaveText('Sent to the agent2');
+  await expect(items).toHaveText(['AIlogin.ts:1[AI] Everyone gets in.', 'Yapp.ts:1Name the app.']);
+  await expect(items.getByRole('button')).toHaveCount(0);
+  await expect(page.locator('.summary-row')).toHaveText('Fix list2');
   const [line] = (await listener.ended).stdout.trim().split('\n');
-  expect(JSON.parse(line ?? '{}')).toEqual({ kind: 'submit', id: expect.any(String) as unknown, summary: '' });
+  expect(JSON.parse(line ?? '{}')).toEqual({ kind: 'submit', id: expect.any(String) as unknown, summary: 'Fix the login first.' });
   expect(await reviewWords(page)).toEqual([]);
 
-  await page.locator('.review-box.done').getByRole('button', { name: 'End session' }).click();
+  await sent.getByRole('button', { name: 'End session' }).click();
   const end = page.locator('.end-page');
   await expect(end.getByText('Sent to the agent')).toBeVisible();
   await expect(page.locator('.mode-label')).toBeVisible();
   await expect(page.getByText('Comments go to your agent')).toBeVisible();
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-done.svg');
-  await expect(end.getByText('2 comments. The agent picks them up in your conversation.')).toBeVisible();
+  await expect(end.getByText('2 items. The agent is fixing them in your conversation.')).toBeVisible();
   await expect(end.locator('.command code')).toHaveText('/walkthrough');
   await expect(end.locator('.bye6 .hap')).toHaveCount(2);
   await expect(page).toHaveTitle('feature/login · Walkthrough');

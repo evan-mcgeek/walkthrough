@@ -4,7 +4,7 @@ import { setViewed } from './files';
 import { icon } from './icons';
 import { animate, FADE_IN, tick } from './motion';
 import { openingNav } from './opening';
-import { baseName, commentCount, pendingComments, plural, selfReview, state, words } from './state';
+import { baseName, commentCount, pendingComments, plural, selfReview, sentComments, state, words } from './state';
 import { shownFiles } from './since';
 import type { Reveal } from './summary';
 
@@ -90,7 +90,9 @@ export class StepList {
     }
     if (here === 'summary') this.summaryRow.setAttribute('aria-current', 'page');
     else this.summaryRow.removeAttribute('aria-current');
-    const pending = pendingComments().length;
+    // The fix list keeps its items once sent, as the agent is fixing them.
+    const { submitted } = state.view;
+    const pending = submitted && selfReview() ? sentComments(submitted.id).length : pendingComments().length;
     if (this.summaryName.textContent !== words().summary) this.summaryName.textContent = words().summary;
     if (pending !== this.shownPending) {
       this.pendingCount.textContent = String(pending);

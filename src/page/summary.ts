@@ -69,9 +69,9 @@ export class SummaryPane {
     const going = el(
       'section',
       { className: 'summary-section' },
-      el('h2', { className: 'section-head' }, submitted ? 'Sent' : words().goingOut, counter),
+      el('h2', { className: 'section-head' }, submitted ? words().sent : words().goingOut, counter),
       ...(rows.length ? [list] : []),
-      ...(rows.length || submitted ? [] : [el('p', { className: 'empty' }, 'No comments. Add one on a line.')]),
+      ...(rows.length || submitted ? [] : [el('p', { className: 'empty' }, words().empty)]),
       ...(submitted ? [] : this.counts()),
     );
     const left = el('div', { className: 'summary-lists' }, going, ...this.resolved(), ...this.criteria());
@@ -168,7 +168,8 @@ export class SummaryPane {
   }
 
   private counts(): HTMLElement[] {
-    const open = unresolved();
+    // Your own branch has no colleagues' threads to resolve.
+    const open = selfReview() ? [] : unresolved();
     const files = notViewed();
     const links = [
       ...(open.length ? [el('a', { href: '#', onclick: (event: MouseEvent) => { event.preventDefault(); this.reveal({ thread: open[0]?.id ?? '' }); } }, icon('message'), plural(open.length, 'unresolved thread'))] : []),
@@ -267,8 +268,8 @@ export class SummaryPane {
 
   private reviewBox(): HTMLElement {
     const own = selfReview();
-    const area = el('textarea', { className: 'composer-text', placeholder: 'Leave a comment', value: this.draft, rows: 3 });
-    attrs(area, { 'aria-label': own ? 'Note to the agent' : 'Summary' });
+    const area = el('textarea', { className: 'composer-text', id: 'review-text', placeholder: own ? 'Leave a note' : 'Leave a comment', value: this.draft, rows: 3 });
+    if (!own) attrs(area, { 'aria-label': 'Summary' });
     area.oninput = () => {
       this.draft = area.value;
     };
@@ -277,7 +278,7 @@ export class SummaryPane {
     const types = !own && !state.view.pr?.yours;
     const blocked = own && pendingComments().length === 0;
     const submit = el('button', { type: 'button', className: 'btn primary wide', disabled: blocked || this.sending }, own ? 'Send to agent' : 'Submit review');
-    const note = el('p', { className: 'review-note', hidden: !blocked }, 'Add a comment to send it.');
+    const note = el('p', { className: 'review-note', hidden: !blocked }, 'Add a comment to send the list.');
     attrs(submit, { 'aria-describedby': 'review-note' });
     note.id = 'review-note';
     const radios = TYPES.map(([value, label]) => {
@@ -307,7 +308,7 @@ export class SummaryPane {
     const box = el(
       'div',
       { className: 'review-box' },
-      el('h2', { className: 'section-head' }, own ? 'Note to the agent' : 'Finish your review'),
+      el('h2', { className: 'section-head' }, own ? el('label', { htmlFor: 'review-text' }, 'Note to the agent') : 'Finish your review'),
       area,
       ...(types ? [attrs(el('div', { className: 'radios' }, ...radios), { role: 'radiogroup', 'aria-label': 'Finish your review' })] : []),
       submit,
@@ -319,7 +320,7 @@ export class SummaryPane {
   private done(): HTMLElement {
     const end = el('button', { type: 'button', className: 'btn small ghost', onclick: this.end }, 'End session');
     const lines = selfReview()
-      ? [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el('p', { className: 'outcome-actions' }, end)]
+      ? [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()} now.`), el('p', { className: 'outcome-actions' }, end)]
       : [el('strong', {}, 'Review submitted'), el('p', {}, sentLine()), el('p', { className: 'outcome-actions' }, ...viewReview(), end)];
     return attrs(el('div', { className: 'review-box done' }, icon('met'), el('div', {}, ...lines)), { role: 'status' });
   }
