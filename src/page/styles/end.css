@@ -9,7 +9,7 @@ body.walkthrough > .end-page {
 
 .ended:not(.fading) > .frame,
 .ended > .banner,
-.ended:not(.fading) .app-header > :not(.mark, .change-label) {
+.ended:not(.fading) .app-header > :not(.mark, .change-label, .mode-label, .mode-note) {
   display: none !important;
 }
 

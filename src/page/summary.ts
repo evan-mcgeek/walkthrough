@@ -4,7 +4,7 @@ import type { Criterion } from '../walkthrough';
 import { attrs, el } from './dom';
 import { sentLine, them, TYPE_NAMES, viewReview } from './end';
 import { icon, type IconName } from './icons';
-import { baseName, linesLabel, markdown, notViewed, pendingComments, plural, send, sentComments, state, suggestionCode, threads, threadStep, unresolved } from './state';
+import { baseName, linesLabel, markdown, notViewed, pendingComments, plural, selfReview, send, sentComments, state, suggestionCode, threads, threadStep, unresolved, words } from './state';
 import { animate, duration, FADE_IN, tick } from './motion';
 import { avatar, deletedLine, deleteOrUndo } from './threads';
 
@@ -69,14 +69,14 @@ export class SummaryPane {
     const going = el(
       'section',
       { className: 'summary-section' },
-      el('h2', { className: 'section-head' }, submitted ? 'Sent' : 'Going out', counter),
+      el('h2', { className: 'section-head' }, submitted ? 'Sent' : words().goingOut, counter),
       ...(rows.length ? [list] : []),
       ...(rows.length || submitted ? [] : [el('p', { className: 'empty' }, 'No comments. Add one on a line.')]),
       ...(submitted ? [] : this.counts()),
     );
     const left = el('div', { className: 'summary-lists' }, going, ...this.resolved(), ...this.criteria());
     const right = el('div', { className: 'review-side' }, submitted ? this.done() : this.reviewBox());
-    this.box.replaceChildren(el('h1', { className: 'step-title', tabIndex: -1 }, 'Summary'), el('div', { className: 'summary-grid' }, left, right));
+    this.box.replaceChildren(el('h1', { className: 'step-title', tabIndex: -1 }, words().summary), el('div', { className: 'summary-grid' }, left, right));
     if (submitted && this.shownSent === false) this.arrive(right);
     this.shownSent = !!submitted;
     if (this.shownCount !== undefined && this.shownCount !== count) tick(counter);
@@ -266,9 +266,9 @@ export class SummaryPane {
   }
 
   private reviewBox(): HTMLElement {
-    const own = !state.view.pr;
+    const own = selfReview();
     const area = el('textarea', { className: 'composer-text', placeholder: 'Leave a comment', value: this.draft, rows: 3 });
-    attrs(area, { 'aria-label': 'Summary' });
+    attrs(area, { 'aria-label': own ? 'Note to the agent' : 'Summary' });
     area.oninput = () => {
       this.draft = area.value;
     };
@@ -307,7 +307,7 @@ export class SummaryPane {
     const box = el(
       'div',
       { className: 'review-box' },
-      el('h2', { className: 'section-head' }, 'Finish your review'),
+      el('h2', { className: 'section-head' }, own ? 'Note to the agent' : 'Finish your review'),
       area,
       ...(types ? [attrs(el('div', { className: 'radios' }, ...radios), { role: 'radiogroup', 'aria-label': 'Finish your review' })] : []),
       submit,
@@ -318,9 +318,9 @@ export class SummaryPane {
 
   private done(): HTMLElement {
     const end = el('button', { type: 'button', className: 'btn small ghost', onclick: this.end }, 'End session');
-    const lines = state.view.pr
-      ? [el('strong', {}, 'Review submitted'), el('p', {}, sentLine()), el('p', { className: 'outcome-actions' }, ...viewReview(), end)]
-      : [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el('p', { className: 'outcome-actions' }, end)];
+    const lines = selfReview()
+      ? [el('strong', {}, 'Sent to the agent'), el('p', {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el('p', { className: 'outcome-actions' }, end)]
+      : [el('strong', {}, 'Review submitted'), el('p', {}, sentLine()), el('p', { className: 'outcome-actions' }, ...viewReview(), end)];
     return attrs(el('div', { className: 'review-box done' }, icon('met'), el('div', {}, ...lines)), { role: 'status' });
   }
 }

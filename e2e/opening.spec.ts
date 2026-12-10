@@ -19,7 +19,7 @@ test('the Opening shows until you start the walkthrough once it is ready; under 
   await expect(main.locator('.changed-files li')).toHaveText([/app\.ts\s*\+1 −1/, /login\.ts\s*\+1 −0/]);
   await expect(page.locator('.files-changed')).toHaveText('2 files changed');
   await expect(page.getByRole('status', { name: 'AI reviewing' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Finish review' })).toBeHidden();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Fix list' })).toBeHidden();
   await expect(page.getByText('Steps appear here when the AI is done.')).toBeVisible();
   await expect(page).toHaveTitle('Reviewing · feature/login · Walkthrough');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-reading.svg');
@@ -43,7 +43,7 @@ test('the Opening shows until you start the walkthrough once it is ready; under 
   await expect(main.getByRole('heading', { level: 1, name: 'Login' })).toHaveCount(0);
   await expect(page.locator('.files-viewed')).toContainText('0 / 2 files viewed');
   await expect(page.locator('.ai-reviewing')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Finish review' })).toBeHidden();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Fix list' })).toBeHidden();
   await expect(page.locator('.step-row', { hasText: 'Login' })).toBeVisible();
   await expect(page).toHaveTitle('feature/login · Walkthrough');
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-turn.svg');
@@ -53,7 +53,7 @@ test('the Opening shows until you start the walkthrough once it is ready; under 
   await expect(main.getByRole('heading', { level: 1, name: 'Login' })).toBeVisible();
   await expect(page.getByText('Everyone gets in.')).toBeVisible();
   await expect(page.getByRole('button', { name: /new comment/ })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'Finish review' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Fix list' })).toBeVisible();
   await expect(page.locator('.opening')).toHaveCount(0);
   await expect(page.locator('.desk-scene')).toHaveCount(0);
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-awake.svg');

@@ -13,7 +13,7 @@ test('Ask AI on picked lines wakes the session, and its answer is a reply that n
   const thread = page.locator('.thread').first();
   await expect(thread).toContainText('Ask AI: Who can log in?');
   await expect(thread.getByText('Answering…')).toBeVisible();
-  await expect(thread.getByText('Pending')).toHaveCount(0);
+  await expect(thread.getByText('To fix')).toHaveCount(0);
 
   const { stdout } = await listener.ended;
   const ask = JSON.parse(stdout) as { kind: string; id: string; file: string; lines: number[] };

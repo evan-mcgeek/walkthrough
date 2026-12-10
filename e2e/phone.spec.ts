@@ -26,9 +26,9 @@ test('at 390 the step list opens from the header, every control is a 44px target
   expect(small).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Summary' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Finish review' })).toBeHidden();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix list' })).toBeVisible();
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Fix list' })).toBeHidden();
   await expect(page.locator('.going-row')).toContainText('Everyone gets in.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

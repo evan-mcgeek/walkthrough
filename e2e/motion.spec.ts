@@ -121,7 +121,7 @@ test.describe('scroll and mark', () => {
       await open(page, url);
       await page.locator('.step-item').nth(1).getByRole('button', { name: 'Show files' }).click();
       await page.locator('.file-row[data-file="dates.ts"]').getByRole('checkbox', { name: 'Viewed' }).click();
-      await page.getByRole('link', { name: 'Finish review' }).click();
+      await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
 
       await page.locator('.going-row').filter({ hasText: 'Near the end.' }).locator('a.where').click();
 

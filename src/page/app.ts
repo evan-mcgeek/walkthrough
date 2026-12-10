@@ -9,7 +9,7 @@ import { icon } from './icons';
 import { animate, duration, FADE_IN, fadeAway, fadeOut, flash, grow, reduced, settle, tick } from './motion';
 import { moving, shownMoves } from './moves';
 import { Opening } from './opening';
-import { ago, allFiles, PAGE, phone, plural, state, stepOfFile, threads, threadStep } from './state';
+import { ago, allFiles, PAGE, phone, plural, state, stepOfFile, threads, threadStep, words } from './state';
 import { changes, ChangesSwitch, shownFiles, shownSince } from './since';
 import { StepPane } from './step';
 import { stepAddress, StepList } from './steplist';
@@ -277,15 +277,15 @@ const reviewingNow = attrs(el('span', { className: 'ai-reviewing' }, icon('spinn
   role: 'status',
   'aria-label': 'AI reviewing',
 });
-const finish = attrs(
-  el('a', { className: 'btn primary small finish', href: '#summary', title: 'Go to the Summary (G S)' }, el('span', { className: 'long' }, 'Finish review'), el('span', { className: 'short' }, 'Finish')),
-  { 'aria-label': 'Finish review' },
-);
+const finishLong = el('span', { className: 'long' });
+const finishShort = el('span', { className: 'short' });
+const finish = el('a', { className: 'btn primary small finish', href: '#summary' }, finishLong, finishShort);
 finish.onclick = event => {
   event.preventDefault();
   go('summary');
 };
-let changeLabel: HTMLElement = el('span');
+/** The change's label, and in self-review the mode's label and where comments go after it. */
+let changeLabel: HTMLElement[] = [el('span')];
 const changesSwitch = new ChangesSwitch();
 const behindLine = attrs(el('div', { className: 'behind', hidden: true }), { role: 'status' });
 header.after(behindLine);
@@ -303,7 +303,7 @@ header.append(
     'aria-expanded': 'false',
     'aria-controls': 'nav',
   }),
-  changeLabel,
+  ...changeLabel,
   changesSwitch.box,
   filesViewed,
   filesChanged,
@@ -327,10 +327,15 @@ function drawHeader(onSummary: boolean): void {
   if (label !== drawnLabel) {
     drawnLabel = label;
     const fresh = view.pr
-      ? el('span', { className: 'change-label', title: `#${view.pr.number} ${view.pr.title}` }, el('span', { className: 'pr-number' }, `#${view.pr.number}`), ` ${view.pr.title}`)
-      : el('code', { className: 'change-label branch', title: name }, name);
-    changeLabel.replaceWith(fresh);
+      ? [el('span', { className: 'change-label', title: `#${view.pr.number} ${view.pr.title}` }, el('span', { className: 'pr-number' }, `#${view.pr.number}`), ` ${view.pr.title}`)]
+      : [el('code', { className: 'change-label branch', title: name }, name), el('span', { className: 'mode-label' }, 'Self-review'), el('span', { className: 'mode-note long' }, 'Comments go to your agent')];
+    changeLabel[0]?.before(...fresh);
+    for (const old of changeLabel) old.remove();
     changeLabel = fresh;
+    const { finish: long, finishShort: short, goTo } = words();
+    finishLong.textContent = long;
+    finishShort.textContent = short;
+    attrs(finish, { title: goTo, 'aria-label': long });
   }
   // The tab says what the session is doing, so it reads from the tab strip; static heads, since background tabs barely animate.
   const reviewing = phase === 'preparing' && !ending;
@@ -363,7 +368,7 @@ function drawHeader(onSummary: boolean): void {
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   // At phone width the switch is the first row of the step.
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
-  else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.after(changesSwitch.box);
+  else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.at(-1)?.after(changesSwitch.box);
   drawBehind(view.behind && phase !== 'gone' && !ending);
   if (phase === 'preparing') {
     settle(reviewingNow);

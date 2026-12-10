@@ -157,32 +157,74 @@ test.describe('a pull request', () => {
   });
 });
 
-test('your own change: no review type, Send to agent, then the farewell says it went to the agent', async ({ page, repo, url }) => {
+/** GitHub's review words shown on the page, in its text or in the tooltips and accessible names of what is visible. */
+const reviewWords = (page: Page) =>
+  page.evaluate(() => {
+    const shown = [...document.querySelectorAll('[title], [aria-label]')].filter(one => one.checkVisibility());
+    const texts = [document.body.innerText, ...shown.flatMap(one => [one.getAttribute('title') ?? '', one.getAttribute('aria-label') ?? ''])];
+    return texts.flatMap(text => text.match(/Pending|Going out|Finish|Submit review|Approve|Request changes|Summary/g) ?? []);
+  });
+
+test('self-review says so from the first screen to the farewell, never with a GitHub review word, and Send to agent hands the fix list over', async ({ page, repo, url }) => {
   record(repo, ONE_STEP);
   await open(page, url, '#summary');
 
+  await expect(page.locator('.change-label')).toHaveText('feature/login');
+  await expect(page.locator('.mode-label')).toHaveText('Self-review');
+  await expect(page.getByText('Comments go to your agent')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix list' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Note to the agent' })).toBeVisible();
   await expect(page.getByRole('radio')).toHaveCount(0);
-  await expect(page.getByText('No comments. Add one on a line.')).toBeVisible();
   const send = page.getByRole('button', { name: 'Send to agent' });
   await expect(send).toBeDisabled();
   await expect(page.getByText('Add a comment to send it.')).toBeVisible();
+  expect(await reviewWords(page)).toEqual([]);
 
   record(repo, AI_COMMENT, 'comment');
   await expect(send).toBeEnabled();
   await expect(page.getByText('Add a comment to send it.')).toBeHidden();
+  await page.getByRole('link', { name: '1 Login' }).click();
+  await expect(page.locator('.comment-ai .pending-tag')).toHaveText('To fix');
+  await page.locator('.file[data-file="app.ts"]').getByRole('button', { name: 'Comment on line 1' }).click();
+  await page.locator('.file[data-file="app.ts"]').getByPlaceholder('Leave a comment').fill('Name the app.');
+  await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(page.locator('.comment-you .pending-tag')).toHaveText('To fix');
+  await expect(page.locator('.summary-row')).toHaveText('Fix list2');
+  await expect(page.locator('.summary-row .file-count')).toHaveAttribute('title', '2 to fix');
+  await expect(page.locator('.step-link.next')).toHaveText('Fix list');
+  const fixList = page.getByRole('banner').getByRole('link', { name: 'Fix list' });
+  await expect.poll(() => fixList.innerText()).toBe('Fix list');
+  await expect(fixList).toHaveAttribute('title', 'Go to the fix list (G S)');
+  expect(await reviewWords(page)).toEqual([]);
+
+  // At 390 the header keeps the label only, and its button still reads Fix list.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.locator('.mode-label')).toBeVisible();
+  await expect(page.locator('.change-label')).toBeHidden();
+  await expect(page.getByText('Comments go to your agent')).toBeHidden();
+  await expect.poll(() => fixList.innerText()).toBe('Fix list');
+  expect(await reviewWords(page)).toEqual([]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+
+  await fixList.click();
+  await expect(page.getByRole('heading', { name: /^To fix/ })).toBeVisible();
   const listener = repo.background('listen');
   await send.click();
   await expect(page.getByText('Sent to the agent')).toBeVisible();
-  await expect(page.getByText('1 comment. The agent is fixing it; follow along there.')).toBeVisible();
+  await expect(page.getByText('2 comments. The agent is fixing them; follow along there.')).toBeVisible();
   const [line] = (await listener.ended).stdout.trim().split('\n');
   expect(JSON.parse(line ?? '{}')).toEqual({ kind: 'submit', id: expect.any(String) as unknown, summary: '' });
+  expect(await reviewWords(page)).toEqual([]);
 
   await page.locator('.review-box.done').getByRole('button', { name: 'End session' }).click();
   const end = page.locator('.end-page');
   await expect(end.getByText('Sent to the agent')).toBeVisible();
+  await expect(page.locator('.mode-label')).toBeVisible();
+  await expect(page.getByText('Comments go to your agent')).toBeVisible();
   await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', 'favicon-done.svg');
-  await expect(end.getByText('1 comment. The agent picks it up in your conversation.')).toBeVisible();
+  await expect(end.getByText('2 comments. The agent picks them up in your conversation.')).toBeVisible();
   await expect(end.locator('.command code')).toHaveText('/walkthrough');
   await expect(end.locator('.bye6 .hap')).toHaveCount(2);
   await expect(page).toHaveTitle('feature/login · Walkthrough');
+  expect(await reviewWords(page)).toEqual([]);
 });

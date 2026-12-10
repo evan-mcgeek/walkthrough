@@ -82,7 +82,7 @@ test('an outdated comment sits at the top of its file, under the file’s own co
   await expect(file.locator('.thread-row')).toHaveCount(0);
   await expect(file.locator('.file-comments')).toHaveText('3');
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   const row = page.locator('.going-row').filter({ hasText: 'Bump it once.' });
   await expect(row.locator('.outdated-tag')).toHaveText('Outdated');
   await row.getByRole('link', { name: 'app.ts:1' }).click();
@@ -91,7 +91,7 @@ test('an outdated comment sits at the top of its file, under the file’s own co
   await expect(thread).toHaveClass(/\bflash\b/);
   await expect(file.locator('tr.flash')).toHaveCount(0);
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await page.getByRole('link', { name: '1 unresolved thread' }).click();
   await expect(file.locator('.thread[data-thread="1042"]')).toBeInViewport();
 });

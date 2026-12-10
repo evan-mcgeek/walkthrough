@@ -5,7 +5,7 @@ import { attrs, el } from './dom';
 import { colourLines } from './highlight';
 import { icon } from './icons';
 import { fadeAside, swapIn } from './motion';
-import { ago, goesOut, live, markdown, send, state, suggestionCode } from './state';
+import { ago, goesOut, live, markdown, send, state, suggestionCode, words } from './state';
 
 const initials = (handle: string) =>
   handle
@@ -287,7 +287,7 @@ export class ThreadBox {
       'div',
       { className: 'comment-head' },
       el('strong', { className: 'comment-name' }, authorName(comment)),
-      ...(comment.pending ? [el('span', { className: 'pending-tag' }, 'Pending')] : []),
+      ...(comment.pending ? [el('span', { className: 'pending-tag' }, words().pending)] : []),
       el('time', { className: 'comment-time', dateTime: comment.at, title: new Date(comment.at).toLocaleString() }, ago(comment.at)),
     );
     if (comment.pending && this.editing !== comment.id)

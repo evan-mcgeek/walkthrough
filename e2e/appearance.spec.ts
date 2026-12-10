@@ -37,7 +37,7 @@ test('Colorblind swaps every green and red for blue and orange, keeps the theme 
   await expect(page.getByRole('menuitemcheckbox', { name: 'Colorblind' })).toHaveAttribute('aria-checked', 'true');
   await page.keyboard.press('Escape');
 
-  await page.getByRole('link', { name: 'Finish review' }).click();
+  await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
   await expect.poll(() => colour(page.locator('.criterion.met .icon'), 'color')).toBe('rgb(9, 105, 218)');
   await page.goBack();
 
