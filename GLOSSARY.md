@@ -76,7 +76,8 @@ The person's mark on a file they have read, which folds it; it clears when new c
 
 **Summary**:
 The page's last entry, the code host's "Finish your review" made visible: every pending comment that goes out, the unresolved threads and files not viewed as counts, the acceptance criteria, and the review box.
-In self-review it is the fix list, and the page names it so.
+In self-review it is the fix list, and the page names it so: every item "To fix", the files not viewed, the acceptance criteria, and a box with the note to the agent and Send to agent.
+Once sent, the same items stand under "Sent to the agent", and the farewell says the agent is fixing them in the conversation.
 
 **Review**:
 What the person submits from the Summary: a summary and every pending comment, and on a pull request a type (Comment, Approve or Request changes).

@@ -56,6 +56,9 @@ test.describe('a pull request', () => {
     await thread.getByRole('button', { name: 'Unresolve conversation' }).click();
     await expect(thread.locator('.resolved-line')).toBeHidden();
     await expect(thread.getByRole('button', { name: 'Resolve' })).toBeVisible();
+    await page.getByRole('link', { name: 'Finish review' }).click();
+    await page.getByRole('link', { name: '1 unresolved thread' }).click();
+    await expect(thread).toBeInViewport();
   });
 });
 
@@ -91,7 +94,8 @@ test('an outdated comment sits at the top of its file, under the file’s own co
   await expect(thread).toHaveClass(/\bflash\b/);
   await expect(file.locator('tr.flash')).toHaveCount(0);
 
+  // Self-review counts no unresolved threads.
   await page.getByRole('banner').getByRole('link', { name: 'Fix list' }).click();
-  await page.getByRole('link', { name: '1 unresolved thread' }).click();
-  await expect(file.locator('.thread[data-thread="1042"]')).toBeInViewport();
+  await expect(page.getByRole('heading', { level: 1, name: 'Fix list' })).toBeVisible();
+  await expect(page.getByText(/unresolved/)).toHaveCount(0);
 });

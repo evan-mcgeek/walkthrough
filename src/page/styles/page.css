@@ -2343,6 +2343,14 @@ tr.flash td,
   color: var(--muted);
 }
 
+/* The empty fix list keeps a row's place, ruled like its items. */
+.empty-row {
+  margin: 0;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule-soft);
+  font-size: 13.5px;
+}
+
 .counts {
   display: flex;
   flex-wrap: wrap;

@@ -94,10 +94,10 @@ While the AI finishes its review, the page shows it at its desk:
 
 > Every comment that will go out, the acceptance criteria with what is missing and where, then Submit review or Send to agent.
 
-<img alt="The Summary with what goes out and the criteria, then Send to agent" src="docs/images/summary.gif">
+<img alt="The fix list on your own change: every item to fix and the criteria, a note to the agent, then Send to agent" src="docs/images/summary.gif">
 
 On a pull request, Submit review posts one review with your summary and comments.
-On your own change, Send to agent hands your comments back to the agent as a fix list.
+On your own change, the Summary is the fix list: every item to fix, a note to the agent, and Send to agent, which hands the list back to the agent to fix in your conversation.
 So, nothing leaves before you submit.
 
 When new commits arrive, such as the fixes, `/walkthrough:update` goes on with the same walkthrough; the fix list ends by asking the agent to run it.

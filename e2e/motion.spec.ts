@@ -172,5 +172,6 @@ test('the menu fades in and out, and End session fades the walkthrough out befor
   expect(leaving.length).toBeGreaterThan(0);
   expect(leaving.every(moves => !moves)).toBe(true);
   await expect(page.getByRole('heading', { name: 'Session ended' })).toBeVisible();
+  await expect(page.locator('.outcome')).toHaveText('Nothing was sent to the agent.Your fix list and Viewed marks are kept for next time.');
   await expect(page.locator('#nav')).toBeHidden();
 });
