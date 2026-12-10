@@ -127,6 +127,12 @@ The pull request that ships or drops an item updates this file.
 - Nothing in that conversation is kept unless you press the answer's one action: Reply, Add comment, Add to fix list, or Delete comment on the AI's own comment, each with Undo.
 - Questions and answers never go into a thread; threads hold only comments.
 
+### 0.1.16 (2026-12-10): reviews sized by the change
+
+- The review policy gives the reviewers' goal and says when splitting the review pays off, instead of a reviewer count by line count.
+- The session picks the runs a change needs and says which in one line.
+- The skills branch on what `walkthrough start` printed in one table.
+
 ## Now
 
 - Nothing in progress.
