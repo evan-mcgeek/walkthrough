@@ -119,6 +119,14 @@ The pull request that ships or drops an item updates this file.
 - The page keeps where you are (preparing, ready, reviewing) in one place, and the step list is its own part.
 - A development tool's dependency with a Windows-only security advisory is updated.
 
+### 0.1.15 (2026-12-10): self-review, and Ask AI as a conversation
+
+- Reviewing your own change is self-review: the page says "Self-review", your comments are "To fix" items on a fix list, and no GitHub review words show.
+- The fix list says what goes to your agent before you send it, and what it is fixing after.
+- Ask AI opens a conversation of its own on the lines, a popover on desktop and a sheet on a phone, in both modes.
+- Nothing in that conversation is kept unless you press the answer's one action: Reply, Add comment, Add to fix list, or Delete comment on the AI's own comment, each with Undo.
+- Questions and answers never go into a thread; threads hold only comments.
+
 ## Now
 
 - Nothing in progress.
