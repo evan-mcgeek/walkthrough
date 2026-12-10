@@ -11,7 +11,7 @@ Without a number or link there, ask them in the chat which change it is before a
 For their own change, `/walkthrough` is the procedure instead.
 
 1. Find the review policy and read it, as "Review policy" below says; follow its "Shared rules" and "Someone else's change" parts, and leave the other part out.
-   Read the project's instructions for agents (its CLAUDE.md, AGENTS.md and the files they point to).
+   Read the project's instructions for agents that your harness has not loaded, such as AGENTS.md and the files it points to.
 2. Fetch the change as the policy's "Someone else's change" part says, into a local ref, never checking it out; the person approves those commands as usual.
 3. Run `walkthrough start --base <rev> --head <rev> --label "PR <number>" --pr <number> --title <title>` in the repo, with its number and title on the code host.
    `--base` is the base branch by its remote-tracking name, such as `origin/main`, fetched first: the walkthrough is removed once that branch holds the change.
@@ -22,7 +22,7 @@ For their own change, `/walkthrough` is the procedure instead.
    Pass the description's Markdown exactly as written, never rewritten or cut, and an empty body when there is none.
    When the change's description shows a screenshot of the change, download it into the inbox start printed, as the policy says; the person approves the download as usual.
    Give it to the step whose UI it shows, as `walkthrough guide` says; leave out a screenshot that fits no step.
-4. Unless start printed "Already reviewed at this head" or "Last reviewed at", or counted steps already recorded, ask the person in the chat how well they know the feature, and for extra context as "Extra context" says, with your question tool so they pick rather than type, offering the policy's four answers, from "I know it well" to "It's new to me", and saying they may skip.
+4. On a first review, as "What start printed" says, ask the person in the chat how well they know the feature, and for extra context as "Extra context" says, with your question tool so they pick rather than type, offering the policy's four answers, from "I know it well" to "It's new to me", and saying they may skip.
    Read the change while they answer; their answer sets how much your explanations say, as the policy says.
 5. Go on as "Walking through" says, until the walkthrough stops.
    The page ends in Submit review: nothing goes out before it, and then one finished review goes out, as the policy's "Someone else's change" part says.
@@ -42,28 +42,43 @@ Your working notes (evidence, reviewers' verdicts, plans) stay in the chat; the 
    Keep the inbox it prints for the files you record from.
    A warning about uncommitted changes means those edits are not in the walkthrough; say so plainly.
    The page is not open yet; tell the person it opens when the review is nearly done.
-   When start prints "Already reviewed at this head", the walkthrough is ready from an earlier session: record no steps and do not review it again.
-   Tell the person in one line what that line says, run `walkthrough open`, and start listening for the page, as "Listening for the page" says.
-   If start also warned about uncommitted changes, add one line: commit them for the AI to review what changed.
-   If the person asks in the chat to review it again, read `walkthrough comments --all` first, then review as "Reviewing" says without repeating a comment already there.
-   When start counts steps already recorded but prints neither "Already reviewed at this head" nor "Last reviewed at", an earlier session stopped before the review was done: keep its steps, read its comments with `walkthrough comments --all`, and finish the review without repeating a comment.
    Whenever start finds an earlier walkthrough, tell the person in one line what it already holds: its steps, and the comments pending or sent.
+   Then go on as "What start printed" says.
 3. Run `walkthrough guide` and follow the formats it prints; they are the CLI's own and replace anything you remember.
 4. Record the steps, as "Steps" below says, then start listening for the page, as "Listening for the page" says; while you review, the page takes a running listen as the sign that you are still at work.
 5. Review the change, as "Reviewing" says.
 6. Once the walkthrough is ready, the person reads, marks files Viewed, comments and submits on the page.
    Running `walkthrough start` again on the same head resumes the walkthrough as they left it; run `walkthrough open` if they need the page again.
-   On a new head (the branch moved, or the same label on a new range) the walkthrough is not ready again, each step keeps the files that still change, and start names the files in no step yet.
-   When start also prints "Last reviewed at <head>", ask the person with your question tool what to review, before anything else:
-   - "What changed" (recommended): the commits since that head, and whether each comment was addressed.
-   - "The whole change": everything again, as in the first review.
-   For what changed, read `git log` and `git diff` from that head to the new one, record the steps again with the files start named, and review only those commits as "Reviewing" says, measuring them rather than the whole change; check each comment in `walkthrough comments --all` against them.
-   For the whole change, review as "Reviewing" says, without repeating a comment already there.
-   Either way, skip `walkthrough open` while their page is still open, and for each of your comments the new code fixes run `walkthrough resolve <id>`, without a reply.
-   Tell the person in one line what is new, and which of their comments the new code addresses; they resolve those themselves.
-7. When the person asks you in the chat to stop, run `walkthrough stop`.
-8. When the person asks to share or keep the walkthrough, run `walkthrough export`, with `--out <file>` when they name a place (the person approves that one, since it writes where it names), and tell them the path it prints.
-9. When the person asks which walkthroughs they have open or wants to find one they left, run `walkthrough list`; `walkthrough stop --list` ends that page.
+
+When the person asks in the chat:
+
+- to stop, run `walkthrough stop`.
+- to share or keep the walkthrough, run `walkthrough export`, with `--out <file>` when they name a place (the person approves that one, since it writes where it names), and tell them the path it prints.
+- which walkthroughs they have open, or to find one they left, run `walkthrough list`; `walkthrough stop --list` ends that page.
+
+### What start printed
+
+Take the first row that matches what `walkthrough start` printed:
+
+| Start printed | What to do |
+| --- | --- |
+| "Already reviewed at this head" | The walkthrough is ready from an earlier session: record no steps and do not review it again. Tell the person in one line what that line says, run `walkthrough open`, and start listening for the page, as "Listening for the page" says. If start also warned about uncommitted changes, add one line: commit them for the AI to review what changed. If the person asks in the chat to review it again, read `walkthrough comments --all` first, then review as "Reviewing" says without repeating a comment already there. |
+| "Last reviewed at <head>" | A finished review, and a new head since, as "A new head" below says. |
+| A count of steps already recorded | An earlier session stopped before the review was done: keep its steps, read its comments with `walkthrough comments --all`, and finish the review without repeating a comment. |
+| None of these | A first review: after the familiarity question, go on with steps 3 to 5 above. |
+
+### A new head
+
+On a new head (the branch moved, or the same label on a new range) the walkthrough is not ready again, each step keeps the files that still change, and start names the files in no step yet.
+After a finished review, start also prints "Last reviewed at <head>"; then ask the person with your question tool what to review, before anything else:
+
+- "What changed" (recommended): the commits since that head, and whether each comment was addressed.
+- "The whole change": everything again, as in the first review.
+
+For what changed, read `git log` and `git diff` from that head to the new one, record the steps again with the files start named, and review only those commits as "Reviewing" says, measuring them rather than the whole change; check each comment in `walkthrough comments --all` against them.
+For the whole change, review as "Reviewing" says, without repeating a comment already there.
+Either way, skip `walkthrough open` while their page is still open, and for each of your comments the new code fixes run `walkthrough resolve <id>`, without a reply.
+Tell the person in one line what is new, and which of their comments the new code addresses; they resolve those themselves.
 
 ## Review policy
 
@@ -115,7 +130,7 @@ Never quote it on the page or in a comment, since it may be private.
 Until you run `walkthrough ready`, the page shows the AI at work and the changed files, not the steps; on ready it shows the whole walkthrough at once.
 
 1. Review the change against the ticket and its acceptance criteria, as the policy says, with the reviewers it names and the extra context the person gave.
-   Before any reviewer starts, measure the change as the policy says and tell the person the size and the runs the policy names for it, such as "173 changed lines: one reviewer, then one check of its findings, as the policy says"; run exactly those.
+   Choose the runs from the policy's goal and from what the change needs, and tell the person in one line before any reviewer starts, such as "173 changed lines, nothing risky: one reviewer, then one check of its findings".
    While you review, tell the person how it goes in a line or two in the chat, such as which reviewers run and when they report.
 2. Once the reviewers have reported, or your own review is done when the policy names none, run `walkthrough open`; the page opens on the AI at work while you record the rest.
    When the person asks to see the page before that, run it at once.
