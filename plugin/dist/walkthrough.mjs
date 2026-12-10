@@ -7085,7 +7085,8 @@ var files = (dir) => ({
   log: path5.join(dir, "review.jsonl"),
   inbox: path5.join(dir, "inbox.jsonl"),
   listener: path5.join(dir, "listener.json"),
-  viewed: path5.join(dir, "viewed.json")
+  viewed: path5.join(dir, "viewed.json"),
+  asking: path5.join(dir, "asking.json")
 });
 var hold = (dir, work) => locked(path5.join(dir, "review"), work, 2e3);
 function readLines(file2) {
@@ -7112,12 +7113,11 @@ var fingerprint = (content) => crypto3.createHash("sha256").update(content).dige
 var markedFile = (mark) => mark.slice(0, -17);
 var cleanText = (text2) => typeof text2 === "string" ? text2.trim() : "";
 var logOf = (dir) => readLines(files(dir).log);
-var WAKES = /* @__PURE__ */ new Set(["ask", "submit"]);
 function record(dir, fields) {
   const entry = { id: newId(), at: (/* @__PURE__ */ new Date()).toISOString(), ...fields };
   return hold(dir, () => {
     append(files(dir).log, entry);
-    if (WAKES.has(entry.kind)) append(files(dir).inbox, entry);
+    if (entry.kind === "submit") append(files(dir).inbox, entry);
     return entry;
   });
 }
@@ -7148,15 +7148,16 @@ function replayAs(walkthrough, log, became, withDeleted) {
   const posted2 = /* @__PURE__ */ new Map();
   for (const event of log) {
     switch (event.kind) {
-      case "comment":
-      case "ask": {
+      case "comment": {
         const thread = as(event.thread ?? event.id);
         if (event.place && !event.thread && !became.has(event.id)) roots.set(event.id, event.place);
-        const said2 = { id: event.id, at: event.at, body: event.text };
-        const view = event.kind === "comment" ? { ...said2, by: event.by, pending: true } : { ...said2, by: "you", ask: true, waiting: true };
-        comments3.set(event.id, { view, thread, wrote: event.text });
+        comments3.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: event.by, pending: true }, thread, wrote: event.text });
         break;
       }
+      // An older log's question started a thread its replies still stand in; the question itself is not shown.
+      case "ask":
+        if (event.place && !event.thread) roots.set(event.id, event.place);
+        break;
       case "edit": {
         const comment2 = comments3.get(event.comment);
         if (comment2) comment2.view.body = event.text;
@@ -7170,13 +7171,6 @@ function replayAs(walkthrough, log, became, withDeleted) {
       case "restore": {
         const comment2 = comments3.get(event.comment);
         if (comment2?.deleted === "undoable") delete comment2.deleted;
-        break;
-      }
-      case "answer": {
-        const ask2 = comments3.get(event.ask);
-        if (!ask2) break;
-        delete ask2.view.waiting;
-        comments3.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: "ai", answer: true }, thread: ask2.thread, wrote: event.text });
         break;
       }
       case "resolve":
@@ -7253,7 +7247,7 @@ function replayAs(walkthrough, log, became, withDeleted) {
         ]
       };
     }),
-    ...[...roots].filter(([id]) => !gone.has(id) || withDeleted && undoable.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) }))
+    ...[...roots].filter(([id]) => !gone.has(id) || withDeleted && undoable.has(id)).map(([id, place]) => ({ id, ...placed2(place), ...resolvedIn(id), comments: ownIn(id) })).filter((thread) => thread.comments.length)
   ];
   const wrote = new Map([...comments3].map(([id, one]) => [id, one.wrote]));
   const dropped = [...comments3.values()].filter((one) => one.deleted && one.view.by === "ai" && roots.has(one.view.id)).map((one) => ({ ...one, place: roots.get(one.view.id) }));
@@ -7271,11 +7265,11 @@ function fileMarks(steps3) {
 }
 function walkthroughVersion(dir) {
   const branch = branchOfDir(dir);
-  const stats = ["walkthrough.json", "review.jsonl", "viewed.json", "listener.json"].map((name2) => {
+  const stats = ["walkthrough.json", "review.jsonl", "viewed.json", "listener.json", "asking.json"].map((name2) => {
     const stat = fs5.statSync(path5.join(dir, name2), { throwIfNoEntry: false });
     return stat ? `${String(stat.ino)}-${String(stat.size)}-${String(stat.mtimeMs)}` : "";
   });
-  return fingerprint([...stats, String(listenerGone(dir)), branch === void 0 ? "" : branchHead(branch) ?? ""].join(":"));
+  return fingerprint([...stats, String(listenerGone(dir)), String(!!askingView(dir)?.failed), branch === void 0 ? "" : branchHead(branch) ?? ""].join(":"));
 }
 var branchHead = (branch) => commitOf(process.cwd(), `refs/heads/${branch}`);
 var between = /* @__PURE__ */ new Map();
@@ -7320,7 +7314,8 @@ function walkthroughView(dir, withDeleted = false) {
       ...address !== void 0 && { address }
     } : null,
     since: ready2 && last && last.head !== walkthrough.head ? sinceOf(walkthrough, last.head) : null,
-    behind: walkthrough.kind === "branch" && (branchHead(walkthrough.branch) ?? walkthrough.head) !== walkthrough.head
+    behind: walkthrough.kind === "branch" && (branchHead(walkthrough.branch) ?? walkthrough.head) !== walkthrough.head,
+    asking: askingView(dir)
   };
 }
 async function comment(dir, { comment: id, text: text2, delete: deleting, restore, thread, ...where }) {
@@ -7351,16 +7346,65 @@ var placeOrNull = (walkthrough, where) => {
     return null;
   }
 };
-async function ask(dir, { text: text2, thread, ...where }) {
+async function ask(dir, { text: text2, thread, conversation, close, add, ...where }) {
+  if (close !== void 0) return close === true && text2 === void 0 && add === void 0 && (await endConversation(dir), true);
+  if (add !== void 0) return text2 === void 0 && typeof add === "string" && addProposal(dir, add);
   const said2 = cleanText(text2);
   const walkthrough = readWalkthrough(dir);
   if (!said2 || !walkthrough) return false;
-  if (thread !== void 0) {
-    if (!replay(walkthrough, logOf(dir)).threads.some((one) => one.id === thread)) return false;
-    return !!await record(dir, { kind: "ask", text: said2, thread });
-  }
-  const place = placeOrNull(walkthrough, where);
-  return !!place && !!await record(dir, { kind: "ask", text: said2, place });
+  const asked = thread !== void 0 ? replay(walkthrough, logOf(dir)).threads.some((one) => one.id === thread) ? { thread } : null : placeOrNull(walkthrough, where);
+  const at = asked && ("file" in asked ? { place: asked } : asked);
+  const turns = saidOf(conversation);
+  if (!at || !turns) return false;
+  const entry = { id: newId(), at: (/* @__PURE__ */ new Date()).toISOString(), kind: "ask", text: said2, ...at, conversation: turns };
+  await hold(dir, () => {
+    dropConversationAsks(dir);
+    append(files(dir).inbox, entry);
+    writeJson(files(dir).asking, { id: entry.id, ...at });
+  });
+  return true;
+}
+var MAX_TURNS = 200;
+var saidOf = (value) => Array.isArray(value) && value.length <= MAX_TURNS && value.every((one) => typeof one === "object" && one !== null && ["you", "ai"].includes(one.by) && !!cleanText(one.body)) ? value.map(({ by, body }) => ({ by, body: cleanText(body) })) : null;
+function dropConversationAsks(dir) {
+  const { inbox } = files(dir);
+  const events = readLines(inbox);
+  const kept = events.filter((event) => event.kind !== "ask");
+  if (kept.length === events.length) return;
+  if (kept.length) fs5.writeFileSync(inbox, kept.map((event) => `${JSON.stringify(event)}
+`).join(""), { mode: 384 });
+  else fs5.rmSync(inbox, { force: true });
+}
+var endConversation = (dir) => hold(dir, () => {
+  dropConversationAsks(dir);
+  fs5.rmSync(files(dir).asking, { force: true });
+});
+var readAsking = (dir) => readJson(files(dir).asking, null);
+function askingView(dir) {
+  const asking = readAsking(dir);
+  if (!asking) return null;
+  const { id, answer: answered2, added } = asking;
+  const waited = Date.now() - (fs5.statSync(files(dir).asking, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+  const untaken = readLines(files(dir).inbox).some((event) => event.id === id);
+  const failed = !answered2 && untaken && waited > LISTEN_GAP_MS && !listenerAlive(dir);
+  return { id, ...answered2 && { answer: answered2 }, ...added !== void 0 && { added }, ...failed && { failed: true } };
+}
+async function addProposal(dir, id) {
+  const asking = readAsking(dir);
+  const view = walkthroughView(dir);
+  const action = asking?.id === id ? asking.answer?.action : void 0;
+  if (!asking || !view || !action || action.kind === "delete" || view.submitted) return false;
+  const live = (comment2) => view.threads.some((thread2) => thread2.comments.some((one) => one.id === comment2));
+  if (asking.added !== void 0 && live(asking.added)) return false;
+  const { thread, place } = asking;
+  const at = thread !== void 0 ? view.threads.some((one) => one.id === thread) ? { thread } : null : place ? { place } : null;
+  if (!at) return false;
+  const added = await record(dir, { kind: "comment", by: "ai", text: action.text, ...at });
+  await hold(dir, () => {
+    const now = readAsking(dir);
+    if (now?.id === id) writeJson(files(dir).asking, { ...now, added: added.id });
+  });
+  return true;
 }
 var threadOf = (dir, id) => {
   const walkthrough = readWalkthrough(dir);
@@ -7408,9 +7452,28 @@ async function aiComments(dir, given) {
   for (const { place, body } of given) recorded.push(await record(dir, { kind: "comment", by: "ai", text: body, place }));
   return recorded;
 }
-async function answer(dir, id, text2) {
-  if (!logOf(dir).some((event) => event.kind === "ask" && event.id === id)) throw new Error(`the page asked nothing with the id ${id}`);
-  await record(dir, { kind: "answer", ask: id, text: text2 });
+async function answer(dir, id, text2, proposed) {
+  const view = walkthroughView(dir);
+  if (proposed && view?.submitted) throw new Error("the person already sent this review, so an answer carries no action now; answer without --add or --delete");
+  await hold(dir, () => {
+    const asking = readAsking(dir);
+    if (asking?.id !== id) throw new Error(`no question ${id} is waiting: the person closed that conversation or asked again, so there is nothing to answer`);
+    if (asking.answer) throw new Error(`you already answered ${id}`);
+    const action = proposed && actionOf(view, asking, proposed);
+    writeJson(files(dir).asking, { ...asking, answer: { text: text2, ...action && { action } } });
+  });
+}
+function actionOf(view, { thread, place }, proposed) {
+  if ("add" in proposed) {
+    const added = withoutPrefix(proposed.add);
+    if (!added) throw new Error("--add needs the comment to add");
+    return { kind: view?.pr ? thread !== void 0 ? "reply" : "comment" : "fix", text: added };
+  }
+  if (thread === void 0) throw new Error(`that question was asked on ${place ? "lines" : "a file"} with no thread, so there is no comment to delete`);
+  const target = view?.threads.find((one) => one.id === thread)?.comments.find((one) => one.id === proposed.delete);
+  if (!target) throw new Error(`no comment ${proposed.delete} is in the thread the person asked about`);
+  if (target.by !== "ai" || !target.pending) throw new Error(`${proposed.delete} is not your own pending comment, so you cannot propose deleting it`);
+  return { kind: "delete", comment: target.id };
 }
 async function markPosted(dir, address) {
   const log = logOf(dir);
@@ -7459,14 +7522,15 @@ var forgetStoppedListener = (dir) => hold(dir, () => {
 });
 function handedAsk(dir, event) {
   const walkthrough = readWalkthrough(dir);
-  const thread = walkthrough && replay(walkthrough, logOf(dir)).threads.find((one) => one.comments.some((said2) => said2.id === event.id));
-  const before = thread?.comments.slice(0, thread.comments.findIndex((said2) => said2.id === event.id)) ?? [];
+  const thread = walkthrough && event.thread !== void 0 ? replay(walkthrough, logOf(dir)).threads.find((one) => one.id === event.thread) : void 0;
+  const at = thread ?? event.place;
   return {
     kind: "ask",
     id: event.id,
     text: event.text,
-    ...thread && whereOf(thread),
-    thread: before.map((said2) => ({ by: said2.by === "colleague" ? said2.author : said2.by, body: said2.body }))
+    ...at && whereOf(at),
+    thread: (thread?.comments ?? []).map((said2) => ({ id: said2.id, by: said2.by === "colleague" ? said2.author : said2.by, body: said2.body })),
+    conversation: event.conversation
   };
 }
 async function listen(dir, pageRunning) {
@@ -14796,7 +14860,7 @@ walkthrough ready
   Comments recorded after this land on the page while the person reads.
 
 walkthrough comment --file <file>
-  Adds the AI's pending comments on lines, or on a whole file without "lines", and prints their ids. They show as [AI] and go out with the review unless the person deletes them;
+  Adds the AI's pending comments on lines, or on a whole file without "lines", and prints their ids. They show as [AI] ("To fix" in self-review) and go out with the review or the fix list unless the person deletes them;
   the person can edit them. Write the body without the [AI] prefix.
   A fix may follow the sentence as a \`\`\`suggestion block whose lines replace exactly the comment's lines.
 ${JSON.stringify(comments, null, 2)}
@@ -14821,19 +14885,25 @@ ${JSON.stringify(description, null, 2)}
 
 walkthrough listen
   Waits for the person, then prints one JSON line per thing they sent and exits. Only these wake it:
-    {"kind": "ask", "id": string, "text": string, "file": path, "lines": [first, last], "thread": [{"by": "you" | "ai" | handle, "body": string}, ...]}
-      Ask AI, on picked lines, on a whole file ("subject": "file" in place of "lines") or in a thread; "thread" is what the thread said before.
-      Answer with say --answer.
+    {"kind": "ask", "id": string, "text": string, "file": path, "lines": [first, last], "thread": [{"id": string, "by": "you" | "ai" | handle, "body": string}, ...], "conversation": [{"by": "you" | "ai", "body": string}, ...]}
+      Ask AI, on picked lines, on a whole file ("subject": "file" in place of "lines") or in a thread, whose comments "thread" holds ([] with none).
+      It is asked in Ask AI's conversation, which the page holds and nothing keeps: "conversation" is what was asked and answered in it before,
+      oldest first, and [] for its first question. Answer with say --answer.
     {"kind": "submit", "id": string, "type": "comment" | "approve" | "request-changes", "summary": string}
-      Submit review or Send to agent; "type" only on a pull request, as your own change has none.
+      Submit review or Send to agent; "summary" is the person's note to the agent on their own change; "type" only on a pull request, as your own change has none.
       Read what goes out with walkthrough comments, act on it, then run walkthrough posted.
     {"kind": "stopped"}   the page was stopped; nothing more will come
   Comments, replies, edits, deletions, Resolve and Viewed never wake it.
   Exit code 3: another walkthrough listen took over.
   Until ready, the page says the session stopped once a listen ran and none has run for 15 seconds, so start it again at once.
 
-walkthrough say --answer <ask id> (<text> | --file <file>)
-  Answers an ask as a reply in its thread, in two sentences, the first answering directly. Answers stay on the page and never go out.
+walkthrough say --answer <ask id> (<text> | --file <file>) [--add <comment> | --delete <comment id>]
+  Answers an ask in its conversation, in two sentences, the first answering directly; the answer stays there and never goes out.
+  An answer carries at most one action, which the person presses or not, and only when it changes something:
+  --add <comment> proposes one comment, written without the [AI] prefix, added as yours where they asked: a reply in their thread,
+  or a new comment on their lines; on the person's own change an item on the fix list, worded as an instruction to the agent that fixes it.
+  --delete <comment id> proposes deleting your own pending comment in the thread they asked in, when the answer agrees it was wrong.
+  Never propose rewriting a comment: a better wording is a reply or a new comment. Once the person sent the review, carry no action.
 
 walkthrough comments [--all]
   Prints what goes out, one JSON line each: the review submitted and not yet posted, or else what is pending.
@@ -15238,16 +15308,19 @@ async function listenCommand(args) {
         )
       );
 }
+var SAY = "--answer <ask id> (<text> | --file <file>) [--add <comment> | --delete <comment id>]";
 async function sayCommand(args) {
   const { values, positionals, dir } = current2(args, {
-    options: { answer: { type: "string" }, file: { type: "string" } },
+    options: { answer: { type: "string" }, file: { type: "string" }, add: { type: "string" }, delete: { type: "string" } },
     allowPositionals: true
   });
   if (values.file !== void 0 && positionals.length > 0) throw new Error("say takes its text or a --file, not both");
+  if (values.add !== void 0 && values.delete !== void 0) throw new Error("an answer carries one action: --add or --delete, not both");
   const text2 = (values.file === void 0 ? positionals.join(" ") : readInput(values.file)).trim();
-  if (!text2 || values.answer === void 0) throw new Error("usage: walkthrough say --answer <ask id> (<text> | --file <file>)");
-  await answer(dir, values.answer, text2);
-  console.log("Answered on the page.");
+  if (!text2 || values.answer === void 0) throw new Error(`usage: walkthrough say ${SAY}`);
+  const proposed = values.add !== void 0 ? { add: values.add } : values.delete !== void 0 ? { delete: values.delete.trim() } : void 0;
+  await answer(dir, values.answer, text2, proposed);
+  console.log(values.add !== void 0 ? "Answered on the page, proposing the comment to add." : values.delete !== void 0 ? "Answered on the page, proposing to delete your comment." : "Answered on the page.");
 }
 var COMMANDS = {
   start: start2,
@@ -15305,7 +15378,12 @@ var command = COMMANDS[name];
 try {
   if (!command)
     throw new Error(
-      "usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]\n  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready\n    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say --answer <id> (<text> | --file <file>)\n    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list\n    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]\n  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch"
+      `usage: walkthrough <command> [--target <branch> | --base <rev> --head <rev> --label <text>]
+  commands: start [--pr <number> [--title <text>] [--yours]] | guide | files | steps --file <file> | open | ready
+    | comment --file <file> | threads --file <file> | criteria --file <file> | description --file <file> | listen | say ${SAY}
+    | comments | resolve <comment id> | posted [--address <url>] | stop | prune [<branch> | <id>] | export [--out <file>] | list [--print] | stop --list
+    | keep [<days> | forever] | policy [show [--repo] | init | save [--repo] --file <file>]
+  every command but guide, list, keep and policy finds the walkthrough from the options start was given: none for the current branch`
     );
   await command(rest);
   useUpInput();

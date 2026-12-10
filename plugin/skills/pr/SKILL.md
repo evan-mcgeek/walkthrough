@@ -123,7 +123,7 @@ Until you run `walkthrough ready`, the page shows the AI at work and the changed
    A comment about a file as a whole leaves out its lines and sits on the file.
    Write a comment's body without the `[AI]` mark; the page adds it.
    When the policy asks for the person's voice, read their VOICE.md (the project root, then `~/.claude/VOICE.md`) before writing the comments that go out; with none, write as the policy says.
-   Each comment is pending: it goes out with the review unless the person edits or deletes it.
+   Each comment is pending, which the page shows as "To fix" in self-review: it goes out with the review, or with the fix list, unless the person edits or deletes it.
 4. When the policy has you read the threads already on the change, record them with `walkthrough threads --file <file>`.
 5. Record the acceptance criteria as you checked them with `walkthrough criteria --file <file>`, after your comments: one partly or not met links the comment that closes its gap, as the policy says.
 6. Run `walkthrough ready` once every comment, thread and criterion is recorded; it opens the page too if it was never opened.
@@ -137,10 +137,15 @@ Keep listening until the walkthrough stops.
 1. Run `walkthrough listen` in the repo with the Bash tool's `run_in_background: true` and `timeout: 7200000`.
    Never run it in the foreground: it blocks until the person acts on the page.
 2. When it exits you are woken with its output, one JSON line per thing the person sent, in the shapes `walkthrough guide` prints.
-   - An ask: the person asked you about their picked lines or in a thread, which comes with what the thread said before.
-     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer is a reply in that thread, stays on the page and never goes out.
+   - An ask: the person asked you in Ask AI's conversation about their picked lines or a thread, which comes with the thread's comments and what was asked and answered in the conversation before.
+     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer shows in the conversation, nothing in it is kept, and it never goes out.
+     An answer carries at most one action, and only when it changes something; the person presses it or not:
+     `--add '<comment>'`, a sentence or two without the `[AI] ` mark, added as your comment where they asked: a reply in their thread, or a new comment on their lines; on their own change, an item on the fix list worded as an instruction to the agent that fixes it.
+     `--delete <comment id>`, from the thread's comments, when they asked about your own pending comment and your answer agrees it was wrong.
+     Never propose rewriting a comment, theirs or yours, nor deleting theirs; a better wording is a reply or a new comment.
+     Once they sent the review, carry no action.
      Pass short text in single quotes, writing a single quote in it as `'\''`; for longer text, write it to a file in the inbox and pass `--file <file>` in place of the text.
-   - A submit: the person finished their review, with its summary, and on a pull request its type.
+   - A submit: the person finished their review, with its summary (in self-review, their note to the agent), and on a pull request its type.
      Read what goes out with `walkthrough comments`: their comments as they are now, yours with the `[AI] ` mark at the start, their replies and the threads they resolved.
      On a pull request, post it as one finished review on the code host, as the policy's part for this walkthrough says: the chosen type, the summary, every comment, the replies in their threads, and the resolved threads resolved; then run `walkthrough posted --address <the review's address>`.
      A comment with `"subject": "file"` has no lines: post it as a comment on that file.

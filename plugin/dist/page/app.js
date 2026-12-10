@@ -215,9 +215,9 @@ var require_compiler = __commonJS({
           }
         }
       }
-      function isCloser(close, open, tags) {
+      function isCloser(close, open2, tags) {
         for (var i = 0, l = tags.length; i < l; i++) {
-          if (tags[i].c == close && tags[i].o == open) {
+          if (tags[i].c == close && tags[i].o == open2) {
             return true;
           }
         }
@@ -688,6 +688,8 @@ var ICONS = {
     line("M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.3", 1.5),
     ["circle", { cx: 8, cy: 11.4, r: 0.9, fill: "currentColor" }]
   ],
+  close: [line("M4 4l8 8M12 4l-8 8", 1.6)],
+  retry: [line("M13 8a5 5 0 1 1-1.5-3.6M12 1.8v2.9H9.1", 1.5)],
   edit: [line("M10.5 2.8l2.7 2.7-7.4 7.4-3.2.5.5-3.2z", 1.4)],
   trash: [line("M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5", 1.4)],
   "chevron-right": [line("M6 4l4 4-4 4")],
@@ -838,46 +840,103 @@ function chooseViewer(viewer2, change) {
   return chosen;
 }
 
-// src/page/desk.ts
-var SCENE = `<svg class="desk6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI at its desk, reading the change"><defs><clipPath id="scr6"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr6)"><g class="cd"><rect class="bh" x="33" y="133.5" width="150" height="10.5" rx="2"/><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><g class="cb"><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text></g><g class="ck"><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="rh"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="re"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><g class="rhap"><path class="hap" d="M220 68q4.5-8 9 0"/><path class="hap" d="M241 68q4.5-8 9 0"/></g><ellipse class="rmo" cx="236" cy="86" rx="5" ry="4"/><path class="rsm" d="M229 84q6 6 13 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="320" height="23"/><rect class="ink m1" x="158" y="131" width="17" height="13" rx="6.5"/><rect class="ink m2" x="182" y="131" width="17" height="13" rx="6.5"/><g class="bub b1"><path class="bb" d="M258 -18h74a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-66l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="295.0" y="-2" text-anchor="middle">Wait, what?!</text></g><g class="bub b2"><path class="bb" d="M258 -18h40a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-32l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="278.0" y="-2" text-anchor="middle">Hmm\u2026</text></g><g class="bub b3"><path class="bb" d="M258 -18h36a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-28l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="276.0" y="-2" text-anchor="middle">Nice.</text></g></svg>`;
-var TURN = `<svg class="desk6 turn6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI turns to you: your turn"><defs><clipPath id="scr7"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr7)"><g transform="translate(0,-70)"><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="th"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="te"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><path class="smile ts" d="M229 83q7 7 14 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="158" y="131" width="17" height="13" rx="6.5"/><g class="tg"><rect class="ink" x="182" y="131" width="17" height="13" rx="6.5"/></g><g class="bub tb"><path class="bb" d="M254 -18h60a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-52l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="284.0" y="-2" text-anchor="middle">Your turn</text></g></svg>
-`;
-var DESK = `<path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><rect class="off" x="32" y="30" width="152" height="92" rx="3"/><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/>`;
-var HEAD = `<line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/>`;
-var FRONT = `<rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="170" y="131" width="17" height="13" rx="6.5"/>`;
-var FACES = {
-  happy: `<path class="hap" d="M220 66q4.5-8 9 0"/><path class="hap" d="M241 66q4.5-8 9 0"/><path class="smile" d="M229 82q6 6 13 0"/>`,
-  plain: `<rect class="eye" x="222" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="243" y="58" width="9" height="13" rx="4.5"/><path class="smile" d="M231 84q5 3.5 10 0"/>`
-};
-var robot = (inner) => `<svg class="desk6 bye6" viewBox="0 -20 344 192" width="344" height="192" aria-hidden="true">${DESK}${inner}</svg>`;
-var waving = (face) => robot(`<g>${HEAD}<g>${FACES[face]}</g></g>${FRONT}<g class="wave"><rect class="ink" x="292" y="56" width="17" height="21" rx="8"/></g>`);
-var ASLEEP = robot(
-  `<g class="nod">${HEAD}<g><path class="hap" d="M220 66h9"/><path class="hap" d="M241 66h9"/></g><g class="zz"><text class="z1" x="284" y="34">z</text><text class="z2" x="296" y="20">z</text></g></g>${FRONT}<rect class="ink" x="196" y="131" width="17" height="13" rx="6.5"/>`
-);
-var byeScene = (mood) => scene(mood === "asleep" ? ASLEEP : waving(mood));
-var deskScene = () => scene(SCENE);
-var turnScene = () => scene(TURN);
-function scene(markup) {
-  const box2 = document.createElement("div");
-  box2.className = "desk-scene";
-  box2.innerHTML = markup;
-  let offscreen = false;
-  const pause = () => box2.classList.toggle("rdpause", document.hidden || offscreen);
-  const seen = new IntersectionObserver(([entry]) => {
-    offscreen = !entry?.isIntersecting;
-    pause();
-  });
-  seen.observe(box2);
-  document.addEventListener("visibilitychange", pause);
-  pause();
-  return {
-    box: box2,
-    stop: () => {
-      seen.disconnect();
-      document.removeEventListener("visibilitychange", pause);
-      box2.remove();
+// src/page/motion.ts
+var root = getComputedStyle(document.documentElement);
+var token2 = (name) => root.getPropertyValue(`--${name}`).trim();
+var reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+var FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
+var duration = (ms) => typeof ms === "number" ? ms : Number.parseFloat(token2(ms));
+var animate = (element, id, frames, { ms, curve, delay = 0, fill = "backwards" }) => element.animate(frames, { id, duration: duration(ms), delay, fill, easing: curve === "linear" ? "linear" : token2(curve) });
+function settle(element) {
+  for (const running of element.getAnimations()) if (running.id) running.cancel();
+}
+function fadeOut(element, ms, done, curve = "linear") {
+  if (element.getAnimations().some((running) => running.id === "fade-out")) return;
+  const fade = animate(element, "fade-out", [{ opacity: 1 }, { opacity: 0 }], { ms, curve, fill: "forwards" });
+  fade.finished.then(
+    () => {
+      done();
+      fade.cancel();
+    },
+    () => {
     }
+  );
+}
+var tick = (element) => animate(element, "tick", reduced() ? [{ opacity: 0.55 }, { opacity: 1 }] : [{ opacity: 0.55, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], {
+  ms: "base",
+  curve: reduced() ? "linear" : "ease-out"
+});
+function grow(element) {
+  settle(element);
+  if (reduced()) {
+    animate(element, "grow", FADE_IN, { ms: "base", curve: "linear" });
+    return;
+  }
+  const { paddingTop, paddingBottom } = getComputedStyle(element);
+  element.classList.add("growing");
+  const opening2 = animate(element, "grow", [{ height: "0px", paddingTop: "0px", paddingBottom: "0px" }, { height: `${String(element.offsetHeight)}px`, paddingTop, paddingBottom }], {
+    ms: "slow",
+    curve: "ease-out"
+  });
+  animate(element, "grow-fade", FADE_IN, { ms: "base", curve: "linear", delay: 80 });
+  const done = () => {
+    element.classList.remove("growing");
   };
+  opening2.finished.then(done, done);
+}
+var fadeAside = (element) => animate(element, "fade-aside", [{ opacity: 1 }, { opacity: 0 }], { ms: "fast", curve: "ease-in", fill: "forwards" });
+function swapIn(old, next) {
+  const from = old.offsetHeight;
+  old.replaceWith(next);
+  animate(next, "swap-in", FADE_IN, { ms: "base", curve: "linear" });
+  const to = next.offsetHeight;
+  if (reduced() || !from || from === to) return;
+  next.classList.add("growing");
+  const fold = animate(next, "swap-fold", [{ height: `${String(from)}px` }, { height: `${String(to)}px` }], { ms: to > from ? "slow" : "base", curve: "ease-out" });
+  const done = () => {
+    next.classList.remove("growing");
+  };
+  fold.finished.then(done, done);
+}
+function scrollPane(scroller, top) {
+  for (const running of scroller.getAnimations()) if (running.id === "scroll") running.cancel();
+  const to = Math.max(0, top);
+  if (reduced()) {
+    scroller.scrollTop = to;
+    return;
+  }
+  const screen = scroller.clientHeight;
+  scroller.scrollTop = Math.max(to - screen, Math.min(to + screen, scroller.scrollTop));
+  const from = scroller.scrollTop;
+  const timing = animate(scroller, "scroll", [], { ms: "slow", curve: "ease-out", fill: "none" });
+  let last = from;
+  const step = () => {
+    if (timing.playState === "idle") return;
+    if (Math.abs(scroller.scrollTop - last) > 1) {
+      timing.cancel();
+      return;
+    }
+    const progress = timing.playState === "finished" ? 1 : timing.effect?.getComputedTiming().progress ?? 0;
+    scroller.scrollTop = from + (to - from) * progress;
+    last = scroller.scrollTop;
+    if (progress < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function flash(elements) {
+  for (const marked of document.querySelectorAll(".flash")) if (!elements.includes(marked)) marked.classList.remove("flash");
+  for (const element of elements) {
+    for (const running of element.getAnimations({ subtree: true })) if (running instanceof CSSAnimation && running.animationName === "flash") running.cancel();
+    element.classList.remove("flash");
+    element.getBoundingClientRect();
+    element.classList.add("flash");
+  }
+}
+function fadeAway(element) {
+  attrs(element, { inert: "", "aria-hidden": "true" });
+  fadeOut(element, "fast", () => {
+    element.remove();
+  });
 }
 
 // src/colours.ts
@@ -889,10 +948,10 @@ function colourHtml(html2, runs) {
   let at = 0;
   let run = -1;
   let end = 0;
-  let open = "";
+  let open2 = "";
   const close = () => {
-    if (open) out += "</span>";
-    open = "";
+    if (open2) out += "</span>";
+    open2 = "";
   };
   for (const part of html2.match(/<[^>]*>|&[^;\s]+;|[\s\S]/g) ?? []) {
     if (part.startsWith("<") && part.length > 1) {
@@ -902,11 +961,11 @@ function colourHtml(html2, runs) {
     }
     while (at >= end && run < runs.length) end += runs[++run]?.[0] ?? 0;
     const kind = runs[run]?.[1] ?? "";
-    if (kind !== open) {
+    if (kind !== open2) {
       close();
       if (KINDS.has(kind)) {
         out += `<span class="sx-${kind}">`;
-        open = kind;
+        open2 = kind;
       }
     }
     out += part;
@@ -963,10 +1022,10 @@ function colourCode(box2) {
   }
 }
 function colourLines(cells, file, skip = 0) {
-  const open = cells.filter((cell) => !("coloured" in cell.dataset));
-  if (!open.length) return;
-  void code({ file, code: open.map((cell) => cell.textContent.slice(skip)).join("\n") }).then((tokens) => {
-    open.forEach((cell, at) => {
+  const open2 = cells.filter((cell) => !("coloured" in cell.dataset));
+  if (!open2.length) return;
+  void code({ file, code: open2.map((cell) => cell.textContent.slice(skip)).join("\n") }).then((tokens) => {
+    open2.forEach((cell, at) => {
       const runs = tokens?.[at];
       paint(cell, runs && [[skip, ""], ...runs]);
     });
@@ -1856,8 +1915,8 @@ var REBuilder = class {
   escapeRE(str) {
     return str.replace(/[.?*+^$[\]\\(){}|-]/g, "\\$&");
   }
-  nestedPairRE(open, close, depth = 4) {
-    const openRE = this.escapeRE(open);
+  nestedPairRE(open2, close, depth = 4) {
+    const openRE = this.escapeRE(open2);
     const closeRE = this.escapeRE(close);
     const atom = `(?:(?!${this.src_ZCc}|${openRE}|${closeRE}).)`;
     let pair = `${openRE}${atom}{0,1000}${closeRE}`;
@@ -7423,6 +7482,8 @@ var state = {
   undoable: /* @__PURE__ */ new Set()
 };
 var phone = matchMedia("(max-width: 760px)");
+var selfReview = () => !state.view.pr;
+var words = () => selfReview() ? { pending: "To fix", summary: "Fix list", finish: "Fix list", finishShort: "Fix list", goTo: "Go to the fix list (G S)", goingOut: "To fix", sent: "Sent to the agent", empty: "Nothing to fix. Comment on a line." } : { pending: "Pending", summary: "Summary", finish: "Finish review", finishShort: "Finish", goTo: "Go to the Summary (G S)", goingOut: "Going out", sent: "Sent", empty: "No comments. Add one on a line." };
 var sending = Promise.resolve();
 async function send2(route, body) {
   const mine = ++state.sends;
@@ -7481,13 +7542,708 @@ function ago(iso) {
 var suggestionCode = (thread) => thread.lines && thread.step !== null ? thread.code : void 0;
 var goesOut = (comment) => comment.by === "ai" && (comment.pending === true || comment.review !== void 0);
 
+// src/page/threads.ts
+var initials = (handle) => handle.split(/[-_.\s]+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?";
+var authorName = (comment) => comment.by === "you" ? "You" : comment.by === "ai" ? "AI" : comment.author ?? "";
+function avatar(comment) {
+  const text2 = comment.by === "you" ? "Y" : comment.by === "ai" ? "AI" : initials(comment.author ?? "");
+  return attrs(el("span", { className: `avatar avatar-${comment.by}` }, text2), { "aria-hidden": "true" });
+}
+function commentBody(comment, code3) {
+  const body = markdown(comment.body, "comment-text", code3);
+  if (goesOut(comment)) (body.querySelector("p") ?? body).prepend(el("span", { className: "ai-tag" }, "[AI]"), " ");
+  return body;
+}
+function composer({ placeholder, label = placeholder, text: text2 = "", primary, onPrimary, onAsk, onCancel }) {
+  const area = el("textarea", { className: "composer-text", placeholder, value: text2, rows: 3 });
+  area.setAttribute("aria-label", label);
+  const add = el("button", { type: "button", className: "btn primary small", disabled: !text2.trim() }, primary);
+  const busy = (doing) => {
+    for (const button of box2.querySelectorAll("button")) button.disabled = doing;
+    if (!doing) add.disabled = !area.value.trim();
+  };
+  const run = async (action) => {
+    if (!area.value.trim()) {
+      area.focus();
+      return;
+    }
+    busy(true);
+    if (!await action(area.value.trim())) busy(false);
+  };
+  area.oninput = () => {
+    add.disabled = !area.value.trim();
+  };
+  area.onkeydown = (event) => {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      onCancel();
+    } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
+      event.preventDefault();
+      void run(onPrimary);
+    }
+  };
+  add.onclick = () => void run(onPrimary);
+  const box2 = el(
+    "div",
+    { className: "composer" },
+    area,
+    el(
+      "div",
+      { className: "composer-row" },
+      ...onAsk ? [askButton(() => void run(onAsk))] : [],
+      el("span", { className: "spacer" }),
+      el("button", { type: "button", className: "btn ghost small", onclick: onCancel }, "Cancel"),
+      add
+    )
+  );
+  return box2;
+}
+var askButton = (onclick) => el("button", { type: "button", className: "btn small ask", onclick }, icon("ask"), "Ask AI");
+function iconButton(name, label, onclick) {
+  return attrs(el("button", { type: "button", className: "icon-button", title: label, onclick }, icon(name)), { "aria-label": label });
+}
+function deletedLine(onUndo, where) {
+  return [
+    icon("trash"),
+    ...where ? [where] : [],
+    attrs(el("span", { className: "deleted-text" }, "Comment deleted."), { role: "status" }),
+    el("button", { type: "button", className: "undo", onclick: onUndo }, "Undo")
+  ];
+}
+async function deleteOrUndo(row, id, deleting, then) {
+  row.inert = true;
+  const fading = fadeAside(row);
+  await fading.finished.catch(() => {
+  });
+  if (deleting) state.undoable.add(id);
+  const done = await send2("comment", { comment: id, ...deleting ? { delete: true } : { restore: true } });
+  if (done) {
+    if (!deleting) state.undoable.delete(id);
+    then()?.focus();
+    return;
+  }
+  if (deleting) state.undoable.delete(id);
+  fading.cancel();
+  row.inert = false;
+}
+var threadRow = (content2) => el("tr", { className: "thread-row" }, el("td", { colSpan: 2 }, el("div", { className: "thread-cell" }, content2)));
+var ThreadBox = class {
+  box = el("div", { className: "thread" });
+  /** What the file places: a row under the thread's line when `anchored`, else the box itself. */
+  row;
+  list = el("div", { className: "thread-comments" });
+  foot = el("div", { className: "thread-foot" });
+  outdated = el("div", { className: "outdated", hidden: true });
+  body = el("div", { className: "thread-body" }, el("div", { className: "thread-inner" }, this.outdated, this.list, this.foot));
+  resolvedPending = el("span", { className: "pending-tag" }, "Pending");
+  resolver = el("strong", {}, "AI");
+  resolvedText = el("span", { className: "resolved-text" }, this.resolver, " marked this conversation as resolved.");
+  showButton = attrs(el("button", { type: "button", className: "btn small ghost" }), { "aria-expanded": "false" });
+  /** GitHub's collapsed line of a resolved thread, naming who resolved it. */
+  resolvedLine = el(
+    "div",
+    { className: "resolved-line" },
+    avatar({ by: "ai" }),
+    this.resolvedText,
+    el("span", { className: "spacer" }),
+    this.showButton
+  );
+  showResolved = false;
+  drawnFoot = "";
+  shown = /* @__PURE__ */ new Map();
+  editing = null;
+  replying = false;
+  thread;
+  constructor(thread, anchored) {
+    this.thread = thread;
+    this.box.dataset["thread"] = thread.id;
+    this.box.append(this.body);
+    this.row = anchored ? threadRow(this.box) : this.box;
+    this.row.dataset["thread"] = thread.id;
+    this.showButton.onclick = () => {
+      this.show(!this.showResolved);
+    };
+    this.update(thread);
+  }
+  /** Opens or closes a resolved thread; an open thread is always open. */
+  show(open2 = true) {
+    this.showResolved = open2;
+    const folded = !!this.thread.resolvedBy && !open2;
+    this.box.classList.toggle("folded", folded);
+    this.body.inert = folded;
+    this.showButton.textContent = open2 ? "Hide resolved" : "Show resolved";
+    this.showButton.setAttribute("aria-expanded", String(open2));
+  }
+  drawOutdated() {
+    const { thread } = this;
+    this.outdated.hidden = thread.step !== null;
+    if (thread.step !== null || this.outdated.hasChildNodes()) return;
+    const texts = (thread.code ?? []).map(([, text2]) => el("span", {}, text2));
+    const code3 = (thread.code ?? []).flatMap(([number], at, all) => [
+      ...at > 0 && number !== (all[at - 1]?.[0] ?? 0) + 1 ? [attrs(el("div", { className: "outdated-gap" }), { "aria-hidden": "true" })] : [],
+      el("div", { className: "outdated-line" }, el("span", { className: "outdated-number" }, String(number)), texts[at] ?? "")
+    ]);
+    colourLines(texts, thread.file);
+    this.outdated.append(
+      el("div", { className: "outdated-head" }, el("span", { className: "outdated-path", title: thread.file }, thread.file), el("span", { className: "outdated-tag" }, "Outdated")),
+      ...code3.length ? [el("div", { className: "outdated-code" }, ...code3)] : []
+    );
+  }
+  /** Brings the thread up to date; returns the comments that arrived, which the file may hold behind the pill. */
+  update(thread) {
+    this.thread = thread;
+    const by = thread.resolvedBy;
+    this.box.classList.toggle("resolved", !!by);
+    if (!by) this.resolvedLine.remove();
+    else {
+      if (this.resolver.textContent !== (by === "ai" ? "AI" : "You")) {
+        this.resolver.textContent = by === "ai" ? "AI" : "You";
+        this.resolvedLine.firstElementChild?.replaceWith(avatar({ by }));
+      }
+      if (!this.resolvedLine.isConnected) this.box.prepend(this.resolvedLine);
+    }
+    if (thread.resolvePending) {
+      if (!this.resolvedPending.isConnected) this.resolvedText.after(this.resolvedPending);
+    } else this.resolvedPending.remove();
+    this.show(this.showResolved);
+    this.drawOutdated();
+    const arrived2 = [];
+    const ids = new Set(thread.comments.map((one) => one.id));
+    for (const [id, { element }] of this.shown)
+      if (!ids.has(id)) {
+        element.remove();
+        this.shown.delete(id);
+      }
+    let before = null;
+    for (const comment of thread.comments) {
+      const deleted = !!comment.deleted;
+      const key2 = JSON.stringify([comment.body, comment.pending, comment.review, deleted, this.editing === comment.id, suggestionCode(thread)]);
+      const was = this.shown.get(comment.id);
+      let element = was?.element;
+      if (!was || was.key !== key2 && this.editing !== comment.id || this.editing === comment.id && !was.element.querySelector("textarea")) {
+        element = deleted ? this.deletedRow(comment.id) : this.commentRow(comment);
+        if (was?.deleted !== deleted && was?.element.isConnected) swapIn(was.element, element);
+        else if (was) was.element.replaceWith(element);
+        else if (this.shown.size) arrived2.push(element);
+        this.shown.set(comment.id, { element, key: key2, deleted });
+      }
+      if (element && (element.parentElement !== this.list || element.previousElementSibling !== before)) {
+        if (before) before.after(element);
+        else this.list.prepend(element);
+      }
+      before = element ?? before;
+    }
+    this.drawFoot();
+    this.foot.hidden = !live(thread).length;
+    return arrived2;
+  }
+  /** Opens a pending comment of the thread in the composer. */
+  edit(id) {
+    this.editing = id;
+    this.update(this.thread);
+    this.box.querySelector(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
+  }
+  /** Marks every comment as just arrived, for a thread that appears in view. */
+  arrive() {
+    for (const one of this.box.querySelectorAll(".comment")) one.classList.add("arrive");
+  }
+  deletedRow(id) {
+    const row = el("div", { className: "comment comment-deleted" });
+    row.dataset["comment"] = id;
+    row.append(...deletedLine(() => void deleteOrUndo(row, id, false, () => this.box.querySelector(`[data-comment="${CSS.escape(id)}"] [aria-label="Delete"]`))));
+    return row;
+  }
+  commentRow(comment) {
+    const row = el("div", { className: `comment comment-${comment.by}` });
+    row.dataset["comment"] = comment.id;
+    const head = el(
+      "div",
+      { className: "comment-head" },
+      el("strong", { className: "comment-name" }, authorName(comment)),
+      ...comment.pending ? [el("span", { className: "pending-tag" }, words().pending)] : [],
+      el("time", { className: "comment-time", dateTime: comment.at, title: new Date(comment.at).toLocaleString() }, ago(comment.at))
+    );
+    if (comment.pending && this.editing !== comment.id)
+      head.append(
+        el(
+          "span",
+          { className: "comment-actions" },
+          iconButton("edit", "Edit", () => {
+            this.edit(comment.id);
+          }),
+          iconButton("trash", "Delete", () => void deleteOrUndo(row, comment.id, true, () => this.box.querySelector(`[data-comment="${CSS.escape(comment.id)}"] .undo`)))
+        )
+      );
+    const body = this.editing === comment.id ? composer({
+      placeholder: "Leave a comment",
+      text: comment.body,
+      primary: "Update comment",
+      onPrimary: async (text2) => {
+        this.editing = null;
+        const done = await send2("comment", { comment: comment.id, text: text2 });
+        if (!done) this.editing = comment.id;
+        return done;
+      },
+      onCancel: () => {
+        this.editing = null;
+        this.update(this.thread);
+      }
+    }) : commentBody(comment, suggestionCode(this.thread));
+    row.append(avatar(comment), el("div", { className: "comment-main" }, head, body));
+    return row;
+  }
+  drawFoot() {
+    const { thread } = this;
+    if (this.replying) {
+      if (this.foot.querySelector(".composer")) return;
+      const box2 = composer({
+        placeholder: "Reply\u2026",
+        primary: "Add comment",
+        onPrimary: async (text2) => this.closeAfter(await send2("comment", { thread: thread.id, text: text2 })),
+        onAsk: (text2) => {
+          this.closeAfter(true);
+          this.ask(text2);
+          return Promise.resolve(true);
+        },
+        onCancel: () => {
+          this.replying = false;
+          this.drawFoot();
+          this.foot.querySelector(".reply-field")?.focus();
+        }
+      });
+      this.foot.replaceChildren(box2);
+      this.foot.classList.add("composing");
+      box2.querySelector("textarea")?.focus();
+      return;
+    }
+    const key2 = JSON.stringify([thread.colleague && !thread.resolved, thread.unresolvable]);
+    if (this.foot.querySelector(".reply-field") && key2 === this.drawnFoot) return;
+    this.drawnFoot = key2;
+    this.foot.classList.remove("composing");
+    const open2 = () => {
+      this.replying = true;
+      this.drawFoot();
+    };
+    const flip = async (route) => {
+      if (await send2(route, { thread: thread.id })) this.foot.querySelector(".resolve, .unresolve, .reply-field")?.focus();
+    };
+    const field = el("button", { type: "button", className: "reply-field", onclick: open2 }, "Reply\u2026");
+    this.foot.replaceChildren(
+      field,
+      askButton(() => {
+        this.ask();
+      }),
+      ...thread.colleague && !thread.resolved ? [el("button", { type: "button", className: "btn small resolve", onclick: () => void flip("resolve") }, "Resolve")] : [],
+      ...thread.unresolvable ? [el("button", { type: "button", className: "btn small unresolve", onclick: () => void flip("unresolve") }, "Unresolve conversation")] : []
+    );
+  }
+  /** Ask AI is a conversation of its own, on the thread's lines; the thread gets no row from it. */
+  ask(question = "") {
+    if (!question && conversationOn(this.thread.id)) {
+      closeConversation(true);
+      return;
+    }
+    const step = this.thread.step ?? this.thread.fileStep;
+    if (step !== void 0) converse({ thread: this.thread.id }, step, question);
+  }
+  closeAfter(done) {
+    if (done) {
+      this.replying = false;
+      this.drawFoot();
+    }
+    return done;
+  }
+};
+
+// src/page/ask.ts
+var ACTIONS = {
+  reply: { button: "Reply", done: "Added as a pending reply." },
+  comment: { button: "Add comment", done: "Added as a pending comment." },
+  fix: { button: "Add to fix list", done: "Added to the fix list." },
+  delete: { button: "Delete comment", done: "Comment deleted." }
+};
+var commentOf = (id) => state.view.threads.flatMap((thread) => thread.comments).find((one) => one.id === id);
+var asking = { look: () => {
+}, ended: () => {
+} };
+var open = null;
+function converse(asked2, step, question = "") {
+  open?.close(false);
+  open = new Conversation(asked2, step);
+  if (question.trim()) void open.ask(question.trim());
+  else open.focusField();
+}
+function followConversation(step) {
+  if (!open) return;
+  if (open.step !== step || !open.place()) open.close(false);
+  else open.update();
+}
+var conversationOpen = () => !!open;
+function closeConversation(refocus) {
+  open?.close(refocus);
+}
+var conversationOn = (thread) => !!open && "thread" in open.asked && open.asked.thread === thread;
+var askingLines = () => open && !("thread" in open.asked) ? open.asked : null;
+var GAP = 6;
+var WIDTH = 460;
+var Conversation = class {
+  constructor(asked2, step) {
+    this.asked = asked2;
+    this.step = step;
+    const where = this.where();
+    const label = where.lines ? `${baseName(where.file)}:${linesLabel(where.lines)}` : baseName(where.file);
+    const link2 = el("button", { type: "button", className: "ask-lines", title: where.file }, label);
+    link2.onclick = () => {
+      asking.look("thread" in asked2 ? { thread: asked2.thread } : { file: where.file, ...where.lines && { lines: where.lines } });
+    };
+    const close = attrs(el("button", { type: "button", className: "icon-button ask-close", title: "Close (Esc)" }, icon("close")), { "aria-label": "Close" });
+    close.onclick = () => {
+      this.close(true);
+    };
+    const name = where.lines ? `Ask AI about ${where.file} ${where.lines[0] === where.lines[1] ? "line" : "lines"} ${linesLabel(where.lines)}` : `Ask AI about ${where.file}`;
+    this.box = attrs(el("section", { className: "ask-box" }, el("div", { className: "ask-head" }, icon("ask"), el("strong", {}, "Ask AI"), link2, el("span", { className: "spacer" }), close), this.list, this.foot), {
+      role: "dialog",
+      "aria-label": name
+    });
+    attrs(this.list, { "aria-live": "polite" });
+    this.box.onkeydown = (event) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      this.close(true);
+    };
+    this.drawFoot();
+    if (phone.matches) document.body.append(this.scrim, this.box);
+    else document.getElementById("main")?.append(this.box);
+    this.box.classList.toggle("sheet", phone.matches);
+    this.place();
+    this.inView();
+    for (const one of [this.box, ...phone.matches ? [this.scrim] : []]) animate(one, "menu-in", FADE_IN, { ms: "base", curve: "linear" });
+  }
+  asked;
+  step;
+  box;
+  list = el("div", { className: "ask-list" });
+  foot = el("div", { className: "ask-foot" });
+  scrim = el("div", { className: "ask-scrim" });
+  exchanges = [];
+  /** The thread a proposal started on the picked lines, which later questions are asked in. */
+  startedThread;
+  drawnFoot = "";
+  /** The file and lines it is on, which the header names. */
+  where() {
+    if (!("thread" in this.asked)) return this.asked;
+    const { thread } = this.asked;
+    const found2 = threads().find((one) => one.id === thread);
+    return { file: found2?.file ?? "", ...found2?.lines && { lines: found2.lines } };
+  }
+  /** What a question is asked on: the thread a proposal started on picked lines, once there is one. */
+  target() {
+    const started2 = this.startedThread;
+    return started2 && threads().some((one) => one.id === started2 && one.comments.some((comment) => !comment.deleted)) ? { thread: started2 } : this.asked;
+  }
+  /** What the popover hangs under, the right edge it aligns to, and the lines it is on, which the sheet keeps in view. */
+  anchor() {
+    const pane = [...document.querySelectorAll(".content > :not([inert])")].at(0);
+    if (!pane) return null;
+    const asked2 = this.target();
+    if ("thread" in asked2) {
+      const thread = pane.querySelector(`.thread[data-thread="${CSS.escape(asked2.thread)}"]`);
+      return thread?.offsetParent ? { element: thread, right: thread.getBoundingClientRect().right } : null;
+    }
+    const file = pane.querySelector(`.file[data-file="${CSS.escape(asked2.file)}"]`);
+    if (!file) return null;
+    if (!asked2.lines) {
+      const band = file.querySelector(".file-threads:not([hidden])");
+      const element = band ?? file.querySelector(".file-header");
+      return element?.offsetParent ? { element, right: file.getBoundingClientRect().right - 16 } : null;
+    }
+    const lines2 = file.querySelector(`tr[data-line="${String(asked2.lines[1])}"]`);
+    if (!lines2?.offsetParent) return null;
+    let row = lines2;
+    const box2 = row.getBoundingClientRect();
+    while (row.nextElementSibling instanceof HTMLElement && row.nextElementSibling.classList.contains("thread-row")) row = row.nextElementSibling;
+    return { element: row, right: Math.min(box2.left + 60 + 760, box2.right - 16), lines: lines2 };
+  }
+  /** Puts the popover under what it is on; false once that is gone. At phone width the sheet stays at the bottom. */
+  place() {
+    const found2 = this.anchor();
+    if (!found2) return false;
+    for (const pressed of document.querySelectorAll(".ask.pressed")) pressed.classList.remove("pressed");
+    if ("thread" in this.target()) found2.element.querySelector(".thread-foot .ask")?.classList.add("pressed");
+    if (phone.matches) return true;
+    const main2 = this.box.parentElement;
+    if (!main2) return false;
+    const frame2 = main2.getBoundingClientRect();
+    const under = found2.element.getBoundingClientRect();
+    this.box.style.setProperty("top", `${String(under.bottom - frame2.top + main2.scrollTop + GAP)}px`);
+    this.box.style.setProperty("left", `${String(Math.max(GAP, found2.right - frame2.left + main2.scrollLeft - WIDTH))}px`);
+    return true;
+  }
+  focusField() {
+    this.foot.querySelector("textarea, input")?.focus({ preventScroll: true });
+  }
+  /** Asks `question` with what the conversation said so far; the page, not the session, holds it. */
+  async ask(question) {
+    const conversation = this.exchanges.flatMap(({ question: asked2, answer }) => answer ? [{ by: "you", body: asked2 }, { by: "ai", body: answer.text }] : []);
+    const exchange = { question, rows: { question: this.row("you", markdown(question, "comment-text")), answer: el("div", { className: "ask-row ask-ai" }) } };
+    this.exchanges.push(exchange);
+    this.list.append(exchange.rows.question, exchange.rows.answer);
+    this.update();
+    this.list.scrollTop = this.list.scrollHeight;
+    this.inView();
+    const sent = await send2("ask", { ...this.target(), text: question, conversation });
+    if (!this.exchanges.includes(exchange)) return;
+    if (sent && state.view.asking) exchange.id = state.view.asking.id;
+    else exchange.failed = true;
+    this.update();
+  }
+  /** Takes what the session answered, and draws each exchange as it now stands. */
+  update() {
+    const { asking: now } = state.view;
+    for (const exchange of this.exchanges) {
+      if (exchange.id === void 0 || exchange.answer || exchange.failed) continue;
+      if (now?.id !== exchange.id || now.failed) exchange.failed = true;
+      else if (now.answer) exchange.answer = now.answer;
+    }
+    for (const exchange of this.exchanges) this.drawAnswer(exchange);
+    this.drawFoot();
+  }
+  row(by, ...content2) {
+    return el("div", { className: `ask-row ask-${by}` }, avatar({ by }), el("div", { className: "ask-main" }, ...content2));
+  }
+  answering() {
+    return this.exchanges.some((one) => !one.answer && !one.failed);
+  }
+  drawAnswer(exchange) {
+    const action = exchange.answer?.action;
+    const target = action?.kind === "delete" ? commentOf(action.comment) : void 0;
+    const added = exchange.added === void 0 ? void 0 : commentOf(exchange.added);
+    const done = action?.kind === "delete" ? !!target?.deleted : !!added && !added.deleted;
+    const pressable = !!action && exchange === this.exchanges.at(-1) && exchange.id === state.view.asking?.id && !state.view.submitted && (action.kind !== "delete" || !!target?.pending);
+    const key2 = JSON.stringify([exchange.answer, exchange.failed, exchange.id !== void 0, done, pressable, target?.body, words().pending]);
+    if (exchange.drawn === key2) return;
+    exchange.drawn = key2;
+    const row = exchange.rows.answer;
+    if (exchange.answer) {
+      const card = action && (done || pressable) ? [this.card(exchange, action, done)] : [];
+      row.replaceChildren(avatar({ by: "ai" }), el("div", { className: "ask-main" }, markdown(exchange.answer.text, "comment-text"), ...card));
+      if (row.dataset["answered"] !== "true") {
+        row.dataset["answered"] = "true";
+        animate(row, "answer-in", FADE_IN, { ms: "base", curve: "linear" });
+        this.showQuestion(exchange);
+      }
+      return;
+    }
+    if (exchange.failed) {
+      const retry = el("button", { type: "button", className: "btn small" }, icon("retry"), "Try again");
+      retry.onclick = () => {
+        this.forget(exchange);
+        void this.ask(exchange.question);
+      };
+      row.replaceChildren(avatar({ by: "ai" }), el("div", { className: "ask-main ask-status" }, el("span", {}, "The AI couldn\u2019t answer."), retry));
+      return;
+    }
+    const cancel = el("button", { type: "button", className: "btn ghost small ask-cancel" }, "Cancel");
+    cancel.onclick = () => {
+      void send2("ask", { close: true });
+      this.forget(exchange);
+      this.drawFoot(exchange.question);
+    };
+    row.replaceChildren(
+      avatar({ by: "ai" }),
+      el("div", { className: "ask-main ask-status" }, el("span", { className: "answering-text" }, attrs(icon("spinner"), { role: "img", "aria-label": "AI is answering" }), "Answering\u2026"), cancel)
+    );
+  }
+  /** A long answer starts at its question, so the conversation scrolls to read on. */
+  showQuestion(exchange) {
+    this.list.scrollTop += exchange.rows.question.getBoundingClientRect().top - this.list.getBoundingClientRect().top - 4;
+    this.inView();
+  }
+  /** Scrolls the pane, never past the popover's top, so all of it shows as it grows; at phone width the sheet stays put and its lines move up above it. */
+  inView() {
+    const main2 = document.getElementById("main");
+    const found2 = phone.matches ? this.anchor() : null;
+    if (!main2 || phone.matches && !found2) return;
+    const frame2 = main2.getBoundingClientRect();
+    const box2 = this.box.getBoundingClientRect();
+    const under = found2 ? (found2.lines ?? found2.element).getBoundingClientRect() : box2;
+    const bottom = phone.matches ? box2.top - 8 : frame2.bottom - 16;
+    const by = Math.min(under.bottom - bottom, under.top - frame2.top - 16);
+    if (by > 0) scrollPane(main2, main2.scrollTop + by);
+  }
+  forget(exchange) {
+    this.exchanges.splice(this.exchanges.indexOf(exchange), 1);
+    exchange.rows.question.remove();
+    exchange.rows.answer.remove();
+    this.drawFoot();
+  }
+  /** The action drawn as what it changes: the comment it adds, or the AI's comment it deletes, as it stands; once pressed, the done line and Undo. */
+  card(exchange, action, done) {
+    const where = this.where();
+    const deleting = action.kind === "delete";
+    const head = el(
+      "div",
+      { className: "comment-head" },
+      avatar({ by: "ai" }),
+      el("strong", { className: "comment-name" }, "AI"),
+      el("span", { className: "pending-tag" }, words().pending),
+      el("span", { className: "spacer" }),
+      el("span", { className: "ask-card-lines" }, where.lines ? `${baseName(where.file)}:${linesLabel(where.lines)}` : baseName(where.file))
+    );
+    const body = commentBody({ by: "ai", pending: true, body: deleting ? commentOf(action.comment)?.body ?? "" : action.text });
+    const { button, done: line2 } = ACTIONS[action.kind];
+    let foot;
+    if (done) {
+      const undo = el("button", { type: "button", className: "undo" }, "Undo");
+      undo.onclick = () => void this.undo(exchange, action);
+      foot = el("div", { className: `ask-done${deleting ? " deleted" : ""}` }, icon(deleting ? "trash" : "met"), attrs(el("span", {}, line2), { role: "status" }), undo);
+    } else {
+      const press = el("button", { type: "button", className: `btn small ask-act${deleting ? "" : " primary"}` }, ...deleting ? [icon("trash")] : [], button);
+      press.onclick = () => void this.act(exchange, action, press);
+      foot = el("div", { className: "ask-action" }, press);
+    }
+    return el("div", { className: "ask-card" }, head, body, foot);
+  }
+  /** Adds the comment where the question was asked, or deletes the AI's own as its Delete would, leaving Undo in the thread too. */
+  async act(exchange, action, press) {
+    press.disabled = true;
+    if (action.kind === "delete") {
+      state.undoable.add(action.comment);
+      if (!await send2("comment", { comment: action.comment, delete: true })) {
+        state.undoable.delete(action.comment);
+        press.disabled = false;
+        return;
+      }
+    } else {
+      if (!exchange.id || !await send2("ask", { add: exchange.id }) || !state.view.asking?.added) {
+        press.disabled = false;
+        return;
+      }
+      exchange.added = state.view.asking.added;
+      if (!("thread" in this.asked)) this.startedThread ??= exchange.added;
+    }
+    this.update();
+    this.place();
+    this.inView();
+    const added = exchange.added && document.querySelector(`.content [data-comment="${CSS.escape(exchange.added)}"]`);
+    if (added) flash([added]);
+    this.list.querySelector(".ask-done .undo")?.focus();
+  }
+  async undo(exchange, action) {
+    if (action.kind === "delete") {
+      if (!await send2("comment", { comment: action.comment, restore: true })) return;
+      state.undoable.delete(action.comment);
+    } else {
+      const id = exchange.added;
+      if (!id || !await send2("comment", { comment: id, delete: true })) return;
+      delete exchange.added;
+    }
+    this.update();
+    this.list.querySelector(".ask-act")?.focus();
+  }
+  drawFoot(question) {
+    const first2 = this.exchanges.length === 0;
+    const busy = this.answering();
+    const key2 = JSON.stringify([first2, busy]);
+    if (key2 === this.drawnFoot && question === void 0) return;
+    this.drawnFoot = key2;
+    const had = this.foot.contains(document.activeElement);
+    const kept = question ?? this.foot.querySelector("textarea, input")?.value ?? "";
+    const field = first2 ? attrs(el("textarea", { className: "composer-text", placeholder: "Ask a question", value: kept, rows: 3 }), { "aria-label": "Question" }) : attrs(el("input", { type: "text", className: "ask-field", placeholder: "Ask a follow-up", value: kept, disabled: busy }), { "aria-label": "Follow-up question" });
+    const button = el("button", { type: "button", className: `btn small${first2 ? " primary" : ""}`, disabled: busy }, "Ask");
+    const go2 = () => {
+      const text2 = field.value.trim();
+      if (!text2 || this.answering()) {
+        field.focus();
+        return;
+      }
+      field.value = "";
+      void this.ask(text2);
+    };
+    button.onclick = go2;
+    field.onkeydown = (event) => {
+      if (event.key === "Enter" && (!first2 || event.metaKey || event.ctrlKey)) {
+        event.preventDefault();
+        go2();
+      }
+    };
+    this.foot.classList.toggle("first", first2);
+    this.foot.replaceChildren(field, button);
+    const loose = document.activeElement === document.body || this.box.contains(document.activeElement);
+    if (had || question !== void 0 || !busy && loose) field.focus({ preventScroll: true });
+  }
+  /** Close, Esc or a click outside: nothing that was not added is kept. */
+  close(refocus) {
+    if (open === this) open = null;
+    void send2("ask", { close: true });
+    for (const pressed of document.querySelectorAll(".ask.pressed")) pressed.classList.remove("pressed");
+    fadeAway(this.box);
+    if (this.scrim.isConnected) fadeAway(this.scrim);
+    if (refocus) this.opener()?.focus({ preventScroll: true });
+    if (!("thread" in this.asked)) queueMicrotask(asking.ended);
+  }
+  /** Where the keyboard goes back to: the thread's Ask AI, else the line or the file it was on. */
+  opener() {
+    const asked2 = this.target();
+    if ("thread" in asked2) return document.querySelector(`.content .thread[data-thread="${CSS.escape(asked2.thread)}"] .thread-foot .ask`);
+    const file = document.querySelector(`.content .file[data-file="${CSS.escape(asked2.file)}"]`);
+    return asked2.lines ? file?.querySelector(`tr[data-line="${String(asked2.lines[1])}"] .line-num2`) ?? null : file?.querySelector(".file-comment") ?? null;
+  }
+};
+document.addEventListener("pointerdown", (event) => {
+  const toggle = event.target instanceof Element && event.target.closest(".ask.pressed");
+  if (open && event.target instanceof Node && !open.box.contains(event.target) && !toggle) open.close(false);
+});
+
+// src/page/desk.ts
+var SCENE = `<svg class="desk6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI at its desk, reading the change"><defs><clipPath id="scr6"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr6)"><g class="cd"><rect class="bh" x="33" y="133.5" width="150" height="10.5" rx="2"/><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><g class="cb"><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text></g><g class="ck"><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="rh"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="re"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><g class="rhap"><path class="hap" d="M220 68q4.5-8 9 0"/><path class="hap" d="M241 68q4.5-8 9 0"/></g><ellipse class="rmo" cx="236" cy="86" rx="5" ry="4"/><path class="rsm" d="M229 84q6 6 13 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="320" height="23"/><rect class="ink m1" x="158" y="131" width="17" height="13" rx="6.5"/><rect class="ink m2" x="182" y="131" width="17" height="13" rx="6.5"/><g class="bub b1"><path class="bb" d="M258 -18h74a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-66l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="295.0" y="-2" text-anchor="middle">Wait, what?!</text></g><g class="bub b2"><path class="bb" d="M258 -18h40a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-32l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="278.0" y="-2" text-anchor="middle">Hmm\u2026</text></g><g class="bub b3"><path class="bb" d="M258 -18h36a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-28l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="276.0" y="-2" text-anchor="middle">Nice.</text></g></svg>`;
+var TURN = `<svg class="desk6 turn6" viewBox="0 -20 344 192" width="344" height="192" role="img" aria-label="The AI turns to you: your turn"><defs><clipPath id="scr7"><rect x="32" y="30" width="152" height="92" rx="3"/></clipPath></defs><path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><g clip-path="url(#scr7)"><g transform="translate(0,-70)"><rect class="sn" x="36" y="38" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="37.75" width="70" height="3.5" rx="1.75"/><rect class="sn" x="36" y="47" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="46.75" width="92" height="3.5" rx="1.75"/><rect class="sn" x="36" y="56" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="55.75" width="64" height="3.5" rx="1.75"/><rect class="sn" x="36" y="65" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="74" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="73.75" width="84" height="3.5" rx="1.75"/><rect class="sn" x="36" y="83" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="82.75" width="58" height="3.5" rx="1.75"/><rect class="sn" x="36" y="92" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="91.75" width="76" height="3.5" rx="1.75"/><rect class="sn" x="36" y="101" width="8" height="3" rx="1.5"/><rect class="sl" x="70" y="100.75" width="40" height="3.5" rx="1.75"/><rect class="sn" x="36" y="110" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="109.75" width="22" height="3.5" rx="1.75"/><rect class="sn" x="36" y="119" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="128" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="127.75" width="88" height="3.5" rx="1.75"/><rect class="sn" x="36" y="137" width="8" height="3" rx="1.5"/><rect class="sl sd" x="61" y="136.75" width="96" height="3.5" rx="1.75"/><rect class="sn" x="36" y="146" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="145.75" width="60" height="3.5" rx="1.75"/><rect class="sn" x="36" y="155" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="154.75" width="18" height="3.5" rx="1.75"/><rect class="sn" x="36" y="164" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="173" width="8" height="3" rx="1.5"/><rect class="sl sa" x="52" y="172.75" width="74" height="3.5" rx="1.75"/><rect class="sn" x="36" y="182" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="181.75" width="90" height="3.5" rx="1.75"/><rect class="sn" x="36" y="191" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="190.75" width="66" height="3.5" rx="1.75"/><rect class="sn" x="36" y="200" width="8" height="3" rx="1.5"/><rect class="sl sa" x="61" y="199.75" width="82" height="3.5" rx="1.75"/><rect class="sn" x="36" y="209" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="208.75" width="20" height="3.5" rx="1.75"/><rect class="sn" x="36" y="218" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="227" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="226.75" width="62" height="3.5" rx="1.75"/><rect class="sn" x="36" y="236" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="235.75" width="86" height="3.5" rx="1.75"/><rect class="sn" x="36" y="245" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="244.75" width="54" height="3.5" rx="1.75"/><rect class="sn" x="36" y="254" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="253.75" width="16" height="3.5" rx="1.75"/><rect class="sn" x="36" y="263" width="8" height="3" rx="1.5"/><rect class="sn" x="36" y="272" width="8" height="3" rx="1.5"/><rect class="sl" x="52" y="271.75" width="72" height="3.5" rx="1.75"/><rect class="sn" x="36" y="281" width="8" height="3" rx="1.5"/><rect class="sl" x="61" y="280.75" width="48" height="3.5" rx="1.75"/><rect class="cbr" x="160" y="132" width="20" height="13" rx="3.5"/><text class="cbt" x="170" y="141.4" text-anchor="middle">AI</text><circle class="ckc" cx="172" cy="184" r="7"/><path class="ckp" d="M168.6 184.2l2.3 2.3 4-4.3"/></g></g><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/><g class="th"><line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/><g class="te"><rect class="eye" x="220" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="241" y="58" width="9" height="13" rx="4.5"/></g><path class="smile ts" d="M229 83q7 7 14 0"/></g><rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="158" y="131" width="17" height="13" rx="6.5"/><g class="tg"><rect class="ink" x="182" y="131" width="17" height="13" rx="6.5"/></g><g class="bub tb"><path class="bb" d="M254 -18h60a8 8 0 0 1 8 8v8a8 8 0 0 1-8 8h-52l-7 7v-7h-1a8 8 0 0 1-8-8v-8a8 8 0 0 1 8-8z"/><text class="bt6" x="284.0" y="-2" text-anchor="middle">Your turn</text></g></svg>
+`;
+var DESK = `<path class="stand" d="M100 130h16l4 16h-24z"/><line class="dk" x1="84" y1="148" x2="132" y2="148"/><rect class="mon" x="24" y="22" width="168" height="108" rx="9"/><rect class="off" x="32" y="30" width="152" height="92" rx="3"/><rect class="rb" x="214" y="98" width="64" height="70" rx="18"/>`;
+var HEAD = `<line class="ant" x1="246" y1="40" x2="246" y2="29"/><circle class="ink" cx="246" cy="27" r="3.6"/><rect class="ink" x="210" y="40" width="72" height="60" rx="17"/>`;
+var FRONT = `<rect class="kb" x="146" y="141" width="62" height="7" rx="2.5"/><line class="dk" x1="8" y1="148" x2="312" y2="148"/><rect class="under" x="0" y="149" width="344" height="23"/><rect class="ink" x="170" y="131" width="17" height="13" rx="6.5"/>`;
+var FACES = {
+  happy: `<path class="hap" d="M220 66q4.5-8 9 0"/><path class="hap" d="M241 66q4.5-8 9 0"/><path class="smile" d="M229 82q6 6 13 0"/>`,
+  plain: `<rect class="eye" x="222" y="58" width="9" height="13" rx="4.5"/><rect class="eye" x="243" y="58" width="9" height="13" rx="4.5"/><path class="smile" d="M231 84q5 3.5 10 0"/>`
+};
+var robot = (inner) => `<svg class="desk6 bye6" viewBox="0 -20 344 192" width="344" height="192" aria-hidden="true">${DESK}${inner}</svg>`;
+var waving = (face) => robot(`<g>${HEAD}<g>${FACES[face]}</g></g>${FRONT}<g class="wave"><rect class="ink" x="292" y="56" width="17" height="21" rx="8"/></g>`);
+var ASLEEP = robot(
+  `<g class="nod">${HEAD}<g><path class="hap" d="M220 66h9"/><path class="hap" d="M241 66h9"/></g><g class="zz"><text class="z1" x="284" y="34">z</text><text class="z2" x="296" y="20">z</text></g></g>${FRONT}<rect class="ink" x="196" y="131" width="17" height="13" rx="6.5"/>`
+);
+var byeScene = (mood) => scene(mood === "asleep" ? ASLEEP : waving(mood));
+var deskScene = () => scene(SCENE);
+var turnScene = () => scene(TURN);
+function scene(markup) {
+  const box2 = document.createElement("div");
+  box2.className = "desk-scene";
+  box2.innerHTML = markup;
+  let offscreen = false;
+  const pause = () => box2.classList.toggle("rdpause", document.hidden || offscreen);
+  const seen = new IntersectionObserver(([entry]) => {
+    offscreen = !entry?.isIntersecting;
+    pause();
+  });
+  seen.observe(box2);
+  document.addEventListener("visibilitychange", pause);
+  pause();
+  return {
+    box: box2,
+    stop: () => {
+      seen.disconnect();
+      document.removeEventListener("visibilitychange", pause);
+      box2.remove();
+    }
+  };
+}
+
 // src/page/end.ts
 var COPIED_MS = 2e3;
 var TYPE_NAMES = { comment: "Comment", approve: "Approve", "request-changes": "Request changes" };
 function sentLine() {
   const { pr, submitted } = state.view;
-  const comments = plural(submitted?.comments ?? 0, "comment");
-  return pr ? `${submitted?.type ? TYPE_NAMES[submitted.type] : ""}, with ${comments}, on #${pr.number}.` : `${comments}.`;
+  const count = submitted?.comments ?? 0;
+  return selfReview() || !pr ? `${plural(count, "item")}.` : `${submitted?.type ? TYPE_NAMES[submitted.type] : ""}, with ${plural(count, "comment")}, on #${pr.number}.`;
 }
 var them = () => state.view.submitted?.comments === 1 ? "it" : "them";
 var viewReview = () => {
@@ -7495,7 +8251,7 @@ var viewReview = () => {
   return address ? [el("a", { className: "btn small", href: address, target: "_blank", rel: "noopener noreferrer" }, icon("external"), "View review")] : [];
 };
 function commandBox(update = false) {
-  const skill = update ? "/walkthrough:update" : state.view.pr ? "/walkthrough:pr" : "/walkthrough";
+  const skill = update ? "/walkthrough:update" : selfReview() ? "/walkthrough" : "/walkthrough:pr";
   const command = state.view.pr ? `${skill} ${state.view.pr.number}` : skill;
   const word = el("span", {}, "Copy command");
   const copy = attrs(el("button", { type: "button", className: "btn small" }, icon("copy"), word), { "aria-live": "polite" });
@@ -7512,14 +8268,15 @@ function commandBox(update = false) {
   return el("div", { className: "command" }, el("code", {}, command), copy);
 }
 function endScreen(ending2, retry) {
-  const { pr, submitted } = state.view;
+  const { submitted } = state.view;
+  const self = selfReview();
   const lost = ending2 === "lost";
   const robot2 = byeScene(lost ? "asleep" : submitted ? "happy" : "plain");
   const pending = pendingComments().length;
-  const kept = pending ? `Your ${plural(pending, "comment")} and Viewed marks are kept for next time.` : "Your Viewed marks are kept for next time.";
+  const kept = self ? "Your fix list and Viewed marks are kept for next time." : pending ? `Your ${plural(pending, "comment")} and Viewed marks are kept for next time.` : "Your Viewed marks are kept for next time.";
   const outcome = lost ? box(false, "This page lost its session.", "Nothing is lost; your comments and Viewed marks are saved.", [
     el("button", { type: "button", className: "btn small primary", onclick: retry }, "Try again")
-  ]) : submitted ? pr ? box(true, "Review submitted", sentLine(), viewReview()) : box(true, "Sent to the agent", `${sentLine()} The agent picks ${them()} up in your conversation.`, []) : box(false, pr ? "Nothing was posted." : "Nothing was sent to the agent.", kept, []);
+  ]) : submitted ? self ? box(true, "Sent to the agent", `${sentLine()} The agent is fixing ${them()} in your conversation.`, []) : box(true, "Review submitted", sentLine(), viewReview()) : box(false, self ? "Nothing was sent to the agent." : "Nothing was posted.", kept, []);
   const page = el(
     "div",
     { className: "end" },
@@ -9512,105 +10269,6 @@ function pathOf(name) {
 }
 var parseDiff = (diff) => parse(diff).map((file) => ({ ...file, oldName: pathOf(file.oldName), newName: pathOf(file.newName) }));
 
-// src/page/motion.ts
-var root = getComputedStyle(document.documentElement);
-var token2 = (name) => root.getPropertyValue(`--${name}`).trim();
-var reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-var FADE_IN = [{ opacity: 0 }, { opacity: 1 }];
-var duration = (ms) => typeof ms === "number" ? ms : Number.parseFloat(token2(ms));
-var animate = (element, id, frames, { ms, curve, delay = 0, fill = "backwards" }) => element.animate(frames, { id, duration: duration(ms), delay, fill, easing: curve === "linear" ? "linear" : token2(curve) });
-function settle(element) {
-  for (const running of element.getAnimations()) if (running.id) running.cancel();
-}
-function fadeOut(element, ms, done, curve = "linear") {
-  if (element.getAnimations().some((running) => running.id === "fade-out")) return;
-  const fade = animate(element, "fade-out", [{ opacity: 1 }, { opacity: 0 }], { ms, curve, fill: "forwards" });
-  fade.finished.then(
-    () => {
-      done();
-      fade.cancel();
-    },
-    () => {
-    }
-  );
-}
-var tick = (element) => animate(element, "tick", reduced() ? [{ opacity: 0.55 }, { opacity: 1 }] : [{ opacity: 0.55, transform: "translateY(2px)" }, { opacity: 1, transform: "none" }], {
-  ms: "base",
-  curve: reduced() ? "linear" : "ease-out"
-});
-function grow(element) {
-  settle(element);
-  if (reduced()) {
-    animate(element, "grow", FADE_IN, { ms: "base", curve: "linear" });
-    return;
-  }
-  const { paddingTop, paddingBottom } = getComputedStyle(element);
-  element.classList.add("growing");
-  const opening2 = animate(element, "grow", [{ height: "0px", paddingTop: "0px", paddingBottom: "0px" }, { height: `${String(element.offsetHeight)}px`, paddingTop, paddingBottom }], {
-    ms: "slow",
-    curve: "ease-out"
-  });
-  animate(element, "grow-fade", FADE_IN, { ms: "base", curve: "linear", delay: 80 });
-  const done = () => {
-    element.classList.remove("growing");
-  };
-  opening2.finished.then(done, done);
-}
-var fadeAside = (element) => animate(element, "fade-aside", [{ opacity: 1 }, { opacity: 0 }], { ms: "fast", curve: "ease-in", fill: "forwards" });
-function swapIn(old, next) {
-  const from = old.offsetHeight;
-  old.replaceWith(next);
-  animate(next, "swap-in", FADE_IN, { ms: "base", curve: "linear" });
-  const to = next.offsetHeight;
-  if (reduced() || !from || from === to) return;
-  next.classList.add("growing");
-  const fold = animate(next, "swap-fold", [{ height: `${String(from)}px` }, { height: `${String(to)}px` }], { ms: to > from ? "slow" : "base", curve: "ease-out" });
-  const done = () => {
-    next.classList.remove("growing");
-  };
-  fold.finished.then(done, done);
-}
-function scrollPane(scroller, top) {
-  for (const running of scroller.getAnimations()) if (running.id === "scroll") running.cancel();
-  const to = Math.max(0, top);
-  if (reduced()) {
-    scroller.scrollTop = to;
-    return;
-  }
-  const screen = scroller.clientHeight;
-  scroller.scrollTop = Math.max(to - screen, Math.min(to + screen, scroller.scrollTop));
-  const from = scroller.scrollTop;
-  const timing = animate(scroller, "scroll", [], { ms: "slow", curve: "ease-out", fill: "none" });
-  let last = from;
-  const step = () => {
-    if (timing.playState === "idle") return;
-    if (Math.abs(scroller.scrollTop - last) > 1) {
-      timing.cancel();
-      return;
-    }
-    const progress = timing.playState === "finished" ? 1 : timing.effect?.getComputedTiming().progress ?? 0;
-    scroller.scrollTop = from + (to - from) * progress;
-    last = scroller.scrollTop;
-    if (progress < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-}
-function flash(elements) {
-  for (const marked of document.querySelectorAll(".flash")) if (!elements.includes(marked)) marked.classList.remove("flash");
-  for (const element of elements) {
-    for (const running of element.getAnimations({ subtree: true })) if (running instanceof CSSAnimation && running.animationName === "flash") running.cancel();
-    element.classList.remove("flash");
-    element.getBoundingClientRect();
-    element.classList.add("flash");
-  }
-}
-function fadeAway(element) {
-  attrs(element, { inert: "", "aria-hidden": "true" });
-  fadeOut(element, "fast", () => {
-    element.remove();
-  });
-}
-
 // src/moves.ts
 var MIN_LINES = 3;
 var MIN_ALNUM = 20;
@@ -9817,321 +10475,6 @@ function drawMoves(table2, file, copies = []) {
     rows.at(-1)?.classList.add("copied-end");
   }
 }
-
-// src/page/threads.ts
-var initials = (handle) => handle.split(/[-_.\s]+/).filter(Boolean).slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("") || "?";
-var authorName = (comment) => comment.by === "you" ? "You" : comment.by === "ai" ? "AI" : comment.author ?? "";
-function avatar(comment) {
-  const text2 = comment.by === "you" ? "Y" : comment.by === "ai" ? "AI" : initials(comment.author ?? "");
-  return attrs(el("span", { className: `avatar avatar-${comment.by}` }, text2), { "aria-hidden": "true" });
-}
-function commentBody(comment, code3) {
-  const body = markdown(comment.ask ? `Ask AI: ${comment.body}` : comment.body, "comment-text", code3);
-  if (goesOut(comment)) (body.querySelector("p") ?? body).prepend(el("span", { className: "ai-tag" }, "[AI]"), " ");
-  return body;
-}
-function composer({ placeholder, label = placeholder, text: text2 = "", primary, onPrimary, onAsk, onCancel }) {
-  const area = el("textarea", { className: "composer-text", placeholder, value: text2, rows: 3 });
-  area.setAttribute("aria-label", label);
-  const add = el("button", { type: "button", className: "btn primary small", disabled: !text2.trim() }, primary);
-  const busy = (doing) => {
-    for (const button of box2.querySelectorAll("button")) button.disabled = doing;
-    if (!doing) add.disabled = !area.value.trim();
-  };
-  const run = async (action) => {
-    if (!area.value.trim()) {
-      area.focus();
-      return;
-    }
-    busy(true);
-    if (!await action(area.value.trim())) busy(false);
-  };
-  area.oninput = () => {
-    add.disabled = !area.value.trim();
-  };
-  area.onkeydown = (event) => {
-    if (event.key === "Escape") {
-      event.preventDefault();
-      onCancel();
-    } else if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) {
-      event.preventDefault();
-      void run(onPrimary);
-    }
-  };
-  add.onclick = () => void run(onPrimary);
-  const box2 = el(
-    "div",
-    { className: "composer" },
-    area,
-    el(
-      "div",
-      { className: "composer-row" },
-      ...onAsk ? [askButton(() => void run(onAsk))] : [],
-      el("span", { className: "spacer" }),
-      el("button", { type: "button", className: "btn ghost small", onclick: onCancel }, "Cancel"),
-      add
-    )
-  );
-  return box2;
-}
-var askButton = (onclick) => el("button", { type: "button", className: "btn small ask", onclick }, icon("ask"), "Ask AI");
-function iconButton(name, label, onclick) {
-  return attrs(el("button", { type: "button", className: "icon-button", title: label, onclick }, icon(name)), { "aria-label": label });
-}
-function deletedLine(onUndo, where) {
-  return [
-    icon("trash"),
-    ...where ? [where] : [],
-    attrs(el("span", { className: "deleted-text" }, "Comment deleted."), { role: "status" }),
-    el("button", { type: "button", className: "undo", onclick: onUndo }, "Undo")
-  ];
-}
-async function deleteOrUndo(row, id, deleting, then) {
-  row.inert = true;
-  const fading = fadeAside(row);
-  await fading.finished.catch(() => {
-  });
-  if (deleting) state.undoable.add(id);
-  const done = await send2("comment", { comment: id, ...deleting ? { delete: true } : { restore: true } });
-  if (done) {
-    if (!deleting) state.undoable.delete(id);
-    then()?.focus();
-    return;
-  }
-  if (deleting) state.undoable.delete(id);
-  fading.cancel();
-  row.inert = false;
-}
-var threadRow = (content2) => el("tr", { className: "thread-row" }, el("td", { colSpan: 2 }, el("div", { className: "thread-cell" }, content2)));
-var ThreadBox = class {
-  box = el("div", { className: "thread" });
-  /** What the file places: a row under the thread's line when `anchored`, else the box itself. */
-  row;
-  list = el("div", { className: "thread-comments" });
-  foot = el("div", { className: "thread-foot" });
-  outdated = el("div", { className: "outdated", hidden: true });
-  body = el("div", { className: "thread-body" }, el("div", { className: "thread-inner" }, this.outdated, this.list, this.foot));
-  resolvedPending = el("span", { className: "pending-tag" }, "Pending");
-  resolver = el("strong", {}, "AI");
-  resolvedText = el("span", { className: "resolved-text" }, this.resolver, " marked this conversation as resolved.");
-  showButton = attrs(el("button", { type: "button", className: "btn small ghost" }), { "aria-expanded": "false" });
-  /** GitHub's collapsed line of a resolved thread, naming who resolved it. */
-  resolvedLine = el(
-    "div",
-    { className: "resolved-line" },
-    avatar({ by: "ai" }),
-    this.resolvedText,
-    el("span", { className: "spacer" }),
-    this.showButton
-  );
-  showResolved = false;
-  drawnFoot = "";
-  shown = /* @__PURE__ */ new Map();
-  answering = null;
-  editing = null;
-  replying = false;
-  thread;
-  constructor(thread, anchored) {
-    this.thread = thread;
-    this.box.dataset["thread"] = thread.id;
-    this.box.append(this.body);
-    this.row = anchored ? threadRow(this.box) : this.box;
-    this.row.dataset["thread"] = thread.id;
-    this.showButton.onclick = () => {
-      this.show(!this.showResolved);
-    };
-    this.update(thread);
-  }
-  /** Opens or closes a resolved thread; an open thread is always open. */
-  show(open = true) {
-    this.showResolved = open;
-    const folded = !!this.thread.resolvedBy && !open;
-    this.box.classList.toggle("folded", folded);
-    this.body.inert = folded;
-    this.showButton.textContent = open ? "Hide resolved" : "Show resolved";
-    this.showButton.setAttribute("aria-expanded", String(open));
-  }
-  drawOutdated() {
-    const { thread } = this;
-    this.outdated.hidden = thread.step !== null;
-    if (thread.step !== null || this.outdated.hasChildNodes()) return;
-    const texts = (thread.code ?? []).map(([, text2]) => el("span", {}, text2));
-    const code3 = (thread.code ?? []).flatMap(([number], at, all) => [
-      ...at > 0 && number !== (all[at - 1]?.[0] ?? 0) + 1 ? [attrs(el("div", { className: "outdated-gap" }), { "aria-hidden": "true" })] : [],
-      el("div", { className: "outdated-line" }, el("span", { className: "outdated-number" }, String(number)), texts[at] ?? "")
-    ]);
-    colourLines(texts, thread.file);
-    this.outdated.append(
-      el("div", { className: "outdated-head" }, el("span", { className: "outdated-path", title: thread.file }, thread.file), el("span", { className: "outdated-tag" }, "Outdated")),
-      ...code3.length ? [el("div", { className: "outdated-code" }, ...code3)] : []
-    );
-  }
-  /** Brings the thread up to date; returns the comments that arrived, which the file may hold behind the pill. */
-  update(thread) {
-    this.thread = thread;
-    const by = thread.resolvedBy;
-    this.box.classList.toggle("resolved", !!by);
-    if (!by) this.resolvedLine.remove();
-    else {
-      if (this.resolver.textContent !== (by === "ai" ? "AI" : "You")) {
-        this.resolver.textContent = by === "ai" ? "AI" : "You";
-        this.resolvedLine.firstElementChild?.replaceWith(avatar({ by }));
-      }
-      if (!this.resolvedLine.isConnected) this.box.prepend(this.resolvedLine);
-    }
-    if (thread.resolvePending) {
-      if (!this.resolvedPending.isConnected) this.resolvedText.after(this.resolvedPending);
-    } else this.resolvedPending.remove();
-    this.show(this.showResolved);
-    this.drawOutdated();
-    const arrived2 = [];
-    const ids = new Set(thread.comments.map((one) => one.id));
-    for (const [id, { element }] of this.shown)
-      if (!ids.has(id)) {
-        element.remove();
-        this.shown.delete(id);
-      }
-    let before = null;
-    for (const comment of thread.comments) {
-      const deleted = !!comment.deleted;
-      const key2 = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, deleted, this.editing === comment.id, suggestionCode(thread)]);
-      const was = this.shown.get(comment.id);
-      let element = was?.element;
-      if (!was || was.key !== key2 && this.editing !== comment.id || this.editing === comment.id && !was.element.querySelector("textarea")) {
-        element = deleted ? this.deletedRow(comment.id) : this.commentRow(comment);
-        if (was?.deleted !== deleted && was?.element.isConnected) swapIn(was.element, element);
-        else if (was) was.element.replaceWith(element);
-        else {
-          if (this.shown.size) arrived2.push(element);
-          if (comment.answer) element.classList.add("arrive");
-        }
-        this.shown.set(comment.id, { element, key: key2, deleted });
-      }
-      if (element && (element.parentElement !== this.list || element.previousElementSibling !== before)) {
-        if (before) before.after(element);
-        else this.list.prepend(element);
-      }
-      before = element ?? before;
-    }
-    const waiting = thread.comments.some((one) => one.waiting);
-    if (waiting && !this.answering)
-      this.answering = el(
-        "div",
-        { className: "comment answering arrive" },
-        avatar({ by: "ai" }),
-        el("span", { className: "answering-text" }, attrs(icon("spinner"), { role: "img", "aria-label": "AI is answering" }), "Answering\u2026")
-      );
-    if (waiting && this.answering && this.list.lastElementChild !== this.answering) this.list.append(this.answering);
-    if (!waiting) {
-      this.answering?.remove();
-      this.answering = null;
-    }
-    this.drawFoot();
-    this.foot.hidden = !live(thread).length;
-    return arrived2.filter((element) => !element.classList.contains("arrive"));
-  }
-  /** Opens a pending comment of the thread in the composer. */
-  edit(id) {
-    this.editing = id;
-    this.update(this.thread);
-    this.box.querySelector(`[data-comment="${CSS.escape(id)}"] textarea`)?.focus();
-  }
-  /** Marks every comment as just arrived, for a thread that appears in view. */
-  arrive() {
-    for (const one of this.box.querySelectorAll(".comment")) one.classList.add("arrive");
-  }
-  deletedRow(id) {
-    const row = el("div", { className: "comment comment-deleted" });
-    row.dataset["comment"] = id;
-    row.append(...deletedLine(() => void deleteOrUndo(row, id, false, () => this.box.querySelector(`[data-comment="${CSS.escape(id)}"] [aria-label="Delete"]`))));
-    return row;
-  }
-  commentRow(comment) {
-    const row = el("div", { className: `comment comment-${comment.by}` });
-    row.dataset["comment"] = comment.id;
-    const head = el(
-      "div",
-      { className: "comment-head" },
-      el("strong", { className: "comment-name" }, authorName(comment)),
-      ...comment.pending ? [el("span", { className: "pending-tag" }, "Pending")] : [],
-      el("time", { className: "comment-time", dateTime: comment.at, title: new Date(comment.at).toLocaleString() }, ago(comment.at))
-    );
-    if (comment.pending && this.editing !== comment.id)
-      head.append(
-        el(
-          "span",
-          { className: "comment-actions" },
-          iconButton("edit", "Edit", () => {
-            this.edit(comment.id);
-          }),
-          iconButton("trash", "Delete", () => void deleteOrUndo(row, comment.id, true, () => this.box.querySelector(`[data-comment="${CSS.escape(comment.id)}"] .undo`)))
-        )
-      );
-    const body = this.editing === comment.id ? composer({
-      placeholder: "Leave a comment",
-      text: comment.body,
-      primary: "Update comment",
-      onPrimary: async (text2) => {
-        this.editing = null;
-        const done = await send2("comment", { comment: comment.id, text: text2 });
-        if (!done) this.editing = comment.id;
-        return done;
-      },
-      onCancel: () => {
-        this.editing = null;
-        this.update(this.thread);
-      }
-    }) : commentBody(comment, suggestionCode(this.thread));
-    row.append(avatar(comment), el("div", { className: "comment-main" }, head, body));
-    return row;
-  }
-  drawFoot() {
-    const { thread } = this;
-    if (this.replying) {
-      if (this.foot.querySelector(".composer")) return;
-      const box2 = composer({
-        placeholder: "Reply\u2026",
-        primary: "Add comment",
-        onPrimary: async (text2) => this.closeAfter(await send2("comment", { thread: thread.id, text: text2 })),
-        onAsk: async (text2) => this.closeAfter(await send2("ask", { thread: thread.id, text: text2 })),
-        onCancel: () => {
-          this.replying = false;
-          this.drawFoot();
-          this.foot.querySelector(".reply-field")?.focus();
-        }
-      });
-      this.foot.replaceChildren(box2);
-      this.foot.classList.add("composing");
-      box2.querySelector("textarea")?.focus();
-      return;
-    }
-    const key2 = JSON.stringify([thread.colleague && !thread.resolved, thread.unresolvable]);
-    if (this.foot.querySelector(".reply-field") && key2 === this.drawnFoot) return;
-    this.drawnFoot = key2;
-    this.foot.classList.remove("composing");
-    const open = () => {
-      this.replying = true;
-      this.drawFoot();
-    };
-    const flip = async (route) => {
-      if (await send2(route, { thread: thread.id })) this.foot.querySelector(".resolve, .unresolve, .reply-field")?.focus();
-    };
-    const field = el("button", { type: "button", className: "reply-field", onclick: open }, "Reply\u2026");
-    this.foot.replaceChildren(
-      field,
-      askButton(open),
-      ...thread.colleague && !thread.resolved ? [el("button", { type: "button", className: "btn small resolve", onclick: () => void flip("resolve") }, "Resolve")] : [],
-      ...thread.unresolvable ? [el("button", { type: "button", className: "btn small unresolve", onclick: () => void flip("unresolve") }, "Unresolve conversation")] : []
-    );
-  }
-  closeAfter(done) {
-    if (done) {
-      this.replying = false;
-      this.drawFoot();
-    }
-    return done;
-  }
-};
 
 // src/page/files.ts
 var picked = null;
@@ -10475,6 +10818,12 @@ var FilePane = class {
       this.composerRow.remove();
       this.composerRow = null;
     }
+    const asked2 = askingLines();
+    if (mine && asked2?.file === this.name && JSON.stringify(asked2.lines ?? null) === JSON.stringify(lines2)) {
+      this.composerRow?.remove();
+      this.composerRow = null;
+      return;
+    }
     if (!mine || this.composerRow) return;
     const anchor = lines2 && this.rows.get(lines2[1]);
     if (lines2 && !anchor) return;
@@ -10488,10 +10837,10 @@ var FilePane = class {
         if (done) pick(null);
         return done;
       },
-      onAsk: async (text2) => {
-        const done = await send2("ask", { ...where, text: text2 });
-        if (done) pick(null);
-        return done;
+      onAsk: (text2) => {
+        converse(where, this.step.id, text2);
+        state.render(true);
+        return Promise.resolve(true);
       },
       onCancel: () => {
         pick(null);
@@ -10698,15 +11047,15 @@ var Opening = class {
     const button = el("button", { type: "button", className: "btn primary start-review", onclick: this.start }, "Start review", icon("chevron-right"));
     const go2 = el("p", { className: "status-go off" }, button);
     const scenes = el("div", { className: "status-scene" }, desk.box);
-    const words = el(
+    const words2 = el(
       "div",
       { className: "status-words" },
       attrs(el("div", { className: "status-live" }, el("h1", { className: "opening-title status-swap" }, title, sizer)), { role: "status" }),
       el("div", { className: "status-swap" }, line2, go2)
     );
-    this.seen.observe(words);
+    this.seen.observe(words2);
     return {
-      box: el("div", { className: "status-band" }, scenes, words),
+      box: el("div", { className: "status-band" }, scenes, words2),
       ready: () => {
         if (turn) return;
         turn = turnScene();
@@ -10717,7 +11066,7 @@ var Opening = class {
         sizer.textContent = "Preparing the walkthrough";
         line2.classList.add("off");
         go2.classList.remove("off");
-        animate(words, "words-in", FADE_IN, { ms: "base", curve: "linear" });
+        animate(words2, "words-in", FADE_IN, { ms: "base", curve: "linear" });
       },
       stop: () => {
         desk.stop();
@@ -10786,7 +11135,7 @@ function openingNav() {
   return [
     el("p", { className: "steps-note" }, gone ? "No steps yet." : "Steps appear here when the AI is done."),
     attrs(el("ol", { className: "steps" }, ...rows), { "aria-hidden": "true" }),
-    el("div", { className: "summary-dock" }, el("span", { className: "step-row summary-row still" }, icon("summary"), el("span", { className: "step-name" }, "Summary"), el("span", { className: "file-count" }, "0")))
+    el("div", { className: "summary-dock" }, el("span", { className: "step-row summary-row still" }, icon("summary"), el("span", { className: "step-name" }, words().summary), el("span", { className: "file-count" }, "0")))
   ];
 }
 
@@ -10884,7 +11233,7 @@ var StepPane = class {
     );
     this.foot.replaceChildren(
       ...before ? [link2(before.title, `step-${before.id}`, "previous")] : [el("span")],
-      after ? link2(after.title, `step-${after.id}`, "next") : link2("Summary", "summary", "next")
+      after ? link2(after.title, `step-${after.id}`, "next") : link2(words().summary, "summary", "next")
     );
   }
 };
@@ -10898,20 +11247,20 @@ function screenshot({ name, alt }) {
     event.preventDefault();
     toggle(false);
   };
-  const toggle = (open) => {
+  const toggle = (open2) => {
     const from = image3.getBoundingClientRect();
     const hadFocus = figure.contains(document.activeElement);
     settle(image3);
-    figure.classList.toggle("open", open);
-    attrs(button, { "aria-expanded": String(open), "aria-label": open ? "Close the screenshot" : alt ? `Open the screenshot: ${alt}` : "Open the screenshot" });
-    close.hidden = !open;
-    if (open) document.addEventListener("keydown", onKey);
+    figure.classList.toggle("open", open2);
+    attrs(button, { "aria-expanded": String(open2), "aria-label": open2 ? "Close the screenshot" : alt ? `Open the screenshot: ${alt}` : "Open the screenshot" });
+    close.hidden = !open2;
+    if (open2) document.addEventListener("keydown", onKey);
     else document.removeEventListener("keydown", onKey);
-    if (!open && hadFocus) button.focus();
+    if (!open2 && hadFocus) button.focus();
     if (!figure.isConnected || reduced()) return;
     const to = image3.getBoundingClientRect();
     const size = ({ width, height }) => ({ width: `${String(width)}px`, height: `${String(height)}px` });
-    animate(image3, "screenshot", [size(from), size(to)], open ? { ms: "slow", curve: "ease-out" } : { ms: "base", curve: "ease-in" });
+    animate(image3, "screenshot", [size(from), size(to)], open2 ? { ms: "slow", curve: "ease-out" } : { ms: "base", curve: "ease-in" });
   };
   button.onclick = () => {
     toggle(!figure.classList.contains("open"));
@@ -10946,7 +11295,7 @@ var StepList = class {
     this.go = go2;
     this.reveal = reveal2;
     this.firstThread = firstThread;
-    this.summaryRow = this.link("summary", "step-row summary-row", icon("summary"), el("span", { className: "step-name" }, "Summary"), this.pendingCount);
+    this.summaryRow = this.link("summary", "step-row summary-row", icon("summary"), this.summaryName, this.pendingCount);
     this.summaryRow.dataset["key"] = "summary";
   }
   nav;
@@ -10958,6 +11307,7 @@ var StepList = class {
   /** Steps folded or opened by their chevron, kept while the page is open; the others are open only while you are on them. */
   folds = /* @__PURE__ */ new Map();
   pendingCount = el("span", { className: "file-count" });
+  summaryName = el("span", { className: "step-name" });
   summaryRow;
   shownPending;
   /** The step or Summary you are on, or the Opening's phase while the steps are not shown. */
@@ -10983,12 +11333,12 @@ var StepList = class {
     for (const { id, item, row, toggle, meta, files } of this.steps) {
       if (here === id) row.setAttribute("aria-current", "page");
       else row.removeAttribute("aria-current");
-      const open = this.folds.get(id) ?? here === id;
-      item.classList.toggle("open", open);
-      const fold = open ? "Hide files" : "Show files";
-      attrs(toggle, { "aria-expanded": String(open), "aria-label": fold, title: fold });
+      const open2 = this.folds.get(id) ?? here === id;
+      item.classList.toggle("open", open2);
+      const fold = open2 ? "Hide files" : "Show files";
+      attrs(toggle, { "aria-expanded": String(open2), "aria-label": fold, title: fold });
       const list2 = item.querySelector(".step-files");
-      if (list2) list2.inert = !open;
+      if (list2) list2.inert = !open2;
       let viewed = 0;
       let comments = 0;
       for (const one of files) {
@@ -11006,7 +11356,7 @@ var StepList = class {
         if (one.shown > 0 && count > 0) tick(one.count);
         one.shown = count;
       }
-      meta.hidden = open || files.length === 0;
+      meta.hidden = open2 || files.length === 0;
       meta.replaceChildren(
         el("span", {}, viewed ? `${String(viewed)} of ${String(files.length)} viewed` : plural(files.length, "file")),
         ...comments ? [attrs(el("span", { className: "file-count", title: plural(comments, "comment") }, icon("message"), String(comments)), { role: "img", "aria-label": plural(comments, "comment") })] : []
@@ -11014,9 +11364,12 @@ var StepList = class {
     }
     if (here === "summary") this.summaryRow.setAttribute("aria-current", "page");
     else this.summaryRow.removeAttribute("aria-current");
-    const pending = pendingComments().length;
+    const { submitted } = state.view;
+    const pending = submitted && selfReview() ? sentComments(submitted.id).length : pendingComments().length;
+    if (this.summaryName.textContent !== words().summary) this.summaryName.textContent = words().summary;
     if (pending !== this.shownPending) {
       this.pendingCount.textContent = String(pending);
+      if (selfReview()) this.pendingCount.title = pending ? `${String(pending)} to fix` : "Nothing to fix";
       if (this.shownPending !== void 0) tick(this.pendingCount);
       this.shownPending = pending;
     }
@@ -11143,14 +11496,14 @@ var SummaryPane = class {
     const going = el(
       "section",
       { className: "summary-section" },
-      el("h2", { className: "section-head" }, submitted ? "Sent" : "Going out", counter),
+      el("h2", { className: "section-head" }, submitted ? words().sent : words().goingOut, counter),
       ...rows.length ? [list2] : [],
-      ...rows.length || submitted ? [] : [el("p", { className: "empty" }, "No comments. Add one on a line.")],
+      ...rows.length || submitted ? [] : [el("p", { className: selfReview() ? "empty empty-row" : "empty" }, words().empty)],
       ...submitted ? [] : this.counts()
     );
     const left = el("div", { className: "summary-lists" }, going, ...this.resolved(), ...this.criteria());
     const right = el("div", { className: "review-side" }, submitted ? this.done() : this.reviewBox());
-    this.box.replaceChildren(el("h1", { className: "step-title", tabIndex: -1 }, "Summary"), el("div", { className: "summary-grid" }, left, right));
+    this.box.replaceChildren(el("h1", { className: "step-title", tabIndex: -1 }, words().summary), el("div", { className: "summary-grid" }, left, right));
     if (submitted && this.shownSent === false) this.arrive(right);
     this.shownSent = !!submitted;
     if (this.shownCount !== void 0 && this.shownCount !== count) tick(counter);
@@ -11240,13 +11593,13 @@ var SummaryPane = class {
     return item;
   }
   counts() {
-    const open = unresolved();
+    const open2 = selfReview() ? [] : unresolved();
     const files = notViewed();
     const links = [
-      ...open.length ? [el("a", { href: "#", onclick: (event) => {
+      ...open2.length ? [el("a", { href: "#", onclick: (event) => {
         event.preventDefault();
-        this.reveal({ thread: open[0]?.id ?? "" });
-      } }, icon("message"), plural(open.length, "unresolved thread"))] : [],
+        this.reveal({ thread: open2[0]?.id ?? "" });
+      } }, icon("message"), plural(open2.length, "unresolved thread"))] : [],
       ...files.length ? [el("a", { href: "#", onclick: (event) => {
         event.preventDefault();
         this.reveal({ file: files[0] ?? "" });
@@ -11339,16 +11692,16 @@ var SummaryPane = class {
     return [...link2, ...missing ? [missing] : []];
   }
   reviewBox() {
-    const own = !state.view.pr;
-    const area = el("textarea", { className: "composer-text", placeholder: "Leave a comment", value: this.draft, rows: 3 });
-    attrs(area, { "aria-label": "Summary" });
+    const own = selfReview();
+    const area = el("textarea", { className: "composer-text", id: "review-text", placeholder: own ? "Leave a note" : "Leave a comment", value: this.draft, rows: 3 });
+    if (!own) attrs(area, { "aria-label": "Summary" });
     area.oninput = () => {
       this.draft = area.value;
     };
     const types2 = !own && !state.view.pr?.yours;
     const blocked = own && pendingComments().length === 0;
     const submit = el("button", { type: "button", className: "btn primary wide", disabled: blocked || this.sending }, own ? "Send to agent" : "Submit review");
-    const note = el("p", { className: "review-note", hidden: !blocked }, "Add a comment to send it.");
+    const note = el("p", { className: "review-note", hidden: !blocked }, "Add a comment to send the list.");
     attrs(submit, { "aria-describedby": "review-note" });
     note.id = "review-note";
     const radios = TYPES2.map(([value, label]) => {
@@ -11378,7 +11731,7 @@ var SummaryPane = class {
     const box2 = el(
       "div",
       { className: "review-box" },
-      el("h2", { className: "section-head" }, "Finish your review"),
+      el("h2", { className: "section-head" }, own ? el("label", { htmlFor: "review-text" }, "Note to the agent") : "Finish your review"),
       area,
       ...types2 ? [attrs(el("div", { className: "radios" }, ...radios), { role: "radiogroup", "aria-label": "Finish your review" })] : [],
       submit,
@@ -11388,7 +11741,7 @@ var SummaryPane = class {
   }
   done() {
     const end = el("button", { type: "button", className: "btn small ghost", onclick: this.end }, "End session");
-    const lines2 = state.view.pr ? [el("strong", {}, "Review submitted"), el("p", {}, sentLine()), el("p", { className: "outcome-actions" }, ...viewReview(), end)] : [el("strong", {}, "Sent to the agent"), el("p", {}, `${sentLine()} The agent is fixing ${them()}; follow along there.`), el("p", { className: "outcome-actions" }, end)];
+    const lines2 = selfReview() ? [el("strong", {}, "Sent to the agent"), el("p", {}, `${sentLine()} The agent is fixing ${them()} now.`), el("p", { className: "outcome-actions" }, end)] : [el("strong", {}, "Review submitted"), el("p", {}, sentLine()), el("p", { className: "outcome-actions" }, ...viewReview(), end)];
     return attrs(el("div", { className: "review-box done" }, icon("met"), el("div", {}, ...lines2)), { role: "status" });
   }
 };
@@ -11615,15 +11968,14 @@ var reviewingNow = attrs(el("span", { className: "ai-reviewing" }, icon("spinner
   role: "status",
   "aria-label": "AI reviewing"
 });
-var finish = attrs(
-  el("a", { className: "btn primary small finish", href: "#summary", title: "Go to the Summary (G S)" }, el("span", { className: "long" }, "Finish review"), el("span", { className: "short" }, "Finish")),
-  { "aria-label": "Finish review" }
-);
+var finishLong = el("span", { className: "long" });
+var finishShort = el("span", { className: "short" });
+var finish = el("a", { className: "btn primary small finish", href: "#summary" }, finishLong, finishShort);
 finish.onclick = (event) => {
   event.preventDefault();
   go("summary");
 };
-var changeLabel = el("span");
+var changeLabel = [el("span")];
 var changesSwitch = new ChangesSwitch();
 var behindLine = attrs(el("div", { className: "behind", hidden: true }), { role: "status" });
 header.after(behindLine);
@@ -11640,7 +11992,7 @@ header.append(
     "aria-expanded": "false",
     "aria-controls": "nav"
   }),
-  changeLabel,
+  ...changeLabel,
   changesSwitch.box,
   filesViewed,
   filesChanged,
@@ -11662,9 +12014,14 @@ function drawHeader(onSummary) {
   const label = JSON.stringify([view.pr, name]);
   if (label !== drawnLabel) {
     drawnLabel = label;
-    const fresh = view.pr ? el("span", { className: "change-label", title: `#${view.pr.number} ${view.pr.title}` }, el("span", { className: "pr-number" }, `#${view.pr.number}`), ` ${view.pr.title}`) : el("code", { className: "change-label branch", title: name }, name);
-    changeLabel.replaceWith(fresh);
+    const fresh = view.pr ? [el("span", { className: "change-label", title: `#${view.pr.number} ${view.pr.title}` }, el("span", { className: "pr-number" }, `#${view.pr.number}`), ` ${view.pr.title}`)] : [el("code", { className: "change-label branch", title: name }, name), el("span", { className: "mode-label" }, "Self-review"), el("span", { className: "mode-note long" }, "Comments go to your agent")];
+    changeLabel[0]?.before(...fresh);
+    for (const old of changeLabel) old.remove();
     changeLabel = fresh;
+    const { finish: long, finishShort: short, goTo: goTo2 } = words();
+    finishLong.textContent = long;
+    finishShort.textContent = short;
+    attrs(finish, { title: goTo2, "aria-label": long });
   }
   const reviewing = phase === "preparing" && !ending;
   const title = `${reviewing ? "Reviewing \xB7 " : ""}${view.pr ? `#${view.pr.number} ${view.pr.title}` : name} \xB7 Walkthrough`;
@@ -11694,7 +12051,7 @@ function drawHeader(onSummary) {
   changesSwitch.box.hidden = onSummary || !started() || !view.since;
   if (changesSwitch.box.hidden) changesSwitch.close(false);
   if (phone.matches && changesSwitch.box.parentElement !== main) content.before(changesSwitch.box);
-  else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.after(changesSwitch.box);
+  else if (!phone.matches && changesSwitch.box.parentElement !== header) changeLabel.at(-1)?.after(changesSwitch.box);
   drawBehind(view.behind && phase !== "gone" && !ending);
   if (phase === "preparing") {
     settle(reviewingNow);
@@ -11712,14 +12069,14 @@ function drawBehind(behind) {
   behindLine.hidden = !behind;
   main.scrollTop += main.getBoundingClientRect().top - top;
 }
-function showDrawer(open) {
-  document.body.classList.toggle("drawer-open", open);
-  header.querySelector(".steps-button")?.setAttribute("aria-expanded", String(open));
+function showDrawer(open2) {
+  document.body.classList.toggle("drawer-open", open2);
+  header.querySelector(".steps-button")?.setAttribute("aria-expanded", String(open2));
 }
 function toggleDrawer() {
-  const open = !document.body.classList.contains("drawer-open");
-  showDrawer(open);
-  if (open) nav.querySelector('[aria-current="page"]')?.focus();
+  const open2 = !document.body.classList.contains("drawer-open");
+  showDrawer(open2);
+  if (open2) nav.querySelector('[aria-current="page"]')?.focus();
 }
 var menu = null;
 function closeMenu(refocus) {
@@ -11805,6 +12162,7 @@ function showEnd(kind) {
   const fromWalkthrough = !ending;
   ending?.stop();
   closeMenu(false);
+  closeConversation(false);
   showDrawer(false);
   showAlert(null);
   const screen = endScreen(kind, poll);
@@ -11842,19 +12200,19 @@ function hideEnd() {
   nav.scrollTop = navTop;
   content.querySelector(".step-title")?.focus({ preventScroll: true });
 }
-var WIDTH = { least: 200, most: 400, start: 248, key: 16 };
+var WIDTH2 = { least: 200, most: 400, start: 248, key: 16 };
 var frame = nav.parentElement ?? document.body;
-var stepListWidth = WIDTH.start;
+var stepListWidth = WIDTH2.start;
 var edge = attrs(el("div", { className: "step-list-edge", tabIndex: 0, title: "Resize the step list" }), {
   role: "separator",
   "aria-label": "Resize the step list",
   "aria-orientation": "vertical",
   "aria-controls": "nav",
-  "aria-valuemin": String(WIDTH.least),
-  "aria-valuemax": String(WIDTH.most)
+  "aria-valuemin": String(WIDTH2.least),
+  "aria-valuemax": String(WIDTH2.most)
 });
 function resizeStepList(width) {
-  stepListWidth = Math.round(Math.min(WIDTH.most, Math.max(WIDTH.least, width)));
+  stepListWidth = Math.round(Math.min(WIDTH2.most, Math.max(WIDTH2.least, width)));
   frame.style.setProperty("--step-list-width", `${String(stepListWidth)}px`);
   edge.setAttribute("aria-valuenow", String(stepListWidth));
 }
@@ -11871,15 +12229,15 @@ edge.onlostpointercapture = () => {
   edge.classList.remove("dragging");
 };
 edge.ondblclick = () => {
-  resizeStepList(WIDTH.start);
+  resizeStepList(WIDTH2.start);
 };
 edge.onkeydown = (event) => {
-  const by = event.key === "ArrowLeft" ? -WIDTH.key : event.key === "ArrowRight" ? WIDTH.key : 0;
+  const by = event.key === "ArrowLeft" ? -WIDTH2.key : event.key === "ArrowRight" ? WIDTH2.key : 0;
   if (!by) return;
   event.preventDefault();
   resizeStepList(stepListWidth + by);
 };
-resizeStepList(WIDTH.start);
+resizeStepList(WIDTH2.start);
 nav.after(edge);
 function render(own, navigated = false) {
   follow();
@@ -11909,8 +12267,13 @@ function render(own, navigated = false) {
   if (anchor?.element.isConnected) main.scrollTop += anchor.element.getBoundingClientRect().top - anchor.top;
   drawPill();
   drawOnFile();
+  followConversation(at.kind === "step" && !ending ? at.pane.step.id : null);
   for (const time of content.querySelectorAll("time.comment-time")) time.textContent = ago(time.dateTime);
 }
+asking.look = reveal;
+asking.ended = () => {
+  if (picked) pick(null);
+};
 var sinceFor = "";
 function followSince() {
   const { since, head } = state.view;
@@ -12015,6 +12378,8 @@ document.addEventListener("keydown", (event) => {
       changesSwitch.close(true);
     } : menu ? () => {
       closeMenu(true);
+    } : conversationOpen() ? () => {
+      closeConversation(true);
     } : document.body.classList.contains("drawer-open") ? () => {
       toggleDrawer();
       header.querySelector(".steps-button")?.focus();
