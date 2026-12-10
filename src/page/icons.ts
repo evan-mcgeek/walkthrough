@@ -49,6 +49,8 @@ const ICONS = {
     line('M6.3 6.3a1.8 1.8 0 1 1 2.4 1.7c-.5.2-.7.6-.7 1.1v.3', 1.5),
     ['circle', { cx: 8, cy: 11.4, r: 0.9, fill: 'currentColor' }],
   ],
+  close: [line('M4 4l8 8M12 4l-8 8', 1.6)],
+  retry: [line('M13 8a5 5 0 1 1-1.5-3.6M12 1.8v2.9H9.1', 1.5)],
   edit: [line('M10.5 2.8l2.7 2.7-7.4 7.4-3.2.5.5-3.2z', 1.4)],
   trash: [line('M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5', 1.4)],
   'chevron-right': [line('M6 4l4 4-4 4')],

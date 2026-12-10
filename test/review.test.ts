@@ -60,6 +60,52 @@ describe('walkthrough listen', () => {
     expect(repo.run('say', 'No id').status).toBe(1);
   });
 
+  test('a question in the conversation never goes into the review; its answer proposes one comment the page can add', async () => {
+    const page = started();
+    expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Nit.' })).status).toBe(200);
+    const [thread] = (await viewAt(page)).threads;
+    const conversation = [
+      { by: 'you', body: 'Who can log in?' },
+      { by: 'ai', body: 'Everyone.' },
+    ];
+    expect((await postTo(page, '/ask', { thread: thread?.id, text: 'Is that safe?', conversation })).status).toBe(200);
+    const asked = (await viewAt(page)).asking;
+
+    const [ask] = lines((await repo.background('listen').ended).stdout);
+    expect(ask).toEqual({ kind: 'ask', id: asked?.id, text: 'Is that safe?', file: 'login.ts', lines: [1, 1], thread: [{ by: 'you', body: 'Nit.' }], conversation });
+    expect(repo.run('say', '--answer', String(ask?.['id']), 'No.', '--add', '[AI] Let only known users in.').stdout).toBe('Answered on the page, proposing the comment to add.\n');
+    expect(repo.run('say', '--answer', String(ask?.['id']), 'Again.').stderr).toContain('already answered');
+    expect((await viewAt(page)).asking).toEqual({ id: ask?.['id'], answer: { text: 'No.', add: 'Let only known users in.' } });
+    expect((await viewAt(page)).threads[0]?.comments.map(one => one.body)).toEqual(['Nit.']);
+    expect(repo.run('comments', '--all').stdout).not.toContain('safe');
+
+    expect((await postTo(page, '/ask', { add: ask?.['id'] })).status).toBe(200);
+    expect((await postTo(page, '/ask', { add: ask?.['id'] })).status).toBe(400);
+    const added = (await viewAt(page)).threads[0]?.comments.at(-1);
+    expect(added).toMatchObject({ by: 'ai', body: 'Let only known users in.', pending: true });
+    expect((await viewAt(page)).asking?.added).toBe(added?.id);
+
+    expect((await postTo(page, '/ask', { close: true })).status).toBe(200);
+    expect((await viewAt(page)).asking).toBeNull();
+    expect(repo.run('say', '--answer', String(ask?.['id']), 'Late.').stderr).toContain('the person closed that conversation');
+  });
+
+  test('a question nobody takes fails once no listen has run for a restart, and closing takes it off the inbox', async () => {
+    const page = started();
+    expect((await postTo(page, '/ask', { file: 'login.ts', lines: [1, 1], text: 'Why?', conversation: [] })).status).toBe(200);
+    expect((await viewAt(page)).asking?.failed).toBeUndefined();
+    const asking = fs.readdirSync(repo.state, { recursive: true }).map(String).find(one => one.endsWith('asking.json')) ?? '';
+    const then = new Date(Date.now() - 20_000);
+    fs.utimesSync(path.join(repo.state, asking), then, then);
+    expect((await viewAt(page)).asking?.failed).toBe(true);
+
+    expect((await postTo(page, '/ask', { close: true })).status).toBe(200);
+    expect((await postTo(page, '/submit', { summary: '' })).status).toBe(400);
+    expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Fix it.' })).status).toBe(200);
+    expect((await postTo(page, '/submit', { summary: '' })).status).toBe(200);
+    expect(lines((await repo.background('listen').ended).stdout).map(one => one['kind'])).toEqual(['submit']);
+  });
+
   test('a newer listener takes over and the older one exits with 3; stopping the page ends it', async () => {
     started();
     const older = repo.background('listen');

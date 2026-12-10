@@ -9,7 +9,7 @@ A pull request review page on your laptop, made better by AI.
 It's a Claude Code plugin.
 
 You get what you know from your code host: files, diffs, Viewed, comments, threads and one review at the end.
-As well, your Claude Code session walks you through the change step by step, says what to look at in each step, comments where it matters and answers your questions in threads.
+As well, your Claude Code session walks you through the change step by step, says what to look at in each step, comments where it matters and answers your questions on the lines.
 
 I use it for two things:
 
@@ -61,6 +61,7 @@ Nothing is ever checked out, and uncommitted edits are left out with a warning.
    The AI's comments are on the lines, marked `[AI]`. Colleagues' threads show on their lines as well.
 4. You read, mark files Viewed in the file or the step list, comment, edit or delete the AI's comments, reply and resolve.
    For a question, use Ask AI in a thread; the answer stays on the page and never goes out.
+   On your own branch it opens a conversation of its own on the lines, and when an answer finds something to fix, Add to fix list puts the AI's proposed item there.
 5. The Summary shows every comment that will go out, the threads and files left, and the acceptance criteria as the AI checked them, each gap linked to the comment that closes it.
    On your own branch the page says "Self-review" from the first screen: every comment is an item "To fix", and the Summary is the fix list.
    On a pull request, pick Comment, Approve or Request changes and submit; on one you opened, it goes out as a comment, as on GitHub.
@@ -144,7 +145,7 @@ The plugin's hook approves only `walkthrough` commands and the session's writes 
 | `files` | Lists the changed files. |
 | `steps`, `comment`, `threads`, `criteria`, `description` | Record the steps, the AI's comments, colleagues' threads, the acceptance criteria and a pull request's description. |
 | `open`, `ready` | Open the page; show the whole walkthrough once the review is done. |
-| `listen`, `say` | Wait for Ask AI and the submit; answer in the thread. |
+| `listen`, `say` | Wait for Ask AI and the submit; answer in Ask AI's conversation, with an item to add, or in the thread. |
 | `comments`, `posted`, `resolve` | Print what goes out; record that it went out, and where; resolve the AI's own comment once the code fixes it. |
 | `policy` | Shows, creates or saves your review policy; with `--repo`, the rules for this repo. |
 | `export`, `list` | Write a read-only HTML file; open the list of walkthroughs, or print it with `--print`. |

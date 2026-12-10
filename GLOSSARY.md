@@ -67,7 +67,9 @@ _Avoid_: Fixed comments, closed threads
 
 **Ask AI**:
 A question the person asks the agent on picked lines or in a thread.
-The agent's answer is a reply in that thread; the question and the answer stay on the page and never go out.
+In self-review it opens a conversation of its own on those lines, which the page holds and never keeps: nothing from it goes into a thread.
+When an answer finds something to fix, it ends with a proposed item, worded for the agent, that "Add to fix list" adds as the AI's item on those lines; closing the conversation keeps nothing else.
+On a pull request the answer is a reply in that thread; the question and the answer stay on the page and never go out.
 
 **Viewed**:
 The person's mark on a file they have read, which folds it; it clears when new commits change the file.

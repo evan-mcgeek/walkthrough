@@ -29,8 +29,8 @@ export const selfReview = () => !state.view.pr;
 /** The words that differ by mode: self-review has no review on a code host, so none of GitHub's review words. */
 export const words = () =>
   selfReview()
-    ? { pending: 'To fix', summary: 'Fix list', finish: 'Fix list', finishShort: 'Fix list', goTo: 'Go to the fix list (G S)', goingOut: 'To fix', sent: 'Sent to the agent', empty: 'Nothing to fix. Comment on a line.' }
-    : { pending: 'Pending', summary: 'Summary', finish: 'Finish review', finishShort: 'Finish', goTo: 'Go to the Summary (G S)', goingOut: 'Going out', sent: 'Sent', empty: 'No comments. Add one on a line.' };
+    ? { pending: 'To fix', summary: 'Fix list', finish: 'Fix list', finishShort: 'Fix list', goTo: 'Go to the fix list (G S)', goingOut: 'To fix', sent: 'Sent to the agent', empty: 'Nothing to fix. Comment on a line.', add: 'Add to fix list', added: 'Added to the fix list.' }
+    : { pending: 'Pending', summary: 'Summary', finish: 'Finish review', finishShort: 'Finish', goTo: 'Go to the Summary (G S)', goingOut: 'Going out', sent: 'Sent', empty: 'No comments. Add one on a line.', add: 'Add comment', added: 'Added as a pending comment.' };
 
 /** What the page sent last, so each send reaches the server after the one before it. */
 let sending: Promise<unknown> = Promise.resolve();

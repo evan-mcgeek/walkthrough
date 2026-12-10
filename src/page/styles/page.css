@@ -2020,6 +2020,240 @@ tr.flash td,
   margin-top: var(--s2);
 }
 
+/* Ask AI's conversation: a popover under the thread or the picked lines, a sheet at phone width; nothing in it goes into a thread. */
+
+.ask.pressed {
+  border-color: var(--control-edge);
+  background: var(--surface-tint);
+}
+
+.ask-box {
+  position: absolute;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  width: 460px;
+  max-height: 460px;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-xl);
+  background: var(--canvas);
+  box-shadow: var(--shadow-float);
+  color: var(--ink);
+  font: 400 14px/1.55 var(--font-ui);
+}
+
+.ask-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  padding: 0 var(--s2) 0 var(--s3);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+  font-size: 13px;
+}
+
+.ask-head > .icon {
+  width: 15px;
+  height: 15px;
+  color: var(--ink-secondary);
+}
+
+.ask-head strong {
+  margin-left: -4px;
+  font-weight: 600;
+}
+
+.ask-lines {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font: 400 12px/1.4 var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+.ask-lines:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.ask-close .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.ask-list {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--s1) 0;
+  scrollbar-color: var(--rule) transparent;
+  scrollbar-width: thin;
+}
+
+.ask-row {
+  display: flex;
+  gap: 10px;
+  padding: 10px var(--s3);
+}
+
+.ask-row.ask-ai {
+  background: var(--surface);
+}
+
+.ask-row > .avatar,
+.ask-card .avatar {
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  font-size: 9px;
+}
+
+.ask-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.ask-main .comment-text {
+  overflow-wrap: anywhere;
+}
+
+.ask-status {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  min-height: 24px;
+  color: var(--ink);
+  font-size: 13px;
+}
+
+.ask-cancel {
+  margin-left: auto;
+}
+
+.ask-card {
+  margin-top: 10px;
+  padding: 10px var(--s3);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
+  background: var(--canvas);
+}
+
+.ask-card .comment-head {
+  gap: var(--s2);
+  margin: 0;
+}
+
+.ask-card .avatar {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  font-size: 8px;
+}
+
+.ask-card-lines {
+  color: var(--accent-text);
+  font: 400 12px/1.4 var(--font-mono);
+  font-variant-ligatures: none;
+  font-feature-settings: 'liga' 0, 'calt' 0;
+}
+
+.ask-card .comment-text {
+  margin-top: 6px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.ask-action,
+.ask-done {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  margin-top: 10px;
+}
+
+.ask-action {
+  justify-content: flex-end;
+}
+
+.ask-done {
+  color: var(--ink-secondary);
+  font-size: 13px;
+}
+
+.ask-done > .icon {
+  width: 16px;
+  height: 16px;
+  color: var(--ok);
+}
+
+.ask-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--s2);
+  padding: 10px var(--s3);
+  border-top: 1px solid var(--rule);
+}
+
+.ask-foot.first {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.ask-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid var(--control-edge);
+  border-radius: var(--r-xs);
+  background: var(--canvas);
+  color: var(--ink);
+  font: 400 14px/1.4 var(--font-ui);
+}
+
+.ask-field::placeholder {
+  color: var(--muted);
+}
+
+.ask-field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-wash);
+  outline: none;
+}
+
+.ask-field:disabled {
+  opacity: 0.5;
+}
+
+.ask-box.sheet {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 41;
+  width: auto;
+  max-height: 78dvh;
+  border-bottom: 0;
+  border-radius: var(--r-xl) var(--r-xl) 0 0;
+}
+
+.ask-box.sheet .ask-head {
+  height: 48px;
+}
+
+.ask-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgb(15 18 23 / 32%);
+}
+
 .pill-dock {
   position: sticky;
   /* Under a file header stuck at the top of the pane. */
@@ -2879,7 +3113,7 @@ tr.flash td,
     max-width: calc(var(--pane, 100vw) - var(--s4));
   }
 
-  :is(.btn, .btn.small, .icon-button, .look-link, .viewed-toggle, .reply-field, .segmented button) {
+  :is(.btn, .btn.small, .icon-button, .look-link, .viewed-toggle, .reply-field, .segmented button, .ask-field) {
     min-height: 44px;
   }
 
