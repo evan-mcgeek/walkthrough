@@ -29,8 +29,8 @@ export const selfReview = () => !state.view.pr;
 /** The words that differ by mode: self-review has no review on a code host, so none of GitHub's review words. */
 export const words = () =>
   selfReview()
-    ? { pending: 'To fix', summary: 'Fix list', finish: 'Fix list', finishShort: 'Fix list', goTo: 'Go to the fix list (G S)', goingOut: 'To fix', sent: 'Sent to the agent', empty: 'Nothing to fix. Comment on a line.', add: 'Add to fix list', added: 'Added to the fix list.' }
-    : { pending: 'Pending', summary: 'Summary', finish: 'Finish review', finishShort: 'Finish', goTo: 'Go to the Summary (G S)', goingOut: 'Going out', sent: 'Sent', empty: 'No comments. Add one on a line.', add: 'Add comment', added: 'Added as a pending comment.' };
+    ? { pending: 'To fix', summary: 'Fix list', finish: 'Fix list', finishShort: 'Fix list', goTo: 'Go to the fix list (G S)', goingOut: 'To fix', sent: 'Sent to the agent', empty: 'Nothing to fix. Comment on a line.' }
+    : { pending: 'Pending', summary: 'Summary', finish: 'Finish review', finishShort: 'Finish', goTo: 'Go to the Summary (G S)', goingOut: 'Going out', sent: 'Sent', empty: 'No comments. Add one on a line.' };
 
 /** What the page sent last, so each send reaches the server after the one before it. */
 let sending: Promise<unknown> = Promise.resolve();
@@ -111,4 +111,4 @@ export function ago(iso: string): string {
 /** The lines a suggestion block on the thread replaces: none on a whole file or once outdated. */
 export const suggestionCode = (thread: ThreadView) => (thread.lines && thread.step !== null ? thread.code : undefined);
 
-export const goesOut = (comment: CommentView) => comment.by === 'ai' && (comment.pending === true || comment.review !== undefined);
+export const goesOut = (comment: Pick<CommentView, 'by' | 'pending' | 'review'>) => comment.by === 'ai' && (comment.pending === true || comment.review !== undefined);

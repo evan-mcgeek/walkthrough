@@ -1,4 +1,4 @@
-// The review: every comment, ask, answer, resolve and submit, kept as a log the page and the session append to.
+// The review: every comment, resolve and submit, kept as a log the page and the session append to; Ask AI's conversation never goes into it.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,8 +18,8 @@ type Logged = { id: string; at: string };
 type CommentEvent = { kind: 'comment'; by: By; text: string; thread?: string; place?: Place };
 /** A turn of an Ask AI conversation, which the page holds and sends with each question. */
 export type Said = { by: By; body: string };
-/** With `conversation`, a question in Ask AI's conversation, which only the inbox carries: it never goes into the review. */
-type AskEvent = { kind: 'ask'; text: string; thread?: string; place?: Place; conversation?: Said[] };
+/** A question in Ask AI's conversation, which only the inbox carries: it never goes into the review. */
+type AskEvent = { kind: 'ask'; text: string; thread?: string; place?: Place; conversation: Said[] };
 export type Event = Logged &
   (
     | CommentEvent
@@ -28,7 +28,6 @@ export type Event = Logged &
     | { kind: 'delete'; comment: string }
     /** Undo of a delete, before a submit made it final. */
     | { kind: 'restore'; comment: string }
-    | { kind: 'answer'; ask: string; text: string }
     /** A resolve logged before `by` existed is the person's. */
     | { kind: 'resolve'; thread: string; by?: By }
     | { kind: 'unresolve'; thread: string }
@@ -47,10 +46,6 @@ export type CommentView = {
   pending?: true;
   /** The submitted review it went out with. */
   review?: string;
-  ask?: true;
-  /** An ask the AI has not answered yet. */
-  waiting?: true;
-  answer?: true;
   /** Deleted and not final yet: the page offers Undo while its pane shows; it never goes out. */
   deleted?: true;
 };
@@ -104,8 +99,11 @@ export type WalkthroughView = WithoutThreads<Walkthrough> & {
   /** The latest question of the Ask AI conversation open on the page. */
   asking: AskingView | null;
 };
-/** An answer, and the comment it proposes the person add where they asked, in the AI's words. */
-export type Answer = { text: string; add?: string };
+/** The one thing an answer can change, by what was asked about: a reply in the thread, a comment on the picked lines, an item on the fix list, or deleting the AI's own comment. */
+export type Action = { kind: 'reply' | 'comment' | 'fix'; text: string } | { kind: 'delete'; comment: string };
+export type Answer = { text: string; action?: Action };
+/** What the session gives with an answer: a comment to add where the person asked, or the id of its own comment to delete. */
+export type Proposed = { add: string } | { delete: string };
 /** `added` is the comment the proposal became; `failed` once no session took the question in time. */
 export type AskingView = { id: string; answer?: Answer; added?: string; failed?: true };
 /** The conversation's latest question, kept until the conversation ends, and where it was asked. */
@@ -149,14 +147,13 @@ export const cleanText = (text: unknown) => (typeof text === 'string' ? text.tri
 export const logOf = (dir: string) => readLines<Event>(files(dir).log);
 
 type Fields<T> = T extends unknown ? Omit<T, 'id' | 'at'> : never;
-// Only an ask and a submit wake the session; everything else waits for the submit.
-const WAKES = new Set<Event['kind']>(['ask', 'submit']);
+// Only a submit, and Ask AI through the inbox alone, wake the session; everything else waits for the submit.
 
 export function record(dir: string, fields: Fields<Event>): Promise<Event> {
   const entry: Event = { id: newId(), at: new Date().toISOString(), ...fields };
   return hold(dir, () => {
     append(files(dir).log, entry);
-    if (WAKES.has(entry.kind)) append(files(dir).inbox, entry);
+    if (entry.kind === 'submit') append(files(dir).inbox, entry);
     return entry;
   });
 }
@@ -198,15 +195,16 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
   const posted = new Map<string, string | undefined>();
   for (const event of log) {
     switch (event.kind) {
-      case 'comment':
-      case 'ask': {
+      case 'comment': {
         const thread = as(event.thread ?? event.id);
         if (event.place && !event.thread && !became.has(event.id)) roots.set(event.id, event.place);
-        const said = { id: event.id, at: event.at, body: event.text };
-        const view: CommentView = event.kind === 'comment' ? { ...said, by: event.by, pending: true } : { ...said, by: 'you', ask: true, waiting: true };
-        comments.set(event.id, { view, thread, wrote: event.text });
+        comments.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: event.by, pending: true }, thread, wrote: event.text });
         break;
       }
+      // An older log's question started a thread its replies still stand in; the question itself is not shown.
+      case 'ask':
+        if (event.place && !event.thread) roots.set(event.id, event.place);
+        break;
       case 'edit': {
         const comment = comments.get(event.comment);
         if (comment) comment.view.body = event.text;
@@ -220,13 +218,6 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
       case 'restore': {
         const comment = comments.get(event.comment);
         if (comment?.deleted === 'undoable') delete comment.deleted;
-        break;
-      }
-      case 'answer': {
-        const ask = comments.get(event.ask);
-        if (!ask) break;
-        delete ask.view.waiting;
-        comments.set(event.id, { view: { id: event.id, at: event.at, body: event.text, by: 'ai', answer: true }, thread: ask.thread, wrote: event.text });
         break;
       }
       case 'resolve':
@@ -308,7 +299,8 @@ function replayAs(walkthrough: Walkthrough, log: Event[], became: Map<string, st
     }),
     ...[...roots]
       .filter(([id]) => !gone.has(id) || (withDeleted && undoable.has(id)))
-      .map(([id, place]): ThreadView => ({ id, ...placed(place), ...resolvedIn(id), comments: ownIn(id) })),
+      .map(([id, place]): ThreadView => ({ id, ...placed(place), ...resolvedIn(id), comments: ownIn(id) }))
+      .filter(thread => thread.comments.length),
   ];
   const wrote = new Map([...comments].map(([id, one]) => [id, one.wrote]));
   const dropped = [...comments.values()].filter(one => one.deleted && one.view.by === 'ai' && roots.has(one.view.id)).map(one => ({ ...one, place: roots.get(one.view.id) as Place }));
@@ -424,7 +416,7 @@ const placeOrNull = (walkthrough: Walkthrough, where: Record<string, unknown>) =
   }
 };
 
-/** A question from the page; with `conversation`, in Ask AI's conversation, which `close` ends and whose proposal `add` takes. */
+/** A question in Ask AI's conversation on the page, with what was said in it before; `close` ends it and `add` takes the latest answer's comment. */
 export async function ask(dir: string, { text, thread, conversation, close, add, ...where }: Record<string, unknown>): Promise<boolean> {
   if (close !== undefined) return close === true && text === undefined && add === undefined && (await endConversation(dir), true);
   if (add !== undefined) return text === undefined && typeof add === 'string' && addProposal(dir, add);
@@ -433,10 +425,8 @@ export async function ask(dir: string, { text, thread, conversation, close, add,
   if (!said || !walkthrough) return false;
   const asked = thread !== undefined ? (replay(walkthrough, logOf(dir)).threads.some(one => one.id === thread) ? { thread: thread as string } : null) : placeOrNull(walkthrough, where);
   const at = asked && ('file' in asked ? { place: asked } : asked);
-  if (!at) return false;
-  if (conversation === undefined) return !!(await record(dir, { kind: 'ask', text: said, ...at }));
   const turns = saidOf(conversation);
-  if (!turns) return false;
+  if (!at || !turns) return false;
   const entry: Event = { id: newId(), at: new Date().toISOString(), kind: 'ask', text: said, ...at, conversation: turns };
   await hold(dir, () => {
     dropConversationAsks(dir);
@@ -458,7 +448,7 @@ const saidOf = (value: unknown): Said[] | null =>
 function dropConversationAsks(dir: string): void {
   const { inbox } = files(dir);
   const events = readLines<Event>(inbox);
-  const kept = events.filter(event => !(event.kind === 'ask' && event.conversation));
+  const kept = events.filter(event => event.kind !== 'ask');
   if (kept.length === events.length) return;
   if (kept.length) fs.writeFileSync(inbox, kept.map(event => `${JSON.stringify(event)}\n`).join(''), { mode: 0o600 });
   else fs.rmSync(inbox, { force: true });
@@ -484,18 +474,18 @@ function askingView(dir: string): AskingView | null {
   return { id, ...(answered && { answer: answered }), ...(added !== undefined && { added }), ...(failed && { failed: true }) };
 }
 
-/** Add to fix list (later Reply or Add comment): the proposal of the latest answer becomes the AI's comment where the question was asked. */
+/** Reply, Add comment or Add to fix list: the latest answer's comment becomes the AI's where the question was asked. Delete comment is the page's own Delete. */
 async function addProposal(dir: string, id: string): Promise<boolean> {
   const asking = readAsking(dir);
   const view = walkthroughView(dir);
-  const proposal = asking?.id === id ? asking.answer?.add : undefined;
-  if (!asking || !view || proposal === undefined || view.submitted) return false;
+  const action = asking?.id === id ? asking.answer?.action : undefined;
+  if (!asking || !view || !action || action.kind === 'delete' || view.submitted) return false;
   const live = (comment: string) => view.threads.some(thread => thread.comments.some(one => one.id === comment));
   if (asking.added !== undefined && live(asking.added)) return false;
   const { thread, place } = asking;
   const at = thread !== undefined ? (view.threads.some(one => one.id === thread) ? { thread } : null) : place ? { place } : null;
   if (!at) return false;
-  const added = await record(dir, { kind: 'comment', by: 'ai', text: proposal, ...at });
+  const added = await record(dir, { kind: 'comment', by: 'ai', text: action.text, ...at });
   await hold(dir, () => {
     const now = readAsking(dir);
     if (now?.id === id) writeJson(files(dir).asking, { ...now, added: added.id } satisfies Asking);
@@ -563,23 +553,31 @@ export async function aiComments(dir: string, given: { place: Place; body: strin
   return recorded;
 }
 
-/** The session's answer: in the conversation open on the page, with at most one comment it proposes; or a reply in the thread of an ask outside one. */
-export async function answer(dir: string, id: string, { text, add }: Answer): Promise<void> {
-  const proposal = add === undefined ? undefined : withoutPrefix(add);
-  if (proposal === '') throw new Error('--add needs the comment to add');
-  if (proposal !== undefined && walkthroughView(dir)?.submitted) throw new Error('the person already sent this review, so an answer proposes nothing now; answer without --add');
-  const conversed = await hold(dir, () => {
+/** The session's answer to the conversation's latest question, with at most one action that fits what was asked about. */
+export async function answer(dir: string, id: string, text: string, proposed?: Proposed): Promise<void> {
+  const view = walkthroughView(dir);
+  if (proposed && view?.submitted) throw new Error('the person already sent this review, so an answer carries no action now; answer without --add or --delete');
+  await hold(dir, () => {
     const asking = readAsking(dir);
-    if (asking?.id !== id) return false;
+    if (asking?.id !== id) throw new Error(`no question ${id} is waiting: the person closed that conversation or asked again, so there is nothing to answer`);
     if (asking.answer) throw new Error(`you already answered ${id}`);
-    writeJson(files(dir).asking, { ...asking, answer: { text, ...(proposal !== undefined && { add: proposal }) } } satisfies Asking);
-    return true;
+    const action = proposed && actionOf(view, asking, proposed);
+    writeJson(files(dir).asking, { ...asking, answer: { text, ...(action && { action }) } } satisfies Asking);
   });
-  if (conversed) return;
-  const asked = logOf(dir).some(event => event.kind === 'ask' && event.id === id);
-  if (!asked) throw new Error(`no question ${id} is waiting: the person closed that conversation or asked again, so there is nothing to answer`);
-  if (proposal !== undefined) throw new Error(`${id} was asked in a thread, where an answer proposes nothing; answer without --add`);
-  await record(dir, { kind: 'answer', ask: id, text });
+}
+
+/** The action as the page offers it: a comment added where they asked, or Delete comment on the AI's own pending comment in the thread asked about. */
+function actionOf(view: WalkthroughView | null, { thread, place }: Asking, proposed: Proposed): Action {
+  if ('add' in proposed) {
+    const added = withoutPrefix(proposed.add);
+    if (!added) throw new Error('--add needs the comment to add');
+    return { kind: view?.pr ? (thread !== undefined ? 'reply' : 'comment') : 'fix', text: added };
+  }
+  if (thread === undefined) throw new Error(`that question was asked on ${place ? 'lines' : 'a file'} with no thread, so there is no comment to delete`);
+  const target = view?.threads.find(one => one.id === thread)?.comments.find(one => one.id === proposed.delete);
+  if (!target) throw new Error(`no comment ${proposed.delete} is in the thread the person asked about`);
+  if (target.by !== 'ai' || !target.pending) throw new Error(`${proposed.delete} is not your own pending comment, so you cannot propose deleting it`);
+  return { kind: 'delete', comment: target.id };
 }
 
 /** Records that the latest review submitted went out, at `address` when it has one. */
@@ -649,20 +647,18 @@ export const forgetStoppedListener = (dir: string) =>
     if (!listenerAlive(dir)) fs.rmSync(files(dir).listener, { force: true });
   });
 
-/** What listen prints for an ask: the question with its lines, the thread so far, and in a conversation what was said in it before. */
+/** What listen prints for an ask: the question with its lines, the thread it was asked in with each comment's id, and what was said in the conversation before. */
 export function handedAsk(dir: string, event: Event & { kind: 'ask' }): Record<string, unknown> {
   const walkthrough = readWalkthrough(dir);
-  const threads = walkthrough ? replay(walkthrough, logOf(dir)).threads : [];
-  const thread = threads.find(one => (event.conversation ? one.id === event.thread : one.comments.some(said => said.id === event.id)));
-  // A question in the conversation is not in the thread, so all of the thread comes before it.
-  const before = event.conversation ? (thread?.comments ?? []) : (thread?.comments.slice(0, thread.comments.findIndex(said => said.id === event.id)) ?? []);
+  const thread = walkthrough && event.thread !== undefined ? replay(walkthrough, logOf(dir)).threads.find(one => one.id === event.thread) : undefined;
+  const at = thread ?? event.place;
   return {
     kind: 'ask',
     id: event.id,
     text: event.text,
-    ...((thread ?? event.place) && whereOf(thread ?? (event.place as Place))),
-    thread: before.map(said => ({ by: said.by === 'colleague' ? said.author : said.by, body: said.body })),
-    ...(event.conversation && { conversation: event.conversation }),
+    ...(at && whereOf(at)),
+    thread: (thread?.comments ?? []).map(said => ({ id: said.id, by: said.by === 'colleague' ? said.author : said.by, body: said.body })),
+    conversation: event.conversation,
   };
 }
 

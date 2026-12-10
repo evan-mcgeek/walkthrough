@@ -129,12 +129,13 @@ Keep listening until the walkthrough stops.
 1. Run `walkthrough listen` in the repo with the Bash tool's `run_in_background: true` and `timeout: 7200000`.
    Never run it in the foreground: it blocks until the person acts on the page.
 2. When it exits you are woken with its output, one JSON line per thing the person sent, in the shapes `walkthrough guide` prints.
-   - An ask: the person asked you about their picked lines or in a thread, which comes with what the thread said before.
-     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer stays on the page and never goes out.
-     An ask with "conversation" comes from Ask AI's conversation, which holds what was asked and answered there before; your answer shows there, and nothing in it is kept.
-     When that answer finds something to fix, end it with one proposed comment, `--add '<comment>'`: an instruction to the agent that fixes it, in a sentence or two, without the `[AI] ` mark.
-     The person can add it with one press, as your comment where they asked; an answer that finds nothing to fix proposes nothing.
-     An ask without "conversation" is answered as a reply in its thread, and proposes nothing.
+   - An ask: the person asked you in Ask AI's conversation about their picked lines or a thread, which comes with the thread's comments and what was asked and answered in the conversation before.
+     Answer from the change at the pinned head with `walkthrough say --answer <id> '<answer>'`; the answer shows in the conversation, nothing in it is kept, and it never goes out.
+     An answer carries at most one action, and only when it changes something; the person presses it or not:
+     `--add '<comment>'`, a sentence or two without the `[AI] ` mark, added as your comment where they asked: a reply in their thread, or a new comment on their lines; on their own change, an item on the fix list worded as an instruction to the agent that fixes it.
+     `--delete <comment id>`, from the thread's comments, when they asked about your own pending comment and your answer agrees it was wrong.
+     Never propose rewriting a comment, theirs or yours, nor deleting theirs; a better wording is a reply or a new comment.
+     Once they sent the review, carry no action.
      Pass short text in single quotes, writing a single quote in it as `'\''`; for longer text, write it to a file in the inbox and pass `--file <file>` in place of the text.
    - A submit: the person finished their review, with its summary (in self-review, their note to the agent), and on a pull request its type.
      Read what goes out with `walkthrough comments`: their comments as they are now, yours with the `[AI] ` mark at the start, their replies and the threads they resolved.

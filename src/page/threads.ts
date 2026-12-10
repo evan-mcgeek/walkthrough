@@ -6,7 +6,7 @@ import { colourLines } from './highlight';
 import { icon } from './icons';
 import { fadeAside, swapIn } from './motion';
 import { closeConversation, conversationOn, converse } from './ask';
-import { ago, goesOut, live, markdown, selfReview, send, state, suggestionCode, words } from './state';
+import { ago, goesOut, live, markdown, send, state, suggestionCode, words } from './state';
 
 const initials = (handle: string) =>
   handle
@@ -25,9 +25,9 @@ export function avatar(comment: Pick<CommentView, 'by' | 'author'>): HTMLElement
   return attrs(el('span', { className: `avatar avatar-${comment.by}` }, text), { 'aria-hidden': 'true' });
 }
 
-/** The body as it shows: `[AI]` before an AI comment that goes out, "Ask AI:" before a question to it, a suggestion on `code` as a suggested change. */
-export function commentBody(comment: CommentView, code?: Code): HTMLElement {
-  const body = markdown(comment.ask ? `Ask AI: ${comment.body}` : comment.body, 'comment-text', code);
+/** The body as it shows: `[AI]` before an AI comment that goes out, a suggestion on `code` as a suggested change. */
+export function commentBody(comment: Pick<CommentView, 'by' | 'body' | 'pending' | 'review'>, code?: Code): HTMLElement {
+  const body = markdown(comment.body, 'comment-text', code);
   if (goesOut(comment)) (body.querySelector('p') ?? body).prepend(el('span', { className: 'ai-tag' }, '[AI]'), ' ');
   return body;
 }
@@ -149,7 +149,6 @@ export class ThreadBox {
   private showResolved = false;
   private drawnFoot = '';
   private readonly shown = new Map<string, { element: HTMLElement; key: string; deleted: boolean }>();
-  private answering: HTMLElement | null = null;
   private editing: string | null = null;
   private replying = false;
   private thread: ThreadView;
@@ -223,18 +222,14 @@ export class ThreadBox {
     let before: Element | null = null;
     for (const comment of thread.comments) {
       const deleted = !!comment.deleted;
-      const key = JSON.stringify([comment.body, comment.pending, comment.review, comment.waiting, deleted, this.editing === comment.id, suggestionCode(thread)]);
+      const key = JSON.stringify([comment.body, comment.pending, comment.review, deleted, this.editing === comment.id, suggestionCode(thread)]);
       const was = this.shown.get(comment.id);
       let element = was?.element;
       if (!was || (was.key !== key && this.editing !== comment.id) || (this.editing === comment.id && !was.element.querySelector('textarea'))) {
         element = deleted ? this.deletedRow(comment.id) : this.commentRow(comment);
         if (was?.deleted !== deleted && was?.element.isConnected) swapIn(was.element, element);
         else if (was) was.element.replaceWith(element);
-        else {
-          if (this.shown.size) arrived.push(element);
-          // An answer takes the place of its "Answering…" row.
-          if (comment.answer) element.classList.add('arrive');
-        }
+        else if (this.shown.size) arrived.push(element);
         this.shown.set(comment.id, { element, key, deleted });
       }
       if (element && (element.parentElement !== this.list || element.previousElementSibling !== before)) {
@@ -243,23 +238,10 @@ export class ThreadBox {
       }
       before = element ?? before;
     }
-    const waiting = thread.comments.some(one => one.waiting);
-    if (waiting && !this.answering)
-      this.answering = el(
-        'div',
-        { className: 'comment answering arrive' },
-        avatar({ by: 'ai' }),
-        el('span', { className: 'answering-text' }, attrs(icon('spinner'), { role: 'img', 'aria-label': 'AI is answering' }), 'Answering…'),
-      );
-    if (waiting && this.answering && this.list.lastElementChild !== this.answering) this.list.append(this.answering);
-    if (!waiting) {
-      this.answering?.remove();
-      this.answering = null;
-    }
     this.drawFoot();
     // A thread whose only comments are deleted keeps its box for the line, with nothing to reply to.
     this.foot.hidden = !live(thread).length;
-    return arrived.filter(element => !element.classList.contains('arrive'));
+    return arrived;
   }
 
   /** Opens a pending comment of the thread in the composer. */
@@ -332,11 +314,10 @@ export class ThreadBox {
         placeholder: 'Reply…',
         primary: 'Add comment',
         onPrimary: async text => this.closeAfter(await send('comment', { thread: thread.id, text })),
-        onAsk: async text => {
-          if (!selfReview()) return this.closeAfter(await send('ask', { thread: thread.id, text }));
+        onAsk: text => {
           this.closeAfter(true);
           this.ask(text);
-          return true;
+          return Promise.resolve(true);
         },
         onCancel: () => {
           this.replying = false;
@@ -366,15 +347,14 @@ export class ThreadBox {
     this.foot.replaceChildren(
       field,
       askButton(() => {
-        if (selfReview()) this.ask();
-        else open();
+        this.ask();
       }),
       ...(thread.colleague && !thread.resolved ? [el('button', { type: 'button', className: 'btn small resolve', onclick: () => void flip('resolve') }, 'Resolve')] : []),
       ...(thread.unresolvable ? [el('button', { type: 'button', className: 'btn small unresolve', onclick: () => void flip('unresolve') }, 'Unresolve conversation')] : []),
     );
   }
 
-  /** In self-review Ask AI is a conversation of its own, on the thread's lines; the thread gets no row from it. */
+  /** Ask AI is a conversation of its own, on the thread's lines; the thread gets no row from it. */
   private ask(question = ''): void {
     if (!question && conversationOn(this.thread.id)) {
       closeConversation(true);

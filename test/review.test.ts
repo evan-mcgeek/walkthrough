@@ -34,60 +34,91 @@ function started(...args: string[]) {
 }
 
 describe('walkthrough listen', () => {
-  test('wakes for Ask AI and the submit only, and say --answer replies in the thread', async () => {
+  test('wakes for Ask AI and the submit only; a question and its answer never reach the review or a thread', async () => {
     const page = started('--pr', '212');
     expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Nit.' })).status).toBe(200);
-    expect((await postTo(page, '/viewed', { file: 'login.ts', viewed: true })).status).toBe(200);
     const [thread] = (await viewAt(page)).threads;
-    expect((await postTo(page, '/ask', { thread: thread?.id, text: 'Is this safe?' })).status).toBe(200);
+    const nit = thread?.comments[0]?.id;
+    expect((await postTo(page, '/ask', { thread: thread?.id, text: 'Is this safe?' })).status).toBe(400);
+    expect((await postTo(page, '/ask', { thread: thread?.id, text: 'Is this safe?', conversation: [] })).status).toBe(200);
+
+    const [ask] = lines((await repo.background('listen').ended).stdout);
+    expect(ask).toEqual({ kind: 'ask', id: ask?.['id'], text: 'Is this safe?', file: 'login.ts', lines: [1, 1], thread: [{ id: nit, by: 'you', body: 'Nit.' }], conversation: [] });
+    expect(repo.run('say', '--answer', String(ask?.['id']), 'Yes: nothing reads it.', '--add', '[AI] Say who calls it.').stdout).toBe('Answered on the page, proposing the comment to add.\n');
+    expect((await viewAt(page)).asking?.answer).toEqual({ text: 'Yes: nothing reads it.', action: { kind: 'reply', text: 'Say who calls it.' } });
+    expect((await postTo(page, '/ask', { add: ask?.['id'] })).status).toBe(200);
+    expect((await viewAt(page)).threads.map(one => one.comments.map(said => [said.by, said.body]))).toEqual([
+      [
+        ['you', 'Nit.'],
+        ['ai', 'Say who calls it.'],
+      ],
+    ]);
     expect((await postTo(page, '/submit', { type: 'approve', summary: 'Fine.' })).status).toBe(200);
 
-    const { status, stdout } = await repo.background('listen').ended;
-
-    expect(status).toBe(0);
-    const [ask, submit] = lines(stdout);
-    expect(lines(stdout)).toHaveLength(2);
-    expect(ask).toMatchObject({ kind: 'ask', text: 'Is this safe?', file: 'login.ts', lines: [1, 1], thread: [{ by: 'you', body: 'Nit.' }] });
-    expect(submit).toMatchObject({ kind: 'submit', type: 'approve', summary: 'Fine.' });
-
-    expect(repo.run('say', '--answer', String(ask?.['id']), 'Yes: nothing reads it.').stdout).toBe('Answered on the page.\n');
-    const comments = (await viewAt(page)).threads[0]?.comments;
-    expect(comments?.map(one => [one.by, one.body, !!one.pending, !!one.answer])).toEqual([
-      ['you', 'Nit.', false, false],
-      ['you', 'Is this safe?', false, false],
-      ['ai', 'Yes: nothing reads it.', false, true],
-    ]);
+    const said = fs.readdirSync(repo.state, { recursive: true }).map(String).filter(one => /review\.jsonl$|walkthrough\.json$/.test(one));
+    expect(said).toHaveLength(2);
+    for (const file of said) expect(fs.readFileSync(path.join(repo.state, file), 'utf8')).not.toMatch(/Is this safe|nothing reads it/);
+    expect(repo.run('comments', '--all').stdout).not.toMatch(/Is this safe|nothing reads it/);
+    expect(lines((await repo.background('listen').ended).stdout)).toMatchObject([{ kind: 'submit', type: 'approve', summary: 'Fine.' }]);
     expect(repo.run('say', 'No id').status).toBe(1);
   });
 
-  test('a question in the conversation never goes into the review; its answer proposes one comment the page can add', async () => {
+  test('an answer carries at most one action, and only one that fits what was asked about', async () => {
+    const page = started('--pr', '212');
+    repo.record([{ file: 'login.ts', lines: [1, 1], body: 'Everyone gets in.' }], 'comment');
+    expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Mine.' })).status).toBe(200);
+    const [ai, mine] = (await viewAt(page)).threads;
+    const aiComment = String(ai?.comments[0]?.id);
+    const say = (...args: string[]) => repo.run('say', '--answer', String((asked as { id: string } | undefined)?.id), 'Because.', ...args);
+    let asked: unknown;
+    const ask = async (where: Record<string, unknown>) => {
+      expect((await postTo(page, '/ask', { ...where, text: 'Why?', conversation: [] })).status).toBe(200);
+      asked = (await viewAt(page)).asking;
+    };
+
+    await ask({ file: 'login.ts', lines: [1, 1] });
+    expect(say('--delete', aiComment).stderr).toContain('asked on lines with no thread');
+    expect(say('--add', 'A', '--delete', aiComment).stderr).toContain('one action');
+    expect(say('--add', 'Check it.').status).toBe(0);
+    expect((await viewAt(page)).asking?.answer?.action).toEqual({ kind: 'comment', text: 'Check it.' });
+
+    await ask({ thread: mine?.id });
+    expect(say('--delete', String(mine?.comments[0]?.id)).stderr).toContain('not your own pending comment');
+    expect(say('--delete', aiComment).stderr).toContain('is in the thread the person asked about');
+
+    await ask({ thread: ai?.id });
+    expect(say('--delete', aiComment).stdout).toBe('Answered on the page, proposing to delete your comment.\n');
+    expect((await viewAt(page)).asking?.answer?.action).toEqual({ kind: 'delete', comment: aiComment });
+    expect((await postTo(page, '/ask', { add: (asked as { id: string }).id })).status).toBe(400);
+
+    expect((await postTo(page, '/submit', { type: 'comment', summary: '' })).status).toBe(200);
+    await ask({ thread: ai?.id });
+    expect(say('--add', 'Check it.').stderr).toContain('carries no action');
+    expect(say().status).toBe(0);
+  });
+
+  test('on your own change the action adds an item to the fix list, once; closing ends the conversation', async () => {
     const page = started();
-    expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Nit.' })).status).toBe(200);
-    const [thread] = (await viewAt(page)).threads;
     const conversation = [
       { by: 'you', body: 'Who can log in?' },
       { by: 'ai', body: 'Everyone.' },
     ];
-    expect((await postTo(page, '/ask', { thread: thread?.id, text: 'Is that safe?', conversation })).status).toBe(200);
-    const asked = (await viewAt(page)).asking;
-
+    expect((await postTo(page, '/ask', { file: 'login.ts', lines: [1, 1], text: 'Why?', conversation })).status).toBe(200);
     const [ask] = lines((await repo.background('listen').ended).stdout);
-    expect(ask).toEqual({ kind: 'ask', id: asked?.id, text: 'Is that safe?', file: 'login.ts', lines: [1, 1], thread: [{ by: 'you', body: 'Nit.' }], conversation });
-    expect(repo.run('say', '--answer', String(ask?.['id']), 'No.', '--add', '[AI] Let only known users in.').stdout).toBe('Answered on the page, proposing the comment to add.\n');
-    expect(repo.run('say', '--answer', String(ask?.['id']), 'Again.').stderr).toContain('already answered');
-    expect((await viewAt(page)).asking).toEqual({ id: ask?.['id'], answer: { text: 'No.', add: 'Let only known users in.' } });
-    expect((await viewAt(page)).threads[0]?.comments.map(one => one.body)).toEqual(['Nit.']);
-    expect(repo.run('comments', '--all').stdout).not.toContain('safe');
-
-    expect((await postTo(page, '/ask', { add: ask?.['id'] })).status).toBe(200);
-    expect((await postTo(page, '/ask', { add: ask?.['id'] })).status).toBe(400);
-    const added = (await viewAt(page)).threads[0]?.comments.at(-1);
-    expect(added).toMatchObject({ by: 'ai', body: 'Let only known users in.', pending: true });
+    expect(ask).toEqual({ kind: 'ask', id: ask?.['id'], text: 'Why?', file: 'login.ts', lines: [1, 1], thread: [], conversation });
+    const id = String(ask?.['id']);
+    expect(repo.run('say', '--answer', id, 'No reason.', '--add', 'Check the password.').status).toBe(0);
+    expect(repo.run('say', '--answer', id, 'Again.').stderr).toContain('already answered');
+    expect((await viewAt(page)).asking?.answer?.action).toEqual({ kind: 'fix', text: 'Check the password.' });
+    expect((await postTo(page, '/ask', { add: id })).status).toBe(200);
+    expect((await postTo(page, '/ask', { add: id })).status).toBe(400);
+    const [added] = (await viewAt(page)).threads.flatMap(one => one.comments);
+    expect(added).toMatchObject({ by: 'ai', body: 'Check the password.', pending: true });
     expect((await viewAt(page)).asking?.added).toBe(added?.id);
 
     expect((await postTo(page, '/ask', { close: true })).status).toBe(200);
     expect((await viewAt(page)).asking).toBeNull();
-    expect(repo.run('say', '--answer', String(ask?.['id']), 'Late.').stderr).toContain('the person closed that conversation');
+    expect(repo.run('say', '--answer', id, 'Late.').stderr).toContain('the person closed that conversation');
   });
 
   test('a question nobody takes fails once no listen has run for a restart, and closing takes it off the inbox', async () => {
@@ -119,6 +150,24 @@ describe('walkthrough listen', () => {
 });
 
 describe('the review', () => {
+  test('an older log’s questions and answers show nowhere, and a reply to one stays on its lines', async () => {
+    const page = started();
+    expect((await postTo(page, '/comment', { file: 'login.ts', lines: [1, 1], text: 'Mine.' })).status).toBe(200);
+    const log = path.join(repo.state, fs.readdirSync(repo.state, { recursive: true }).map(String).find(one => one.endsWith('review.jsonl')) ?? '');
+    const { place } = JSON.parse(fs.readFileSync(log, 'utf8')) as { place: unknown };
+    const at = new Date().toISOString();
+    const old = [
+      { id: 'a1', at, kind: 'ask', text: 'Old question?', place },
+      { id: 'a2', at, kind: 'answer', ask: 'a1', text: 'Old answer.' },
+      { id: 'a3', at, kind: 'comment', by: 'you', text: 'A reply.', thread: 'a1' },
+      { id: 'a4', at, kind: 'ask', text: 'Old question in a thread?', thread: 'a1' },
+      { id: 'a5', at, kind: 'answer', ask: 'a4', text: 'Old answer in a thread.' },
+    ];
+    fs.appendFileSync(log, old.map(one => `${JSON.stringify(one)}\n`).join(''));
+    expect((await viewAt(page)).threads.map(one => one.comments.map(said => said.body))).toEqual([['Mine.'], ['A reply.']]);
+    expect(repo.run('comments', '--all').stdout).not.toContain('Old');
+  });
+
   test("the AI's comments, colleagues' threads and the person's comments, replies and resolves go out at submit, and posted records where", async () => {
     const page = started('--pr', '212');
     expect(repo.record([{ file: 'login.ts', lines: [1, 1], body: '[AI] Everyone gets in.' }], 'comment').stdout).toMatch(/^Recorded 1 comment: [0-9a-f]{8}\.\n$/);
@@ -265,16 +314,16 @@ describe('the review', () => {
     expect((await postTo(page, '/comment', { file: 'app.ts', text: 'Whole file.' })).status).toBe(200);
     expect(repo.record([{ file: 'other.ts', body: 'x' }], 'comment').stderr).toContain('no step changes other.ts');
     expect((await postTo(page, '/comment', { file: 'other.ts', text: 'x' })).status).toBe(400);
-    expect((await postTo(page, '/ask', { file: 'app.ts', text: 'Why this file?' })).status).toBe(200);
+    expect((await postTo(page, '/ask', { file: 'app.ts', text: 'Why this file?', conversation: [] })).status).toBe(200);
     expect(lines((await repo.background('listen').ended).stdout)).toEqual([
-      { kind: 'ask', id: expect.any(String) as unknown, text: 'Why this file?', file: 'app.ts', subject: 'file', thread: [] },
+      { kind: 'ask', id: expect.any(String) as unknown, text: 'Why this file?', file: 'app.ts', subject: 'file', thread: [], conversation: [] },
     ]);
 
     fs.writeFileSync(path.join(repo.dir, 'app.ts'), 'export const app = 3;\n');
     git(repo.dir, 'commit', '-am', 'More');
     repo.run('start');
     const { threads } = await viewAt(page);
-    expect(threads.filter(one => !one.lines).map(one => [one.file, one.step])).toEqual([['login.ts', '1'], ['app.ts', '1'], ['app.ts', '1']]);
+    expect(threads.filter(one => !one.lines).map(one => [one.file, one.step])).toEqual([['login.ts', '1'], ['app.ts', '1']]);
     expect(lines(repo.run('comments').stdout)).toEqual([
       { kind: 'comment', id: expect.any(String) as unknown, by: 'ai', file: 'login.ts', subject: 'file', body: '[AI] Name it for what it does.' },
       { kind: 'comment', id: expect.any(String) as unknown, by: 'you', file: 'app.ts', subject: 'file', body: 'Whole file.' },
